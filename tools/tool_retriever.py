@@ -15,13 +15,15 @@ class ToolRetriever:
     2. LLM-based: Uses an LLM to select relevant resources
     """
     
-    def __init__(self, use_vector_search: bool = True, top_k: int = 10):
+    def __init__(self, tool_registry, use_vector_search: bool = True, top_k: int = 10):
         """Initialize the tool retriever.
         
         Args:
+            tool_registry: ToolRegistry instance to pull tool descriptions from
             use_vector_search: If True, use vector-based search; else use LLM-based
             top_k: Number of top resources to retrieve
         """
+        self.tool_registry = tool_registry
         self.use_vector_search = use_vector_search
         self.top_k = top_k
         self.embedding_model = None
@@ -33,6 +35,10 @@ class ToolRetriever:
             except ImportError:
                 print("Warning: sentence-transformers not installed. Falling back to LLM-based retrieval.")
                 self.use_vector_search = False
+
+    def get_tool_descriptions(self):
+        """Return all registered tool schemas for retrieval."""
+        return self.tool_registry.get_all_tools()
     
     def vector_based_retrieval(
         self,

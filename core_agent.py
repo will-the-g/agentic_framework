@@ -59,7 +59,7 @@ from agent_framework.nodes import (
 class GeneratePlannerNode(PlannerNode):
     """LLM-based planner that decides next executor node (execute, end, or retry)."""
     
-    def __init__(self, llm: Any = None, system_prompt: str = ""):
+    def __init__(self, llm: Any = None, system_prompt: str = "", tools_folder: str = None, schema_folder: str = None):
         """Initialize the generate planner node.
         
         Args:
@@ -69,24 +69,10 @@ class GeneratePlannerNode(PlannerNode):
         self.llm = llm
         self.system_prompt = system_prompt
         
-        super().__init__(
-            node_id="generate",
-            inputs={
-                "messages": list,
-                "current_state": dict
-            },
-            outputs={
-                "next_node": str,
-                "confidence": float,
-                "reasoning": str,
-                "reasoning_metadata": dict
-            },
-            routing_options=["execute", "execute_tool", "end"],
-            retries=1,
-            timeout=60.0,
-            memory_limit_mb=200,
-            side_effects={"llm_calls": "calls language model"}
-        )
+        # ...existing code...
+        # Auto-register tools if folders provided
+        if tools_folder and schema_folder:
+            self._auto_register_tools(tools_folder, schema_folder)
     
     def execute(self, **kwargs) -> Dict[str, Any]:
         """Execute LLM-based planning logic.
@@ -260,6 +246,66 @@ class ExecuteToolExecutorNode(ExecutorNode):
 
 
 class BaseAgent(ABC):
+    def _auto_register_tools(self, tools_folder: str, schema_folder: str):
+        """Auto-register all tools with matching schemas and functions."""
+        import importlib.util
+        import os
+        import json
+        registry = self.tool_registry if hasattr(self, 'tool_registry') else None
+        if not registry:
+            return
+        for fname in os.listdir(schema_folder):
+            if not fname.endswith('.json'):
+                continue
+            schema_path = os.path.join(schema_folder, fname)
+            with open(schema_path, 'r') as f:
+                schemas = json.load(f)
+                # Support both single schema and list of schemas per file
+                if isinstance(schemas, dict):
+                    schemas = [schemas]
+            py_file = os.path.join(tools_folder, fname.replace('.json', '.py'))
+            if not os.path.exists(py_file):
+                continue
+            spec = importlib.util.spec_from_file_location(fname.replace('.json',''), py_file)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            for schema in schemas:
+                func_name = schema['name']
+                if not hasattr(module, func_name):
+                    continue
+                func = getattr(module, func_name)
+                # Create dynamic ExecutorNode
+                class DynamicToolNode(ExecutorNode):
+                    def __init__(self):
+                        super().__init__(
+                            node_id=func_name,
+                            inputs=schema['inputs'],
+                            outputs=schema['outputs'],
+                            tool_name=func_name,
+                            retries=schema.get('retries', 1),
+                            timeout=schema.get('timeout', 10.0),
+                            memory_limit_mb=schema.get('memory_limit_mb', 50),
+                            side_effects=schema.get('side_effects', {}),
+                            idempotent=schema.get('idempotent', False)
+                        )
+                    def execute(self, **kwargs):
+                        valid, err = self.validate_inputs(**kwargs)
+                        if not valid:
+                            return {"success": False, "output": {}, "metadata": {"error": err}}
+                        result = func(**kwargs)
+                        valid_out, err_out = self.validate_output(result)
+                        if not valid_out:
+                            return {"success": False, "output": {}, "metadata": {"error": err_out}}
+                        return {"success": True, "output": result, "metadata": {}}
+                # Register tool schema and node instance
+                registry.register_tool({
+                    "name": func_name,
+                    "description": schema.get('description', ''),
+                    "inputs": schema['inputs'],
+                    "outputs": schema['outputs'],
+                    "module": py_file
+                })
+                registry.tool_name_to_id[func_name] = DynamicToolNode()
     """Base class for domain-agnostic agentic systems.
     
     This class provides:
