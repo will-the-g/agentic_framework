@@ -1,0 +1,186 @@
+# Functions.txt — Formal State and Helper Function Definitions
+
+This file defines concrete behavior for functions referenced by `state.md`.
+Use this file for implementation detail so `state.md` stays readable.
+
+---
+
+## 1) Core Dispatcher
+
+### apply_proposal(proposal)
+**Belongs to:** Agent/Subagent runtime
+
+**Purpose:** Apply one proposal object to root state or a target partition.
+
+**Inputs:**
+- `proposal.proposal_id: str`
+- `proposal.target_partition_id: Optional[str]`
+- `proposal.operations: list[Operation]`
+
+**Algorithm:**
+1. Resolve target container: root `State` or `Substate` by `target_partition_id`.
+2. Deep-clone target container.
+3. Run validators in order:
+   - `validate_structure(proposal)`
+   - `validate_operation_types(proposal)`
+   - `validate_references(proposal, cloned_target)`
+   - `validate_id_policy(proposal, cloned_target)`
+   - `validate_semantics(proposal, cloned_target)`
+   - `validate_policy(proposal, actor_id)`
+4. For each operation, dispatch to `execute_operation(op, cloned_target)`.
+5. Emit one `Event` per applied operation via `append_event(...)`.
+6. Increment version (`version.version_id += 1`) and update metadata.
+7. Update `version_index` for the new version.
+8. Persist clone as authoritative target.
+9. Return updated `State` (or updated `Substate` for local calls).
+
+---
+
+## 2) Operation Executors (State-Changing)
+
+### add_goal(id, description, priority)
+- Creates `Goal` with default `status="active"`.
+- Sets timestamps and appends to `goals`.
+
+### update_goal(goal_id, description=None, status=None, priority=None)
+- Merges provided fields into existing goal.
+- Updates `updated_at`.
+
+### add_fact(id, type, value, source)
+- Inserts new `Fact` at `facts[id]`.
+- Sets `last_updated`.
+
+### update_fact(fact_id, value=None, source=None)
+- Partially updates existing fact.
+- Updates `last_updated`.
+
+### add_task(id, goal_id, description, assigned_to)
+- Creates `Task` with default `status="pending"`.
+- Appends to `tasks`.
+
+### update_task(task_id, description=None, status=None, assigned_to=None)
+- Merges provided fields into task.
+- Updates `updated_at`.
+
+### assign_task(task_id, subagent_partition_id, initial_goals, initial_facts, initial_tasks)
+- Ensures `subagent_partition_id` exists; creates substate if needed.
+- Marks parent task assignment (`assigned_to=subagent_partition_id`).
+- Seeds target substate with `initial_goals`, `initial_facts`, `initial_tasks` (deduplicated by ID).
+- Emits assignment/system-note event metadata linking parent/child context.
+
+### get_tool_schema(tool_name)
+- Returns schema metadata from tool registry (name, required params, optional params, return contract).
+- Read-only; does not mutate state.
+
+### call_tool(tool_name, parameters)
+- Validates parameters against schema.
+- Executes tool call through tool adapter.
+- Records tool result as event metadata and (optionally) as a fact/system note.
+- May surface structured error without mutating domain entities when call fails.
+
+---
+
+## 3) Read/Data Accessors (Prompt Context Builders)
+
+### list_available_partitions()
+- Returns sorted list of partition IDs from `state.substates.keys()`.
+
+### get_version_summary(version_id)
+- Uses `version_index` to collect operations and outcomes for one version.
+- Returns `{ version_id, actions, result, metadata }`.
+
+### query_tool(tool_name, parameters)
+- Read-oriented wrapper around tool adapter for context retrieval.
+- Must not alter goals/facts/tasks directly.
+
+---
+
+## 4) Replay and Versioning
+
+### replay_state(target_version_id)
+**Belongs to:** Agent/Subagent runtime
+
+1. Validate target version exists in `version_index`.
+2. Start from base snapshot (or empty initialized state baseline).
+3. Replay events up to `target_version_id` in order using `apply_event_diff`.
+4. Return reconstructed state/substate view.
+
+### get_recent_versions_summary(n)
+1. Walk latest `n` versions from `version_index` descending.
+2. Build compact summaries:
+   - applied operations
+   - results (`success|conflict|error_detected`)
+   - metadata (agent/timestamp/description)
+3. Return summary list for rollback reasoning and prompt context.
+
+---
+
+## 5) Internal Validation Helpers
+
+### validate_structure(proposal)
+- Ensures `proposal_id`, `operations`, and per-operation `type` + `parameters` exist.
+- Rejects empty operations list.
+
+### validate_operation_types(proposal)
+- Permitted types only:
+  - `add_goal`, `update_goal`
+  - `add_fact`, `update_fact`
+  - `add_task`, `update_task`
+  - `assign_task`
+  - `get_tool_schema`, `call_tool`
+  - `replay_state`, `get_recent_versions_summary`
+
+### validate_references(proposal, state)
+- Verifies referenced goal/fact/task IDs exist for updates.
+- Verifies `task.goal_id` references valid goal.
+- Verifies `target_partition_id` exists when required.
+
+### validate_id_policy(proposal, state)
+- For `add_*`, new ID must be integer and strictly greater than current max ID for that type.
+
+### validate_semantics(proposal, state)
+- Rejects contradictory updates in same proposal.
+- Enforces status consistency:
+  - task cannot be `done` if referenced goal is `abandoned`
+  - completed goals should not accumulate new pending tasks unless explicitly reactivated
+
+### validate_policy(proposal, actor_id)
+- Enforces permission/ownership constraints on operations.
+- Returns `requires_review=true` for guarded actions when applicable.
+
+---
+
+## 6) Internal Utility Helpers
+
+### execute_operation(operation, state_like)
+- Routes operation by `type` to concrete executor.
+
+### append_event(state_like, operation, result, metadata=None)
+- Builds canonical `Event` and appends to `memory`.
+- Handles logging side effects via `emit_log`.
+
+### emit_log(state_like, event)
+- If logging enabled, prints event to terminal.
+- If `log_file_path` configured, appends serialized event line.
+
+### next_id_for(object_type, state_like)
+- Returns max existing ID + 1 for `goal|fact|task`.
+
+### find_goal(state_like, goal_id)
+### find_fact(state_like, fact_id)
+### find_task(state_like, task_id)
+- Lookup helpers returning object + index/key for safe updates.
+
+### apply_event_diff(state_like, diff)
+- Deterministically applies stored diff payload during replay.
+
+---
+
+## 7) Execution Pipeline (End-to-End)
+
+1. Receive proposal.
+2. Validate structure/types/references/ID policy/semantics/policy.
+3. Execute operations in order.
+4. Append events + update version metadata/index.
+5. Persist and return updated state.
+6. Use replay and version-summary helpers for rollback/correction flows.
