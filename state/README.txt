@@ -1,0 +1,1 @@
+State framework is independent of rest of repository. 
