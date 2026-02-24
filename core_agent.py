@@ -32,7 +32,7 @@ from agent_framework.tools import (
     run_r_code,
     run_bash_script
 )
-from agent_framework.state.user_state import UserState
+from agent_framework.old_state.user_state import UserState
 from agent_framework.state.state_manager import StateManager
 from agent_framework.tools import DeterministicToolRegistry
 from agent_framework.history import HistoricalExecutionGraph
