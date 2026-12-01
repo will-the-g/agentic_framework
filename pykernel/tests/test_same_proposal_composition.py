@@ -1,14 +1,21 @@
-"""Guarantee: one proposal can create a goal and a task that refers to it."""
+"""Guarantee: one proposal can create a goal and a task that refers to it by alias."""
 
 from __future__ import annotations
+
+from typing import Any
 
 from agentstate import Operation, Proposal, Runtime
 
 
-def test_a_task_may_refer_to_a_goal_created_in_the_same_proposal(runtime: Runtime) -> None:
-    """Ids are sequential, so the caller can name the goal the framework will allocate."""
-    goal_id = runtime.root.next_id
+def _entry(runtime: Runtime, kind: str, description: str) -> Any:
+    return next(
+        entry
+        for entry in runtime.root.entries.values()
+        if entry.kind == kind and entry.fields.get("description") == description
+    )
 
+
+def test_a_task_may_refer_to_a_goal_created_in_the_same_proposal(runtime: Runtime) -> None:
     runtime.apply_proposal(
         Proposal(
             proposal_id="p1",
@@ -18,6 +25,7 @@ def test_a_task_may_refer_to_a_goal_created_in_the_same_proposal(runtime: Runtim
                     parameters={
                         "kind": "goal",
                         "fields": {"description": "Ship the kernel", "priority": "high"},
+                        "ref": "ship",
                     },
                 ),
                 Operation(
@@ -25,7 +33,7 @@ def test_a_task_may_refer_to_a_goal_created_in_the_same_proposal(runtime: Runtim
                     parameters={
                         "kind": "task",
                         "fields": {
-                            "goal_id": goal_id,
+                            "goal_id": {"ref": "ship"},
                             "description": "Write the docs",
                             "assigned_to": "planner",
                         },
@@ -35,14 +43,12 @@ def test_a_task_may_refer_to_a_goal_created_in_the_same_proposal(runtime: Runtim
         )
     )
 
-    assert runtime.root.entries[goal_id].kind == "goal"
-    assert runtime.root.entries[goal_id + 1].kind == "task"
-    assert runtime.root.entries[goal_id + 1].fields["goal_id"] == goal_id
+    goal = _entry(runtime, "goal", "Ship the kernel")
+    task = _entry(runtime, "task", "Write the docs")
+    assert task.fields["goal_id"] == goal.id
 
 
 def test_a_task_may_depend_on_a_fact_created_in_the_same_proposal(runtime: Runtime) -> None:
-    fact_id = runtime.root.next_id
-
     runtime.apply_proposal(
         Proposal(
             proposal_id="p1",
@@ -52,6 +58,7 @@ def test_a_task_may_depend_on_a_fact_created_in_the_same_proposal(runtime: Runti
                     parameters={
                         "kind": "fact",
                         "fields": {"type": "market", "value": "growing", "source": "model"},
+                        "ref": "market",
                     },
                 ),
                 Operation(
@@ -63,12 +70,15 @@ def test_a_task_may_depend_on_a_fact_created_in_the_same_proposal(runtime: Runti
                             "description": "Check the market",
                             "assigned_to": "planner",
                         },
-                        "depends_on": [fact_id],
+                        "depends_on": [{"ref": "market"}],
                     },
                 ),
             ],
         )
     )
 
-    task = runtime.root.entries[fact_id + 1]
-    assert task.depends_on == [fact_id]
+    fact = next(
+        entry for entry in runtime.root.entries.values() if entry.fields.get("type") == "market"
+    )
+    task = _entry(runtime, "task", "Check the market")
+    assert task.depends_on == [fact.id]

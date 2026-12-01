@@ -34,7 +34,9 @@ def test_new_ids_never_collide_with_an_attached_child(runtime: Runtime) -> None:
     parent_ids = set(runtime.root.entries)
     child_ids = set(runtime.root.substates["child"].entries)
     assert not parent_ids & child_ids
-    assert runtime.root.next_id == 12
+    allocated = parent_ids - {1, 2, 3}
+    assert allocated
+    assert min(allocated) > max(child_ids)
 
 
 def test_replay_preserves_child_nodes_and_their_ids(runtime: Runtime) -> None:
