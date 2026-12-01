@@ -1,0 +1,177 @@
+"""Data model for the agentstate kernel.
+
+Guarantees:
+- Every model forbids unknown fields and validates types strictly at runtime.
+- A node is recursive and has the same shape at every level of the tree.
+- ``genesis`` holds the plain-data state of a node at version 0, so replay never
+  has to guess what the node looked like before its first event.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+Author = Literal["model", "tool", "user", "system", "child"]
+EntryValidity = Literal["valid", "superseded", "retracted"]
+EventResult = Literal["success", "conflict", "error_detected"]
+
+
+class StrictModel(BaseModel):
+    """Base for every model: unknown fields are rejected, types are exact."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class Entry(StrictModel):
+    """One domain object (goal, fact or task) held by a node."""
+
+    id: int
+    kind: str
+    fields: dict[str, Any]
+    validity: EntryValidity = "valid"
+    supersedes: int | None = None
+    depends_on: list[int] = Field(default_factory=list)
+    stale: bool = False
+    author: Author
+    created_event: str
+
+
+class Event(StrictModel):
+    """An append-only record of one applied operation."""
+
+    event_id: str
+    version_id: int
+    type: str
+    author: Author
+    operation: dict[str, Any]
+    result: EventResult = "success"
+    timestamp: str
+    proposal_id: str
+
+
+class Operation(StrictModel):
+    """A requested change; ``parameters`` are checked by the validators."""
+
+    type: str
+    parameters: dict[str, Any]
+
+
+class Proposal(StrictModel):
+    """A batch of operations to apply to one node."""
+
+    proposal_id: str
+    target_partition_id: str | None = None
+    operations: list[Operation] = Field(min_length=1)
+    base_version: int | None = None
+    author: Author = "model"
+
+
+class PolicyDecision(StrictModel):
+    """The verdict of the host policy hook."""
+
+    decision: Literal["allow", "deny"]
+    reason: str | None = None
+
+
+class Node(StrictModel):
+    """A partition of the state tree; the same shape at every level."""
+
+    partition_id: str
+    version: int = 0
+    genesis: dict[str, Any] = Field(default_factory=dict)
+    entries: dict[int, Entry] = Field(default_factory=dict)
+    events: list[Event] = Field(default_factory=list)
+    version_index: dict[int, str] = Field(default_factory=dict)
+    substates: dict[str, Node] = Field(default_factory=dict)
+    next_id: int = 1
+
+    @model_validator(mode="after")
+    def _seed_genesis(self) -> Node:
+        """Freeze the version-0 snapshot and hash, and keep the id counter ahead."""
+        if not self.genesis:
+            self.genesis = snapshot_node(self)
+        if 0 not in self.version_index:
+            self.version_index[0] = state_hash(self)
+        self.next_id = max(self.next_id, max_entry_id(self) + 1)
+        return self
+
+
+class VersionSummary(StrictModel):
+    """One version of a node and the outcome of its events."""
+
+    version_id: int
+    result: EventResult
+
+
+class PromptView(StrictModel):
+    """The render-ready projection of a node."""
+
+    partition_id: str
+    current_version: int
+    active_goals: list[Entry]
+    relevant_facts: list[Entry]
+    queued_tasks: list[Entry]
+    recent_operations: list[VersionSummary]
+
+
+class Rejection(Exception):
+    """A proposal was refused; carries the stage and the rule that refused it."""
+
+    def __init__(
+        self,
+        stage: str,
+        rule: str,
+        message: str,
+        op_index: int | None = None,
+        field: str | None = None,
+        expected: str | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.stage = stage
+        self.rule = rule
+        self.message = message
+        self.op_index = op_index
+        self.field = field
+        self.expected = expected
+
+    def __repr__(self) -> str:
+        return (
+            f"Rejection(stage={self.stage!r}, rule={self.rule!r}, op_index={self.op_index!r}, "
+            f"field={self.field!r}, message={self.message!r})"
+        )
+
+
+def canonical_json(data: Any) -> str:
+    """Canonical JSON encoding: sorted keys, compact separators."""
+    return json.dumps(data, sort_keys=True, separators=(",", ":"))
+
+
+def entry_payload(entries: dict[int, Entry]) -> dict[str, Any]:
+    """Plain-data projection of a node's own entries, ordered by id."""
+    return {str(entry_id): entries[entry_id].model_dump(mode="json") for entry_id in sorted(entries)}
+
+
+def state_hash(node: Node) -> str:
+    """sha256 of a node's own entries; independent of its children."""
+    return hashlib.sha256(canonical_json(entry_payload(node.entries)).encode("utf-8")).hexdigest()
+
+
+def snapshot_node(node: Node) -> dict[str, Any]:
+    """Plain-data snapshot of a node and its subtree, used to build genesis."""
+    return {
+        "entries": entry_payload(node.entries),
+        "substates": {pid: snapshot_node(child) for pid, child in sorted(node.substates.items())},
+        "next_id": node.next_id,
+    }
+
+
+def max_entry_id(node: Node) -> int:
+    """The largest entry id anywhere in the subtree."""
+    highest = max(node.entries, default=0)
+    for child in node.substates.values():
+        highest = max(highest, max_entry_id(child))
+    return highest
