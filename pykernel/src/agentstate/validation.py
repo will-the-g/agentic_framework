@@ -14,14 +14,21 @@ from typing import Any
 from pydantic import ValidationError
 
 from .kinds import GOAL, KINDS, TASK, validate_fields
-from .models import Entry, Event, Node, Operation, Proposal, Rejection
-
-STAGE_STRUCTURE = "structure"
-STAGE_OPERATION_TYPES = "operation_types"
-STAGE_PARAMETERS = "parameters"
-STAGE_REFERENCES = "references"
-STAGE_SEMANTICS = "semantics"
-STAGE_POLICY = "policy"
+from .models import (
+    STAGE_OPERATION_TYPES,
+    STAGE_PARAMETERS,
+    STAGE_POLICY,
+    STAGE_REFERENCES,
+    STAGE_SEMANTICS,
+    STAGE_STRUCTURE,
+    Entry,
+    Event,
+    Node,
+    Operation,
+    Proposal,
+    Rejection,
+)
+from .refs import alias_name, expect_id, expect_id_list, placeholder_fields, validate_aliases
 
 ADD_ENTRY = "add_entry"
 UPDATE_ENTRY = "update_entry"
@@ -32,7 +39,7 @@ RECORD_TOOL_RESULT = "record_tool_result"
 MARK_STALE = "mark_stale"
 
 OPERATION_PARAMETERS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
-    ADD_ENTRY: (frozenset({"kind", "fields"}), frozenset({"depends_on"})),
+    ADD_ENTRY: (frozenset({"kind", "fields"}), frozenset({"depends_on", "ref"})),
     UPDATE_ENTRY: (frozenset({"id", "fields"}), frozenset()),
     RETRACT_ENTRY: (frozenset({"id", "reason"}), frozenset()),
     LINK: (frozenset({"id", "depends_on"}), frozenset()),
@@ -90,7 +97,7 @@ def validate_operation_types(proposal: Proposal) -> None:
             )
 
 
-def validate_parameters(proposal: Proposal) -> None:
+def validate_parameters(proposal: Proposal, node: Node | None) -> None:
     """Every operation carries the right fields, with the right types and enums."""
     for index, operation in enumerate(proposal.operations):
         required, optional = OPERATION_PARAMETERS[operation.type]
@@ -126,6 +133,7 @@ def validate_parameters(proposal: Proposal) -> None:
                     expected="present",
                 )
         _check_parameter_types(operation, index)
+    validate_aliases(proposal, node)
 
 
 def check_references(target: Node, operation: Operation, index: int) -> None:
@@ -242,17 +250,22 @@ def check_base_version(target: Node, proposal: Proposal) -> None:
 
 
 def touched_entry_ids(proposal: Proposal) -> set[int]:
-    """The entries a proposal refers to."""
+    """The concrete entries a proposal refers to; an alias names an entry of this proposal."""
     touched: set[int] = set()
     for operation in proposal.operations:
         params = operation.parameters
         if operation.type in (UPDATE_ENTRY, RETRACT_ENTRY, LINK):
-            touched.add(params["id"])
+            touched.update(_as_ids([params.get("id")]))
         elif operation.type == ADD_ENTRY:
-            touched.update(params.get("depends_on", []))
+            touched.update(_as_ids(params.get("depends_on", [])))
             if params["kind"] == TASK:
-                touched.add(params["fields"]["goal_id"])
+                touched.update(_as_ids([params["fields"].get("goal_id")]))
     return touched
+
+
+def _as_ids(values: list[Any]) -> set[int]:
+    """The integer ids among the values."""
+    return {value for value in values if isinstance(value, int) and not isinstance(value, bool)}
 
 
 def event_entry_ids(event: Event) -> set[int]:
@@ -277,14 +290,14 @@ def _check_parameter_types(operation: Operation, index: int) -> None:
     if operation.type == ADD_ENTRY:
         _check_add_entry_params(operation, index)
     elif operation.type == UPDATE_ENTRY:
-        _expect_int(params["id"], "id", index)
+        expect_id(params["id"], "id", index)
         _expect_dict(params["fields"], "fields", index)
     elif operation.type == RETRACT_ENTRY:
-        _expect_int(params["id"], "id", index)
+        expect_id(params["id"], "id", index)
         _expect_str(params["reason"], "reason", index)
     elif operation.type == LINK:
-        _expect_int(params["id"], "id", index)
-        _expect_int_list(params["depends_on"], "depends_on", index)
+        expect_id(params["id"], "id", index)
+        expect_id_list(params["depends_on"], "depends_on", index)
     elif operation.type == RECORD_TOOL_REQUEST:
         _check_tool_params(operation, index)
     elif operation.type == RECORD_TOOL_RESULT:
@@ -315,9 +328,11 @@ def _check_add_entry_params(operation: Operation, index: int) -> None:
             field="kind",
             expected=f"one of {sorted(KINDS)}",
         )
-    _check_kind_fields(kind, params["fields"], index)
+    _check_kind_fields(kind, placeholder_fields(kind, params["fields"]), index)
     if "depends_on" in params:
-        _expect_int_list(params["depends_on"], "depends_on", index)
+        expect_id_list(params["depends_on"], "depends_on", index)
+    if "ref" in params:
+        alias_name(params["ref"], index)
 
 
 def _check_tool_params(operation: Operation, index: int) -> None:
@@ -376,19 +391,6 @@ def _expect_str(value: Any, field: str, index: int) -> str:
     return value
 
 
-def _expect_int(value: Any, field: str, index: int) -> int:
-    if not isinstance(value, int) or isinstance(value, bool):
-        raise Rejection(
-            STAGE_PARAMETERS,
-            "invalid_parameter_type",
-            f"{field} must be an integer",
-            op_index=index,
-            field=field,
-            expected="integer",
-        )
-    return value
-
-
 def _expect_dict(value: Any, field: str, index: int) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise Rejection(
@@ -400,26 +402,3 @@ def _expect_dict(value: Any, field: str, index: int) -> dict[str, Any]:
             expected="object",
         )
     return value
-
-
-def _expect_int_list(value: Any, field: str, index: int) -> list[int]:
-    if not isinstance(value, list):
-        raise Rejection(
-            STAGE_PARAMETERS,
-            "invalid_parameter_type",
-            f"{field} must be a list",
-            op_index=index,
-            field=field,
-            expected="list of integers",
-        )
-    for item in value:
-        if not isinstance(item, int) or isinstance(item, bool):
-            raise Rejection(
-                STAGE_PARAMETERS,
-                "invalid_parameter_type",
-                f"{field} must be a list of integers",
-                op_index=index,
-                field=field,
-                expected="list of integers",
-            )
-    return [int(item) for item in value]

@@ -12,8 +12,11 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from .kinds import FACT, validate_fields
+from .kinds import VERSIONED_KINDS, validate_fields
 from .models import (
+    STAGE_OPERATION_TYPES,
+    STAGE_POLICY,
+    STAGE_REFERENCES,
     Author,
     Entry,
     Event,
@@ -25,6 +28,7 @@ from .models import (
     max_entry_id,
     state_hash,
 )
+from .refs import resolve_operation
 from .validation import (
     ADD_ENTRY,
     LINK,
@@ -32,9 +36,6 @@ from .validation import (
     RECORD_TOOL_REQUEST,
     RECORD_TOOL_RESULT,
     RETRACT_ENTRY,
-    STAGE_OPERATION_TYPES,
-    STAGE_POLICY,
-    STAGE_REFERENCES,
     UPDATE_ENTRY,
     check_base_version,
     check_references,
@@ -119,7 +120,7 @@ def _op_update_entry(ctx: _Context, operation: Operation, event_id: str) -> list
     params = operation.parameters
     entry = ctx.target.entries[params["id"]]
     changes = params["fields"]
-    if entry.kind == FACT:
+    if entry.kind in VERSIONED_KINDS:
         merged = validate_fields(entry.kind, {**entry.fields, **changes})
         new_id = _as_int(params.get("new_id"))
         if new_id is None:
@@ -143,6 +144,7 @@ def _op_update_entry(ctx: _Context, operation: Operation, event_id: str) -> list
         specs.extend(_stale_specs(ctx, entry.id, "superseded"))
         return specs
     entry.fields = validate_fields(entry.kind, {**entry.fields, **changes})
+    entry.stale = False
     payload = {"type": UPDATE_ENTRY, "parameters": {"id": entry.id, "fields": changes}}
     return [_EventSpec(UPDATE_ENTRY, ctx.author, payload, event_id)]
 
@@ -234,9 +236,17 @@ class Runtime:
         """Apply a proposal atomically and return the updated target node."""
         validate_structure(proposal)
         validate_operation_types(proposal)
-        validate_parameters(proposal)
         working = self._root.model_copy(deep=True)
         target = resolve_target(working, proposal.target_partition_id)
+        validate_parameters(proposal, target)
+        if target is None:
+            raise Rejection(
+                STAGE_REFERENCES,
+                "unknown_partition",
+                f"no partition named {proposal.target_partition_id}",
+                field="target_partition_id",
+                expected="an existing partition id",
+            )
         check_base_version(target, proposal)
         version = working.version + 1
         context = _Context(
@@ -247,11 +257,14 @@ class Runtime:
             proposal_id=proposal.proposal_id,
             derive_stale=self._derive_stale,
         )
+        aliases: dict[str, int] = {}
         seen: dict[tuple[int, str], Any] = {}
         for index, operation in enumerate(proposal.operations):
-            check_references(target, operation, index)
-            check_semantics(target, operation, index, seen)
-            _apply_operation(context, operation, index, self._clock)
+            resolved = resolve_operation(operation, target, aliases)
+            check_references(target, resolved, index)
+            check_semantics(target, resolved, index, seen)
+            specs = _apply_operation(context, resolved, index, self._clock)
+            _remember_alias(operation, specs, aliases)
         decision = self._policy(proposal, working)
         if decision.decision == "deny":
             raise Rejection(
@@ -270,7 +283,7 @@ class Runtime:
 
 def _apply_operation(
     context: _Context, operation: Operation, index: int, clock: Clock
-) -> None:
+) -> list[_EventSpec]:
     handler = _HANDLERS.get(operation.type)
     if handler is None:
         raise Rejection(
@@ -282,7 +295,8 @@ def _apply_operation(
         )
     event_id = context.reserve_event_id()
     timestamp = clock().isoformat()
-    for spec in handler(context, operation, event_id):
+    specs = handler(context, operation, event_id)
+    for spec in specs:
         event = Event(
             event_id=spec.event_id,
             version_id=context.version,
@@ -294,6 +308,21 @@ def _apply_operation(
             proposal_id=context.proposal_id,
         )
         context.target.events.append(event)
+    return specs
+
+
+def _remember_alias(
+    operation: Operation, specs: list[_EventSpec], aliases: dict[str, int]
+) -> None:
+    """Record the id of the entry an operation named with an alias."""
+    alias = operation.parameters.get("ref")
+    if not isinstance(alias, str):
+        return
+    for spec in specs:
+        entry_id = spec.operation.get("parameters", {}).get("id")
+        if isinstance(entry_id, int) and not isinstance(entry_id, bool):
+            aliases[alias] = entry_id
+            return
 
 
 def _stale_specs(ctx: _Context, affected_id: int, reason: str) -> list[_EventSpec]:
@@ -337,20 +366,11 @@ def apply_concrete_operation(
     handler(context, operation, event_id)
 
 
-def resolve_target(root: Node, partition_id: str | None) -> Node:
-    """The node a proposal targets; the root when no partition is named."""
+def resolve_target(root: Node, partition_id: str | None) -> Node | None:
+    """The node a proposal targets, or None when the partition does not exist."""
     if partition_id is None:
         return root
-    node = find_partition(root, partition_id)
-    if node is None:
-        raise Rejection(
-            STAGE_REFERENCES,
-            "unknown_partition",
-            f"no partition named {partition_id}",
-            field="target_partition_id",
-            expected="an existing partition id",
-        )
-    return node
+    return find_partition(root, partition_id)
 
 
 def find_partition(root: Node, partition_id: str) -> Node | None:

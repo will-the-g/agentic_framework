@@ -1,11 +1,13 @@
 """Kind registry: the schema for the fields of each kind of entry.
 
 Only facts are versioned: updating a fact creates a new entry that supersedes the
-old one. Goals and tasks are updated in place.
+old one. Goals and tasks are updated in place. A kind also declares which of its
+fields name other entries.
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -46,14 +48,31 @@ class TaskFields(KindFields):
     assigned_to: str
 
 
-KINDS: dict[str, type[KindFields]] = {GOAL: GoalFields, FACT: FactFields, TASK: TaskFields}
+@dataclass(frozen=True)
+class KindSpec:
+    """A kind of entry: its field schema and the fields that name other entries."""
+
+    fields_model: type[KindFields]
+    entry_fields: tuple[str, ...] = ()
+
+
+KINDS: dict[str, KindSpec] = {
+    GOAL: KindSpec(GoalFields),
+    FACT: KindSpec(FactFields),
+    TASK: KindSpec(TaskFields, ("goal_id",)),
+}
 
 VERSIONED_KINDS = frozenset({FACT})
 
 
 def kind_model(kind: str) -> type[KindFields]:
     """The schema for a kind; raises KeyError when the kind is unknown."""
-    return KINDS[kind]
+    return KINDS[kind].fields_model
+
+
+def entry_fields(kind: str) -> tuple[str, ...]:
+    """The fields of a kind whose values name other entries."""
+    return KINDS[kind].entry_fields
 
 
 def validate_fields(kind: str, fields: dict[str, Any]) -> dict[str, Any]:

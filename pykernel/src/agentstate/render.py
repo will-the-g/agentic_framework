@@ -30,15 +30,25 @@ def build_view(node: Node) -> PromptView:
         relevant_facts=_select(node, FACT, ()),
         queued_tasks=_select(node, TASK, ("pending", "in_progress")),
         recent_operations=recent_versions(node, RECENT_LIMIT),
+        entry_validities={
+            entry_id: entry.validity for entry_id, entry in node.entries.items()
+        },
     )
 
 
 def render(view: PromptView) -> str:
     """Render a prompt view as text."""
+    validities = view.entry_validities
     lines: list[str] = ["SYSTEM STATE", f"Current Version: {view.current_version}", ""]
-    lines.extend(_section("ACTIVE GOALS", [_goal_line(goal) for goal in view.active_goals]))
-    lines.extend(_section("RELEVANT FACTS", [_fact_line(fact) for fact in view.relevant_facts]))
-    lines.extend(_section("QUEUED TASKS", [_task_line(task) for task in view.queued_tasks]))
+    lines.extend(
+        _section("ACTIVE GOALS", [_goal_line(goal, validities) for goal in view.active_goals])
+    )
+    lines.extend(
+        _section("RELEVANT FACTS", [_fact_line(fact, validities) for fact in view.relevant_facts])
+    )
+    lines.extend(
+        _section("QUEUED TASKS", [_task_line(task, validities) for task in view.queued_tasks])
+    )
     lines.extend(
         _section(
             "RECENT APPLIED OPERATIONS (Summary)",
@@ -70,11 +80,11 @@ def recent_versions(node: Node, n: int = RECENT_LIMIT) -> list[VersionSummary]:
 
 
 def _select(node: Node, kind: str, statuses: tuple[str, ...]) -> list[Entry]:
-    """The entries of one kind that are valid, not stale and in one of the statuses."""
+    """The entries of one kind that are valid and in one of the statuses."""
     selected: list[Entry] = []
     for entry_id in sorted(node.entries):
         entry = node.entries[entry_id]
-        if entry.kind != kind or entry.validity != "valid" or entry.stale:
+        if entry.kind != kind or entry.validity != "valid":
             continue
         if statuses and entry.fields.get("status") not in statuses:
             continue
@@ -96,26 +106,41 @@ def _section(title: str, items: list[str]) -> list[str]:
     return [title, *(items or ["(none)"]), ""]
 
 
-def _goal_line(entry: Entry) -> str:
+def _goal_line(entry: Entry, validities: dict[int, str]) -> str:
     return (
         f"Goal (ID: {entry.id}, Priority: {entry.fields.get('priority', '')}): "
-        f"{entry.fields.get('description', '')}"
+        f"{entry.fields.get('description', '')}{_stale_marker(entry, validities)}"
     )
 
 
-def _fact_line(entry: Entry) -> str:
+def _fact_line(entry: Entry, validities: dict[int, str]) -> str:
     return (
         f"Fact (ID: {entry.id}, source: {entry.fields.get('source', '')}): "
-        f"{_value_text(entry.fields.get('value'))}"
+        f"{_value_text(entry.fields.get('value'))}{_stale_marker(entry, validities)}"
     )
 
 
-def _task_line(entry: Entry) -> str:
+def _task_line(entry: Entry, validities: dict[int, str]) -> str:
     return (
         f"Task (ID: {entry.id}, Goal ID: {entry.fields.get('goal_id', '')}, "
         f"assigned to {entry.fields.get('assigned_to', '')}, "
         f"status: {entry.fields.get('status', '')}): {entry.fields.get('description', '')}"
+        f"{_stale_marker(entry, validities)}"
     )
+
+
+def _stale_marker(entry: Entry, validities: dict[int, str]) -> str:
+    """The marker naming the dependencies of a stale entry that have changed."""
+    if not entry.stale:
+        return ""
+    changed = [
+        f"ID {dependency} ({validities[dependency]})"
+        for dependency in sorted(entry.depends_on)
+        if validities.get(dependency, "valid") != "valid"
+    ]
+    if not changed:
+        return " [stale]"
+    return f" [stale: depends on {', '.join(changed)}]"
 
 
 def _version_line(summary: VersionSummary) -> str:

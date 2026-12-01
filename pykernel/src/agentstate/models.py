@@ -19,11 +19,24 @@ Author = Literal["model", "tool", "user", "system", "child"]
 EntryValidity = Literal["valid", "superseded", "retracted"]
 EventResult = Literal["success", "conflict", "error_detected"]
 
+STAGE_STRUCTURE = "structure"
+STAGE_OPERATION_TYPES = "operation_types"
+STAGE_PARAMETERS = "parameters"
+STAGE_REFERENCES = "references"
+STAGE_SEMANTICS = "semantics"
+STAGE_POLICY = "policy"
+
 
 class StrictModel(BaseModel):
     """Base for every model: unknown fields are rejected, types are exact."""
 
     model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class EntryRef(StrictModel):
+    """A proposal-local name for an entry created earlier in the same proposal."""
+
+    ref: str
 
 
 class Entry(StrictModel):
@@ -116,6 +129,7 @@ class PromptView(StrictModel):
     relevant_facts: list[Entry]
     queued_tasks: list[Entry]
     recent_operations: list[VersionSummary]
+    entry_validities: dict[int, str] = Field(default_factory=dict)
 
 
 class Rejection(Exception):
