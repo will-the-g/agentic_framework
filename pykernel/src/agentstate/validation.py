@@ -17,7 +17,6 @@ from .kinds import GOAL, KINDS, TASK, validate_fields
 from .models import (
     STAGE_OPERATION_TYPES,
     STAGE_PARAMETERS,
-    STAGE_POLICY,
     STAGE_REFERENCES,
     STAGE_SEMANTICS,
     STAGE_STRUCTURE,

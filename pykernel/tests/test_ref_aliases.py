@@ -123,6 +123,22 @@ def test_replay_at_every_version_equals_the_live_state_after_an_alias(runtime: R
             Proposal(
                 proposal_id="p",
                 operations=[
+                    _add(
+                        "goal",
+                        {"description": "A", "priority": "high"},
+                        ref="g",
+                        depends_on=[{"ref": "g"}],
+                    ),
+                ],
+            ),
+            "parameters",
+            "forward_ref",
+            id="forward_ref_at_the_defining_operation",
+        ),
+        pytest.param(
+            Proposal(
+                proposal_id="p",
+                operations=[
                     Operation(
                         type="update_entry",
                         parameters={"id": {"ref": "g"}, "fields": {"priority": "low"}},

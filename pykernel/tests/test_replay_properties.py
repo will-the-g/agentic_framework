@@ -21,7 +21,6 @@ from agentstate import (
     replay,
     state_hash,
 )
-
 from conftest import FakeClock, build_seeded_root
 
 CHOICES = (
@@ -39,7 +38,11 @@ PROGRAMS = st.lists(st.sampled_from(CHOICES), min_size=1, max_size=10)
 
 
 def _valid_entries(root: Node, kind: str) -> list[Entry]:
-    return [entry for entry in root.entries.values() if entry.kind == kind and entry.validity == "valid"]
+    return [
+        entry
+        for entry in root.entries.values()
+        if entry.kind == kind and entry.validity == "valid"
+    ]
 
 
 def _operations_for(runtime: Runtime, choice: str) -> list[Operation]:
@@ -108,7 +111,8 @@ def _operations_for(runtime: Runtime, choice: str) -> list[Operation]:
     if choice == "update_goal" and goals:
         return [
             Operation(
-                type="update_entry", parameters={"id": goals[0].id, "fields": {"priority": "medium"}}
+                type="update_entry",
+                parameters={"id": goals[0].id, "fields": {"priority": "medium"}},
             )
         ]
     if choice == "update_fact" and facts:

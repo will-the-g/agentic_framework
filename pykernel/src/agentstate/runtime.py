@@ -248,6 +248,12 @@ class Runtime:
                 expected="an existing partition id",
             )
         check_base_version(target, proposal)
+        self._apply(proposal, working, target)
+        self._root = working
+        return target
+
+    def _apply(self, proposal: Proposal, working: Node, target: Node) -> None:
+        """Apply every operation of a proposal to the working copy of the tree."""
         version = working.version + 1
         context = _Context(
             target=target,
@@ -277,8 +283,6 @@ class Runtime:
         for node in _ancestry(working, target):
             node.version = version
             node.version_index[version] = state_hash(node)
-        self._root = working
-        return target
 
 
 def _apply_operation(
