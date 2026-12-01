@@ -152,7 +152,9 @@ def canonical_json(data: Any) -> str:
 
 def entry_payload(entries: dict[int, Entry]) -> dict[str, Any]:
     """Plain-data projection of a node's own entries, ordered by id."""
-    return {str(entry_id): entries[entry_id].model_dump(mode="json") for entry_id in sorted(entries)}
+    return {
+        str(entry_id): entries[entry_id].model_dump(mode="json") for entry_id in sorted(entries)
+    }
 
 
 def state_hash(node: Node) -> str:

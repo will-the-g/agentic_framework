@@ -7,11 +7,10 @@ rejected proposal leaves the live state and the event log untouched.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any, Callable
-
-from pydantic import ValidationError
+from datetime import UTC, datetime
+from typing import Any
 
 from .kinds import FACT, validate_fields
 from .models import (
@@ -37,6 +36,7 @@ from .validation import (
     STAGE_POLICY,
     STAGE_REFERENCES,
     UPDATE_ENTRY,
+    check_base_version,
     check_references,
     check_semantics,
     validate_operation_types,
@@ -50,7 +50,7 @@ Policy = Callable[[Proposal, Node], PolicyDecision]
 
 def system_clock() -> datetime:
     """The default clock: wall time, UTC."""
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def allow_all(_proposal: Proposal, _node: Node) -> PolicyDecision:
@@ -309,52 +309,32 @@ def _stale_specs(ctx: _Context, affected_id: int, reason: str) -> list[_EventSpe
     return specs
 
 
-def apply_stored_event(node: Node, event: Event) -> None:
-    """Apply one stored event to a node. Used by replay; it never emits events."""
-    payload = _validated_payload(event)
-    handler = _HANDLERS.get(payload["type"])
+def apply_concrete_operation(
+    node: Node,
+    operation: Operation,
+    event_id: str,
+    author: Author,
+    version: int,
+    proposal_id: str,
+) -> None:
+    """Apply one concrete operation to a node without emitting events. Used by replay."""
+    handler = _HANDLERS.get(operation.type)
     if handler is None:
         raise Rejection(
             "replay",
             "malformed_event",
-            f"stored event {event.event_id} has an unknown operation type",
+            f"stored event {event_id} has an unknown operation type",
             field="operation",
         )
     context = _Context(
         target=node,
         root=node,
-        version=event.version_id,
-        author=event.author,
-        proposal_id=event.proposal_id,
+        version=version,
+        author=author,
+        proposal_id=proposal_id,
         derive_stale=True,
     )
-    operation = Operation(type=payload["type"], parameters=payload["parameters"])
-    handler(context, operation, event.event_id)
-
-
-def _validated_payload(event: Event) -> dict[str, Any]:
-    try:
-        Event.model_validate(event.model_dump())
-    except ValidationError as error:
-        raise Rejection(
-            "replay", "malformed_event", f"stored event is not valid: {error}", field="event"
-        ) from error
-    payload = event.operation
-    if not isinstance(payload, dict) or "type" not in payload or "parameters" not in payload:
-        raise Rejection(
-            "replay",
-            "malformed_event",
-            f"stored event {event.event_id} does not carry a concrete operation",
-            field="operation",
-        )
-    if payload["type"] != event.type:
-        raise Rejection(
-            "replay",
-            "malformed_event",
-            f"stored event {event.event_id} disagrees with its operation",
-            field="operation",
-        )
-    return payload
+    handler(context, operation, event_id)
 
 
 def resolve_target(root: Node, partition_id: str | None) -> Node:
@@ -384,6 +364,11 @@ def find_partition(root: Node, partition_id: str) -> Node | None:
     return None
 
 
+def list_partitions(node: Node) -> list[str]:
+    """The ids of the direct children of a node."""
+    return sorted(node.substates)
+
+
 def attach_child(parent: Node, child: Node) -> None:
     """Attach a child partition as part of the version-0 setup of the parent."""
     parent.substates[child.partition_id] = child
@@ -407,66 +392,6 @@ def make_entry(
         author=author,
         created_event=created_event,
     )
-
-
-def check_base_version(target: Node, proposal: Proposal) -> None:
-    """Reject a proposal built against a version whose entries have moved on."""
-    base = proposal.base_version
-    if base is None:
-        return
-    if base > target.version:
-        raise Rejection(
-            STAGE_REFERENCES,
-            "base_version_ahead",
-            f"base_version {base} is ahead of version {target.version}",
-            field="base_version",
-            expected=f"a version up to {target.version}",
-        )
-    touched = touched_entry_ids(proposal)
-    if not touched:
-        return
-    for event in target.events:
-        if event.version_id <= base:
-            continue
-        if event_entry_ids(event) & touched:
-            raise Rejection(
-                STAGE_REFERENCES,
-                "base_version_stale",
-                f"entries touched by this proposal changed after version {base}",
-                field="base_version",
-                expected=f"version {base} to still be current",
-            )
-
-
-def touched_entry_ids(proposal: Proposal) -> set[int]:
-    """The entries a proposal refers to."""
-    touched: set[int] = set()
-    for operation in proposal.operations:
-        params = operation.parameters
-        if operation.type in (UPDATE_ENTRY, RETRACT_ENTRY, LINK):
-            touched.add(params["id"])
-        elif operation.type == ADD_ENTRY:
-            touched.update(params.get("depends_on", []))
-            if params["kind"] == "task":
-                touched.add(params["fields"]["goal_id"])
-    return touched
-
-
-def event_entry_ids(event: Event) -> set[int]:
-    """The entries an event refers to."""
-    params = event.operation.get("parameters", {})
-    identifiers: set[int] = set()
-    for key in ("id", "new_id"):
-        value = params.get(key)
-        if isinstance(value, int) and not isinstance(value, bool):
-            identifiers.add(value)
-    for key in ("depends_on", "supersedes"):
-        value = params.get(key)
-        if isinstance(value, list):
-            identifiers.update(
-                item for item in value if isinstance(item, int) and not isinstance(item, bool)
-            )
-    return identifiers
 
 
 def _ancestry(root: Node, target: Node) -> list[Node]:

@@ -45,7 +45,10 @@ def test_replay_preserves_child_nodes_and_their_ids(runtime: Runtime) -> None:
             operations=[
                 Operation(
                     type="add_entry",
-                    parameters={"kind": "fact", "fields": {"type": "m", "value": "x", "source": "model"}},
+                    parameters={
+                        "kind": "fact",
+                        "fields": {"type": "m", "value": "x", "source": "model"},
+                    },
                 )
             ],
         )

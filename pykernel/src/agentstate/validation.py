@@ -14,7 +14,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from .kinds import GOAL, KINDS, TASK, validate_fields
-from .models import Entry, Node, Operation, Proposal, Rejection
+from .models import Entry, Event, Node, Operation, Proposal, Rejection
 
 STAGE_STRUCTURE = "structure"
 STAGE_OPERATION_TYPES = "operation_types"
@@ -161,62 +161,121 @@ def check_semantics(
     target: Node, operation: Operation, index: int, seen: dict[tuple[int, str], Any]
 ) -> None:
     """The operation is consistent with the state and with the rest of the proposal."""
-    params = operation.parameters
     if operation.type == UPDATE_ENTRY:
-        entry = target.entries[params["id"]]
-        for key, value in params["fields"].items():
-            marker = (entry.id, key)
-            if marker in seen and seen[marker] != value:
-                raise Rejection(
-                    STAGE_SEMANTICS,
-                    "contradictory_update",
-                    f"entry {entry.id} is given two values for {key}",
-                    op_index=index,
-                    field=key,
-                    expected="one consistent value per field",
-                )
-            seen[marker] = value
-        if entry.kind == TASK and params["fields"].get("status") == "done":
-            effective = {**entry.fields, **params["fields"]}
-            goal = target.entries.get(effective["goal_id"])
-            if goal is not None and goal.fields.get("status") == "abandoned":
-                raise Rejection(
-                    STAGE_SEMANTICS,
-                    "task_done_on_abandoned_goal",
-                    f"task {entry.id} cannot be done while goal {goal.id} is abandoned",
-                    op_index=index,
-                    field="status",
-                    expected="the goal to be active or completed",
-                )
-    elif operation.type == ADD_ENTRY and params["kind"] == TASK:
-        goal = target.entries.get(params["fields"]["goal_id"])
-        if goal is not None and goal.fields.get("status") in ("completed", "abandoned"):
+        _check_update_semantics(target, operation, index, seen)
+    elif operation.type == ADD_ENTRY and operation.parameters["kind"] == TASK:
+        _check_new_task_semantics(target, operation, index)
+
+
+def _check_update_semantics(
+    target: Node, operation: Operation, index: int, seen: dict[tuple[int, str], Any]
+) -> None:
+    entry = target.entries[operation.parameters["id"]]
+    for key, value in operation.parameters["fields"].items():
+        marker = (entry.id, key)
+        if marker in seen and seen[marker] != value:
             raise Rejection(
                 STAGE_SEMANTICS,
-                "task_on_closed_goal",
-                f"goal {goal.id} is {goal.fields['status']} and takes no new tasks",
+                "contradictory_update",
+                f"entry {entry.id} is given two values for {key}",
                 op_index=index,
-                field="goal_id",
-                expected="a goal that is active",
+                field=key,
+                expected="one consistent value per field",
             )
+        seen[marker] = value
+    if entry.kind != TASK or operation.parameters["fields"].get("status") != "done":
+        return
+    effective = {**entry.fields, **operation.parameters["fields"]}
+    goal = target.entries.get(effective["goal_id"])
+    if goal is not None and goal.fields.get("status") == "abandoned":
+        raise Rejection(
+            STAGE_SEMANTICS,
+            "task_done_on_abandoned_goal",
+            f"task {entry.id} cannot be done while goal {goal.id} is abandoned",
+            op_index=index,
+            field="status",
+            expected="the goal to be active or completed",
+        )
+
+
+def _check_new_task_semantics(target: Node, operation: Operation, index: int) -> None:
+    goal = target.entries.get(operation.parameters["fields"]["goal_id"])
+    if goal is None or goal.fields.get("status") not in ("completed", "abandoned"):
+        return
+    raise Rejection(
+        STAGE_SEMANTICS,
+        "task_on_closed_goal",
+        f"goal {goal.id} is {goal.fields['status']} and takes no new tasks",
+        op_index=index,
+        field="goal_id",
+        expected="a goal that is active",
+    )
+
+
+def check_base_version(target: Node, proposal: Proposal) -> None:
+    """Reject a proposal built against a version whose entries have moved on."""
+    base = proposal.base_version
+    if base is None:
+        return
+    if base > target.version:
+        raise Rejection(
+            STAGE_REFERENCES,
+            "base_version_ahead",
+            f"base_version {base} is ahead of version {target.version}",
+            field="base_version",
+            expected=f"a version up to {target.version}",
+        )
+    touched = touched_entry_ids(proposal)
+    if not touched:
+        return
+    for event in target.events:
+        if event.version_id <= base:
+            continue
+        if event_entry_ids(event) & touched:
+            raise Rejection(
+                STAGE_REFERENCES,
+                "base_version_stale",
+                f"entries touched by this proposal changed after version {base}",
+                field="base_version",
+                expected=f"version {base} to still be current",
+            )
+
+
+def touched_entry_ids(proposal: Proposal) -> set[int]:
+    """The entries a proposal refers to."""
+    touched: set[int] = set()
+    for operation in proposal.operations:
+        params = operation.parameters
+        if operation.type in (UPDATE_ENTRY, RETRACT_ENTRY, LINK):
+            touched.add(params["id"])
+        elif operation.type == ADD_ENTRY:
+            touched.update(params.get("depends_on", []))
+            if params["kind"] == TASK:
+                touched.add(params["fields"]["goal_id"])
+    return touched
+
+
+def event_entry_ids(event: Event) -> set[int]:
+    """The entries an event refers to."""
+    params = event.operation.get("parameters", {})
+    identifiers: set[int] = set()
+    for key in ("id", "new_id"):
+        value = params.get(key)
+        if isinstance(value, int) and not isinstance(value, bool):
+            identifiers.add(value)
+    for key in ("depends_on", "supersedes"):
+        value = params.get(key)
+        if isinstance(value, list):
+            identifiers.update(
+                item for item in value if isinstance(item, int) and not isinstance(item, bool)
+            )
+    return identifiers
 
 
 def _check_parameter_types(operation: Operation, index: int) -> None:
     params = operation.parameters
     if operation.type == ADD_ENTRY:
-        kind = _expect_str(params["kind"], "kind", index)
-        if kind not in KINDS:
-            raise Rejection(
-                STAGE_PARAMETERS,
-                "unknown_kind",
-                f"unknown entry kind: {kind}",
-                op_index=index,
-                field="kind",
-                expected=f"one of {sorted(KINDS)}",
-            )
-        _check_kind_fields(kind, params["fields"], index)
-        if "depends_on" in params:
-            _expect_int_list(params["depends_on"], "depends_on", index)
+        _check_add_entry_params(operation, index)
     elif operation.type == UPDATE_ENTRY:
         _expect_int(params["id"], "id", index)
         _expect_dict(params["fields"], "fields", index)
@@ -227,11 +286,9 @@ def _check_parameter_types(operation: Operation, index: int) -> None:
         _expect_int(params["id"], "id", index)
         _expect_int_list(params["depends_on"], "depends_on", index)
     elif operation.type == RECORD_TOOL_REQUEST:
-        _expect_str(params["tool_name"], "tool_name", index)
-        _expect_dict(params["parameters"], "parameters", index)
+        _check_tool_params(operation, index)
     elif operation.type == RECORD_TOOL_RESULT:
-        _expect_str(params["tool_name"], "tool_name", index)
-        _expect_dict(params["parameters"], "parameters", index)
+        _check_tool_params(operation, index)
         status = _expect_str(params["status"], "status", index)
         if status not in ("completed", "failed"):
             raise Rejection(
@@ -244,6 +301,29 @@ def _check_parameter_types(operation: Operation, index: int) -> None:
             )
         if "error" in params and params["error"] is not None:
             _expect_str(params["error"], "error", index)
+
+
+def _check_add_entry_params(operation: Operation, index: int) -> None:
+    params = operation.parameters
+    kind = _expect_str(params["kind"], "kind", index)
+    if kind not in KINDS:
+        raise Rejection(
+            STAGE_PARAMETERS,
+            "unknown_kind",
+            f"unknown entry kind: {kind}",
+            op_index=index,
+            field="kind",
+            expected=f"one of {sorted(KINDS)}",
+        )
+    _check_kind_fields(kind, params["fields"], index)
+    if "depends_on" in params:
+        _expect_int_list(params["depends_on"], "depends_on", index)
+
+
+def _check_tool_params(operation: Operation, index: int) -> None:
+    params = operation.parameters
+    _expect_str(params["tool_name"], "tool_name", index)
+    _expect_dict(params["parameters"], "parameters", index)
 
 
 def _check_kind_fields(kind: str, fields: Any, index: int) -> None:

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from agentstate import Operation, Proposal, Runtime, build_view, render, state_hash
-
 from conftest import FakeClock, build_seeded_root
 
 PROPOSALS = [

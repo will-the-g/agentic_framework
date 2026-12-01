@@ -20,7 +20,9 @@ def _goal_fields() -> dict[str, str]:
             id="structure",
         ),
         pytest.param(
-            Proposal(proposal_id="p", operations=[Operation(type="not_an_operation", parameters={})]),
+            Proposal(
+                proposal_id="p", operations=[Operation(type="not_an_operation", parameters={})]
+            ),
             "operation_types",
             id="operation_types",
         ),

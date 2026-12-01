@@ -18,7 +18,6 @@ from agentstate import (
     replay,
     state_hash,
 )
-
 from conftest import FakeClock
 
 

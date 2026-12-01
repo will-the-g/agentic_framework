@@ -1,4 +1,4 @@
-"""Pure rendering: a node becomes a prompt view, a prompt view becomes prompt text.
+"""Pure reads over a node: the prompt view, the prompt text and the version summaries.
 
 Nothing here modifies a node, and nothing here reaches into the runtime.
 """
@@ -8,7 +8,15 @@ from __future__ import annotations
 from typing import Any
 
 from .kinds import FACT, GOAL, TASK
-from .models import Entry, EventResult, Node, PromptView, VersionSummary, canonical_json
+from .models import (
+    Entry,
+    EventResult,
+    Node,
+    PromptView,
+    Rejection,
+    VersionSummary,
+    canonical_json,
+)
 
 RECENT_LIMIT = 5
 
@@ -21,7 +29,7 @@ def build_view(node: Node) -> PromptView:
         active_goals=_select(node, GOAL, ("active",)),
         relevant_facts=_select(node, FACT, ()),
         queued_tasks=_select(node, TASK, ("pending", "in_progress")),
-        recent_operations=recent_operations(node, RECENT_LIMIT),
+        recent_operations=recent_versions(node, RECENT_LIMIT),
     )
 
 
@@ -40,15 +48,25 @@ def render(view: PromptView) -> str:
     return "\n".join(lines).strip()
 
 
-def recent_operations(node: Node, count: int = RECENT_LIMIT) -> list[VersionSummary]:
+def version_summary(node: Node, version_id: int) -> VersionSummary:
+    """What happened in one version of a node."""
+    if version_id not in node.version_index:
+        raise Rejection(
+            "read",
+            "unknown_version",
+            f"version {version_id} does not exist",
+            field="version",
+            expected=f"one of {sorted(node.version_index)}",
+        )
+    return VersionSummary(version_id=version_id, result=_version_result(node, version_id))
+
+
+def recent_versions(node: Node, n: int = RECENT_LIMIT) -> list[VersionSummary]:
     """The most recent versions of a node, newest first."""
-    if count <= 0:
+    if n <= 0:
         return []
-    versions = sorted(v for v in node.version_index if v > 0)[-count:]
-    return [
-        VersionSummary(version_id=version_id, result=_version_result(node, version_id))
-        for version_id in reversed(versions)
-    ]
+    versions = sorted(v for v in node.version_index if v > 0)[-n:]
+    return [version_summary(node, version_id) for version_id in reversed(versions)]
 
 
 def _select(node: Node, kind: str, statuses: tuple[str, ...]) -> list[Entry]:

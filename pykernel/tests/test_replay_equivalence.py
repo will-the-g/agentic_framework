@@ -15,7 +15,10 @@ def test_replay_matches_the_live_state_at_every_version(runtime: Runtime) -> Non
         [
             Operation(
                 type="add_entry",
-                parameters={"kind": "fact", "fields": {"type": "m", "value": "x", "source": "model"}},
+                parameters={
+                    "kind": "fact",
+                    "fields": {"type": "m", "value": "x", "source": "model"},
+                },
             )
         ],
         [

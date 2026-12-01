@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -13,7 +13,7 @@ class FakeClock:
     """A clock that advances one second per call, so runs are reproducible."""
 
     def __init__(self, start: datetime | None = None) -> None:
-        self._now = start if start is not None else datetime(2026, 1, 1, tzinfo=timezone.utc)
+        self._now = start if start is not None else datetime(2026, 1, 1, tzinfo=UTC)
 
     def __call__(self) -> datetime:
         self._now += timedelta(seconds=1)
@@ -28,7 +28,11 @@ def build_seeded_entries() -> dict[int, Entry]:
         ),
         2: make_entry(
             "fact",
-            {"type": "user_context", "value": "Small businesses in North America", "source": "user"},
+            {
+                "type": "user_context",
+                "value": "Small businesses in North America",
+                "source": "user",
+            },
             2,
         ),
         3: make_entry(

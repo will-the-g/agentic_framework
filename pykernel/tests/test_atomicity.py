@@ -14,7 +14,10 @@ def test_rejected_proposal_changes_neither_state_nor_log(runtime: Runtime) -> No
             operations=[
                 Operation(
                     type="add_entry",
-                    parameters={"kind": "fact", "fields": {"type": "m", "value": 1, "source": "model"}},
+                    parameters={
+                        "kind": "fact",
+                        "fields": {"type": "m", "value": 1, "source": "model"},
+                    },
                 )
             ],
         )
@@ -53,7 +56,10 @@ def test_policy_denial_changes_neither_state_nor_log(seeded_root, clock) -> None
                 operations=[
                     Operation(
                         type="add_entry",
-                        parameters={"kind": "goal", "fields": {"description": "G", "priority": "low"}},
+                        parameters={
+                            "kind": "goal",
+                            "fields": {"description": "G", "priority": "low"},
+                        },
                     )
                 ],
             )

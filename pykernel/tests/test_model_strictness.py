@@ -11,13 +11,17 @@ from agentstate import (
     Node,
     Operation,
     PolicyDecision,
-    Proposal,
     PromptView,
+    Proposal,
     VersionSummary,
 )
 
 UNKNOWN_FIELD_CASES = [
-    pytest.param(Entry, {"id": 1, "kind": "goal", "fields": {}, "author": "model", "created_event": "e"}, id="entry"),
+    pytest.param(
+        Entry,
+        {"id": 1, "kind": "goal", "fields": {}, "author": "model", "created_event": "e"},
+        id="entry",
+    ),
     pytest.param(
         Event,
         {
@@ -64,12 +68,24 @@ def test_unknown_fields_are_rejected(model, kwargs) -> None:
 
 WRONG_TYPE_CASES = [
     pytest.param(Node, {"partition_id": 7}, id="partition_id"),
-    pytest.param(Entry, {"id": "1", "kind": "goal", "fields": {}, "author": "model", "created_event": "e"}, id="entry_id"),
+    pytest.param(
+        Entry,
+        {"id": "1", "kind": "goal", "fields": {}, "author": "model", "created_event": "e"},
+        id="entry_id",
+    ),
     pytest.param(Operation, {"type": "add_entry", "parameters": []}, id="parameters"),
     pytest.param(Proposal, {"proposal_id": "p", "operations": []}, id="empty_operations"),
-    pytest.param(Proposal, {"proposal_id": "p", "operations": [{"type": 1, "parameters": {}}]}, id="operation_type"),
+    pytest.param(
+        Proposal,
+        {"proposal_id": "p", "operations": [{"type": 1, "parameters": {}}]},
+        id="operation_type",
+    ),
     pytest.param(PolicyDecision, {"decision": "maybe"}, id="decision"),
-    pytest.param(Entry, {"id": 1, "kind": "goal", "fields": {}, "author": "robot", "created_event": "e"}, id="author"),
+    pytest.param(
+        Entry,
+        {"id": 1, "kind": "goal", "fields": {}, "author": "robot", "created_event": "e"},
+        id="author",
+    ),
 ]
 
 

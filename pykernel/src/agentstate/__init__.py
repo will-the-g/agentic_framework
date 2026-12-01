@@ -11,15 +11,15 @@ from .models import (
     Node,
     Operation,
     PolicyDecision,
-    Proposal,
     PromptView,
+    Proposal,
     Rejection,
     VersionSummary,
     state_hash,
 )
-from .render import build_view, render
+from .render import build_view, recent_versions, render, version_summary
 from .replay import replay
-from .runtime import Runtime, attach_child, make_entry
+from .runtime import Runtime, attach_child, list_partitions, make_entry
 
 __all__ = [
     "Entry",
@@ -37,8 +37,11 @@ __all__ = [
     "VersionSummary",
     "attach_child",
     "build_view",
+    "list_partitions",
     "make_entry",
+    "recent_versions",
     "render",
     "replay",
     "state_hash",
+    "version_summary",
 ]
