@@ -310,7 +310,9 @@ def test_a_rejected_proposal_leaves_the_whole_tree_unchanged(runtime: Runtime) -
                 "bad",
                 [
                     _add_fact("v"),
-                    Operation(type="update_entry", parameters={"id": 404, "fields": {"value": "x"}}),
+                    Operation(
+                        type="update_entry", parameters={"id": 404, "fields": {"value": "x"}}
+                    ),
                 ],
             )
         )
