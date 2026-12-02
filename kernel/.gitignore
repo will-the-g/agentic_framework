@@ -1,5 +1,4 @@
 .venv/
-notes/
 .hypothesis/
 __pycache__/
 *.py[cod]
