@@ -11,7 +11,12 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
-from .hierarchy import _op_close_delegation, _op_delegate, _op_submit_result
+from .hierarchy import (
+    _op_close_delegation,
+    _op_delegate,
+    _op_receive_result,
+    _op_submit_result,
+)
 from .kinds import VERSIONED_KINDS, validate_fields
 from .models import (
     ADD_ENTRY,
@@ -20,6 +25,7 @@ from .models import (
     DELEGATE,
     LINK,
     MARK_STALE,
+    RECEIVE_RESULT,
     RECORD_TOOL_REQUEST,
     RECORD_TOOL_RESULT,
     RETRACT_ENTRY,
@@ -169,6 +175,7 @@ HANDLERS: dict[str, Callable[[Context, Operation, str], list[EventSpec]]] = {
     MARK_STALE: _op_mark_stale,
     DELEGATE: _op_delegate,
     SUBMIT_RESULT: _op_submit_result,
+    RECEIVE_RESULT: _op_receive_result,
     CLOSE_DELEGATION: _op_close_delegation,
 }
 
@@ -239,6 +246,7 @@ def apply_concrete_operation(
     author: Author,
     version: int,
     proposal_id: str,
+    root: Node | None = None,
 ) -> None:
     """Apply one concrete operation to a node without emitting events. Used by replay."""
     handler = HANDLERS.get(operation.type)
@@ -251,7 +259,7 @@ def apply_concrete_operation(
         )
     context = Context(
         target=node,
-        root=node,
+        root=root if root is not None else node,
         version=version,
         author=author,
         proposal_id=proposal_id,

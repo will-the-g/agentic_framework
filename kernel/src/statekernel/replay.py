@@ -71,30 +71,31 @@ def validated_payload(event: Event) -> dict[str, Any]:
     return payload
 
 
-def _rebuild(node: Node, max_version: int) -> Node:
+def _rebuild(node: Node, max_version: int, root: Node | None = None) -> Node:
     """Rebuild a node and its children as they stood at each version."""
     rebuilt = _materialize(node.partition_id, node.genesis)
+    tree_root = root if root is not None else rebuilt
     versions = sorted(v for v in node.version_index if 0 < v <= max_version)
     for version in versions:
         for event in node.events:
             if event.version_id == version:
-                _apply_event(rebuilt, event)
+                _apply_event(rebuilt, event, tree_root)
                 rebuilt.events.append(event.model_copy(deep=True))
         for partition_id, child in node.substates.items():
             if partition_id in rebuilt.substates:
-                rebuilt.substates[partition_id] = _rebuild(child, version)
+                rebuilt.substates[partition_id] = _rebuild(child, version, tree_root)
         rebuilt.version = version
         rebuilt.version_index[version] = state_hash(rebuilt)
         _sync_next_id(rebuilt)
     if not versions:
         for partition_id, child in node.substates.items():
             if partition_id in rebuilt.substates:
-                rebuilt.substates[partition_id] = _rebuild(child, max_version)
+                rebuilt.substates[partition_id] = _rebuild(child, max_version, tree_root)
         _sync_next_id(rebuilt)
     return rebuilt
 
 
-def _apply_event(node: Node, event: Event) -> None:
+def _apply_event(node: Node, event: Event, root: Node) -> None:
     payload = validated_payload(event)
     operation = Operation(type=payload["type"], parameters=payload["parameters"])
     apply_concrete_operation(
@@ -104,6 +105,7 @@ def _apply_event(node: Node, event: Event) -> None:
         event.author,
         event.version_id,
         event.proposal_id,
+        root,
     )
 
 

@@ -48,6 +48,37 @@ def base_state() -> Node:
     )
 
 
+def _fact(
+    kind: str,
+    value: str,
+    source: str = "system",
+    ref: str | None = None,
+    depends_on: list[Any] | None = None,
+    **extra: Any,
+) -> Operation:
+    """An operation that adds a fact, optionally with an alias or dependencies."""
+    params: dict[str, Any] = {
+        "kind": "fact",
+        "fields": {"type": kind, "value": value, "source": source},
+    }
+    if ref is not None:
+        params["ref"] = ref
+    if depends_on is not None:
+        params["depends_on"] = depends_on
+    params.update(extra)
+    return Operation(type="add_entry", parameters=params)
+
+
+def _proposal(proposal_id: str, *operations: Operation, target: str | None = None) -> Proposal:
+    """A proposal from the host, or from a child writing its own node."""
+    return Proposal(
+        proposal_id=proposal_id,
+        target_partition_id=target,
+        source_partition_id=target,
+        operations=list(operations),
+    )
+
+
 def _measure(runtime: Runtime, step: int) -> dict[str, int]:
     """The measurements after one step."""
     view = build_view(runtime.root)
@@ -61,42 +92,12 @@ def _measure(runtime: Runtime, step: int) -> dict[str, int]:
     }
 
 
-SHARED_FACT_PROPOSAL = Proposal(
-    proposal_id="s1",
-    operations=[
-        Operation(
-            type="add_entry",
-            parameters={
-                "kind": "fact",
-                "fields": {"type": "shared", "value": "a value", "source": "system"},
-                "ref": "shared",
-            },
-        ),
-        Operation(
-            type="add_entry",
-            parameters={
-                "kind": "fact",
-                "fields": {"type": "dependent", "value": "one", "source": "system"},
-                "depends_on": [{"ref": "shared"}],
-            },
-        ),
-        Operation(
-            type="add_entry",
-            parameters={
-                "kind": "fact",
-                "fields": {"type": "dependent", "value": "two", "source": "system"},
-                "depends_on": [{"ref": "shared"}],
-            },
-        ),
-        Operation(
-            type="add_entry",
-            parameters={
-                "kind": "fact",
-                "fields": {"type": "dependent", "value": "three", "source": "system"},
-                "depends_on": [{"ref": "shared"}],
-            },
-        ),
-    ],
+SHARED_FACT_PROPOSAL = _proposal(
+    "s1",
+    _fact("shared", "a value", ref="shared"),
+    _fact("dependent", "one", depends_on=[{"ref": "shared"}]),
+    _fact("dependent", "two", depends_on=[{"ref": "shared"}]),
+    _fact("dependent", "three", depends_on=[{"ref": "shared"}]),
 )
 
 
@@ -109,19 +110,16 @@ def _stale_review(profile: str, way: str) -> dict[str, Any]:
     base = _entry_of_type(runtime.root, "shared")
     dependents = _entries_of_type(runtime.root, "dependent")
     runtime.apply_proposal(
-        Proposal(
-            proposal_id="s2",
-            operations=[
-                Operation(
-                    type="update_entry", parameters={"id": base.id, "fields": {"value": "changed"}}
-                )
-            ],
+        _proposal(
+            "s2",
+            Operation(
+                type="update_entry", parameters={"id": base.id, "fields": {"value": "changed"}}
+            ),
         )
     )
     steps.append(_measure(runtime, len(steps) + 1))
     for index, dependent in enumerate(dependents, start=1):
-        operation = _resolution(way, dependent.id)
-        runtime.apply_proposal(Proposal(proposal_id=f"s3_{index}", operations=[operation]))
+        runtime.apply_proposal(_proposal(f"s3_{index}", _resolution(way, dependent.id)))
         steps.append(_measure(runtime, len(steps) + 1))
     return _summary(f"stale_review_{way}", profile, runtime, steps)
 
@@ -136,45 +134,10 @@ def _resolution(way: str, entry_id: int) -> Operation:
 
 
 BAD_PROPOSAL_SPECS: tuple[tuple[str, tuple[Operation, ...]], ...] = (
-    (
-        "",
-        (
-            Operation(
-                type="add_entry",
-                parameters={
-                    "kind": "fact",
-                    "fields": {"type": "t", "value": "v", "source": "user"},
-                },
-            ),
-        ),
-    ),
+    ("", (_fact("t", "v", source="user"),)),
     ("b2", (Operation(type="not_an_operation", parameters={}),)),
-    (
-        "b3",
-        (
-            Operation(
-                type="add_entry",
-                parameters={
-                    "kind": "fact",
-                    "fields": {"type": "t", "value": "v", "source": "user"},
-                    "surprise": 1,
-                },
-            ),
-        ),
-    ),
-    (
-        "b4",
-        (
-            Operation(
-                type="add_entry",
-                parameters={
-                    "kind": "fact",
-                    "fields": {"type": "t", "value": "v", "source": "user"},
-                    "id": 99,
-                },
-            ),
-        ),
-    ),
+    ("b3", (_fact("t", "v", source="user", surprise=1),)),
+    ("b4", (_fact("t", "v", source="user", id=99),)),
     ("b5", (Operation(type="update_entry", parameters={"id": 404, "fields": {"value": "v"}}),)),
     (
         "b6",
@@ -191,18 +154,7 @@ BAD_PROPOSAL_SPECS: tuple[tuple[str, tuple[Operation, ...]], ...] = (
             Operation(type="update_goal", parameters={"id": 1, "fields": {"status": "abandoned"}}),
         ),
     ),
-    (
-        "b8",
-        (
-            Operation(
-                type="add_entry",
-                parameters={
-                    "kind": "fact",
-                    "fields": {"type": "t", "value": "v", "source": "user"},
-                },
-            ),
-        ),
-    ),
+    ("b8", (_fact("t", "v", source="user"),)),
 )
 
 
@@ -211,6 +163,93 @@ def bad_proposals() -> tuple[Proposal, ...]:
     return tuple(
         Proposal(proposal_id=proposal_id, operations=list(operations))
         for proposal_id, operations in BAD_PROPOSAL_SPECS
+    )
+
+
+def _delegate(runtime: Runtime, child_id: str) -> None:
+    """Delegate to a child, with the seeded fact as the seed."""
+    runtime.apply_proposal(
+        _proposal(
+            f"delegate_{child_id}",
+            Operation(
+                type="delegate",
+                parameters={
+                    "child_id": child_id,
+                    "brief": f"{child_id} work",
+                    "seeds": [2],
+                },
+            ),
+        )
+    )
+
+
+def _delegation(profile: str) -> dict[str, Any]:
+    """A parent delegates to two children: one delivers a result, one is closed."""
+    runtime = Runtime(base_state(), clock=FixedClock(), profile=PROFILES[profile])
+    steps: list[dict[str, int]] = []
+
+    def measure() -> None:
+        measurement = _measure(runtime, len(steps) + 1)
+        for child_id in ("alpha", "beta"):
+            if child_id in runtime.root.substates:
+                measurement[f"{child_id}_chars"] = len(runtime.render_prompt(child_id))
+        steps.append(measurement)
+
+    _delegate(runtime, "alpha")
+    measure()
+    _delegate(runtime, "beta")
+    measure()
+    runtime.apply_proposal(
+        _proposal(
+            "moved_on",
+            Operation(
+                type="update_entry", parameters={"id": 2, "fields": {"value": "moved on"}}
+            ),
+        )
+    )
+    measure()
+    _deliver_result(runtime, "alpha")
+    measure()
+    _close_delegation(runtime, "beta")
+    measure()
+    return _summary("delegation", profile, runtime, steps)
+
+
+def _deliver_result(runtime: Runtime, child_id: str) -> None:
+    """The child delivers the seed it worked on, which the parent will flag."""
+    child = runtime.root.substates[child_id]
+    seed = next(entry for entry in child.entries.values() if entry.seeded_from is not None)
+    runtime.apply_proposal(
+        _proposal(
+            "alpha_delivers",
+            Operation(
+                type="submit_result",
+                parameters={
+                    "summary": "alpha is done",
+                    "items": [seed.id],
+                    "status": "completed",
+                },
+            ),
+            target=child_id,
+        )
+    )
+
+
+def _close_delegation(runtime: Runtime, child_id: str) -> None:
+    """The parent closes the delegation to a child that ran out of time."""
+    delegation = next(
+        entry
+        for entry in runtime.root.entries.values()
+        if entry.kind == "delegation" and entry.fields["child_id"] == child_id
+    )
+    runtime.apply_proposal(
+        _proposal(
+            "close_beta",
+            Operation(
+                type="close_delegation",
+                parameters={"id": delegation.id, "status": "timed_out"},
+            ),
+        )
     )
 
 
@@ -246,21 +285,15 @@ def _growth(profile: str) -> dict[str, Any]:
     steps: list[dict[str, int]] = []
     for index in range(50):
         runtime.apply_proposal(
-            Proposal(
-                proposal_id=f"g{index}",
-                operations=[
-                    Operation(
-                        type="add_entry",
-                        parameters={
-                            "kind": "fact",
-                            "fields": {
-                                "type": f"t{index}",
-                                "value": f"v{index}",
-                                "source": "model",
-                            },
-                        },
-                    )
-                ],
+            _proposal(
+                f"g{index}",
+                Operation(
+                    type="add_entry",
+                    parameters={
+                        "kind": "fact",
+                        "fields": {"type": f"t{index}", "value": f"v{index}", "source": "model"},
+                    },
+                ),
             )
         )
         steps.append(_measure(runtime, len(steps) + 1))
@@ -289,11 +322,7 @@ def _entry_of_type(node: Node, entry_type: str) -> Entry:
 
 def _entries_of_type(node: Node, entry_type: str) -> list[Entry]:
     """The entries with the given field value, in id order."""
-    return [
-        node.entries[entry_id]
-        for entry_id in sorted(node.entries)
-        if node.entries[entry_id].fields.get("type") == entry_type
-    ]
+    return [e for _, e in sorted(node.entries.items()) if e.fields.get("type") == entry_type]
 
 
 SCENARIOS: dict[str, Callable[[str], dict[str, Any]]] = {
@@ -301,6 +330,7 @@ SCENARIOS: dict[str, Callable[[str], dict[str, Any]]] = {
     "stale_review_confirm": lambda profile: _stale_review(profile, "confirm"),
     "bad_proposals": _bad_proposals,
     "growth": _growth,
+    "delegation": _delegation,
 }
 
 
@@ -319,15 +349,7 @@ def run_all(profiles: tuple[str, ...] = PROFILES_TO_RUN) -> dict[str, Any]:
 
 def table(results: dict[str, Any]) -> str:
     """A compact table of the measurements."""
-    header = (
-        "scenario",
-        "profile",
-        "steps",
-        "rendered_chars",
-        "rejection_chars",
-        "events",
-        "entries",
-    )
+    header = ("scenario", "profile", "steps", "chars", "rejection_chars", "events", "entries")
     rows = [header]
     for profile, scenarios in results.items():
         for scenario, measurement in scenarios.items():
