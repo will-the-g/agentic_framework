@@ -31,4 +31,7 @@ python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = "src"
+# The repository root is a package, so without an explicit base mypy would read
+# src/statekernel as a subpackage of it and follow the root __init__.py.
+explicit_package_bases = true
 packages = ["statekernel"]
