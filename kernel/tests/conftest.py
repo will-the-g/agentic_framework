@@ -48,6 +48,26 @@ def build_seeded_root() -> Node:
     return Node(partition_id="root", entries=build_seeded_entries())
 
 
+def assert_tree_equal(live: Node, rebuilt: Node) -> None:
+    """Assert that a rebuilt tree equals the live tree in every part.
+
+    The comparison covers the entries, the events, the version, the version index,
+    the genesis snapshot, the children, the id counter and the profile, recursively.
+    """
+    live_dump = live.model_dump(mode="json")
+    rebuilt_dump = rebuilt.model_dump(mode="json")
+    if live_dump == rebuilt_dump:
+        return
+    for part in ("entries", "events", "version", "version_index", "genesis", "next_id", "profile"):
+        assert rebuilt_dump.get(part) == live_dump.get(part), (
+            f"the rebuilt tree differs in {part}"
+        )
+    assert set(rebuilt_dump.get("substates", {})) == set(live_dump.get("substates", {}))
+    for partition_id, child in live.substates.items():
+        assert_tree_equal(child, rebuilt.substates[partition_id])
+    raise AssertionError("the rebuilt tree differs from the live tree")
+
+
 @pytest.fixture
 def clock() -> FakeClock:
     return FakeClock()
