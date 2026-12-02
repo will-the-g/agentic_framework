@@ -31,6 +31,7 @@ CHOICES = (
     "update_goal",
     "update_fact",
     "retract_task",
+    "confirm",
     "tool_call",
 )
 
@@ -127,6 +128,10 @@ def _operations_for(runtime: Runtime, choice: str) -> list[Operation]:
                 type="retract_entry", parameters={"id": tasks[0].id, "reason": "not needed"}
             )
         ]
+    if choice == "confirm":
+        stale = [entry for entry in root.entries.values() if entry.stale]
+        if stale:
+            return [Operation(type="confirm_entry", parameters={"id": stale[0].id})]
     return [
         Operation(
             type="record_tool_request",

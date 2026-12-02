@@ -31,6 +31,7 @@ from .models import (
 from .refs import resolve_operation
 from .validation import (
     ADD_ENTRY,
+    CONFIRM_ENTRY,
     LINK,
     MARK_STALE,
     RECORD_TOOL_REQUEST,
@@ -194,6 +195,14 @@ def _op_record_tool_result(ctx: _Context, operation: Operation, event_id: str) -
     return [_EventSpec(RECORD_TOOL_RESULT, ctx.author, payload, event_id)]
 
 
+def _op_confirm_entry(ctx: _Context, operation: Operation, event_id: str) -> list[_EventSpec]:
+    """Clear the stale flag of an entry the model has reviewed."""
+    entry = ctx.target.entries[operation.parameters["id"]]
+    entry.stale = False
+    payload = {"type": CONFIRM_ENTRY, "parameters": {"id": entry.id}}
+    return [_EventSpec(CONFIRM_ENTRY, ctx.author, payload, event_id)]
+
+
 def _op_mark_stale(ctx: _Context, operation: Operation, event_id: str) -> list[_EventSpec]:
     entry = ctx.target.entries[operation.parameters["id"]]
     entry.stale = True
@@ -205,6 +214,7 @@ _HANDLERS: dict[str, Callable[[_Context, Operation, str], list[_EventSpec]]] = {
     UPDATE_ENTRY: _op_update_entry,
     RETRACT_ENTRY: _op_retract_entry,
     LINK: _op_link,
+    CONFIRM_ENTRY: _op_confirm_entry,
     RECORD_TOOL_REQUEST: _op_record_tool_request,
     RECORD_TOOL_RESULT: _op_record_tool_result,
     MARK_STALE: _op_mark_stale,

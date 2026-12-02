@@ -33,6 +33,7 @@ ADD_ENTRY = "add_entry"
 UPDATE_ENTRY = "update_entry"
 RETRACT_ENTRY = "retract_entry"
 LINK = "link"
+CONFIRM_ENTRY = "confirm_entry"
 RECORD_TOOL_REQUEST = "record_tool_request"
 RECORD_TOOL_RESULT = "record_tool_result"
 MARK_STALE = "mark_stale"
@@ -42,6 +43,7 @@ OPERATION_PARAMETERS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     UPDATE_ENTRY: (frozenset({"id", "fields"}), frozenset()),
     RETRACT_ENTRY: (frozenset({"id", "reason"}), frozenset()),
     LINK: (frozenset({"id", "depends_on"}), frozenset()),
+    CONFIRM_ENTRY: (frozenset({"id"}), frozenset()),
     RECORD_TOOL_REQUEST: (frozenset({"tool_name", "parameters"}), frozenset()),
     RECORD_TOOL_RESULT: (
         frozenset({"tool_name", "parameters", "status"}),
@@ -148,6 +150,8 @@ def check_references(target: Node, operation: Operation, index: int) -> None:
         _require_entry(target, params["id"], index)
         for dependency in params["depends_on"]:
             _require_entry(target, dependency, index)
+    elif operation.type == CONFIRM_ENTRY:
+        _require_entry(target, params["id"], index)
     elif operation.type == ADD_ENTRY:
         for dependency in params.get("depends_on", []):
             _require_entry(target, dependency, index)
@@ -170,8 +174,33 @@ def check_semantics(
     """The operation is consistent with the state and with the rest of the proposal."""
     if operation.type == UPDATE_ENTRY:
         _check_update_semantics(target, operation, index, seen)
+    elif operation.type == CONFIRM_ENTRY:
+        _check_confirm_semantics(target, operation, index)
     elif operation.type == ADD_ENTRY and operation.parameters["kind"] == TASK:
         _check_new_task_semantics(target, operation, index)
+
+
+def _check_confirm_semantics(target: Node, operation: Operation, index: int) -> None:
+    """Only a valid, stale entry can be confirmed."""
+    entry = target.entries[operation.parameters["id"]]
+    if entry.validity != "valid":
+        raise Rejection(
+            STAGE_SEMANTICS,
+            "not_valid",
+            f"entry {entry.id} is {entry.validity}",
+            op_index=index,
+            field="id",
+            expected="a valid entry",
+        )
+    if not entry.stale:
+        raise Rejection(
+            STAGE_SEMANTICS,
+            "not_stale",
+            f"entry {entry.id} is not stale",
+            op_index=index,
+            field="id",
+            expected="a stale entry",
+        )
 
 
 def _check_update_semantics(
@@ -297,6 +326,8 @@ def _check_parameter_types(operation: Operation, index: int) -> None:
     elif operation.type == LINK:
         expect_id(params["id"], "id", index)
         expect_id_list(params["depends_on"], "depends_on", index)
+    elif operation.type == CONFIRM_ENTRY:
+        expect_id(params["id"], "id", index)
     elif operation.type == RECORD_TOOL_REQUEST:
         _check_tool_params(operation, index)
     elif operation.type == RECORD_TOOL_RESULT:
