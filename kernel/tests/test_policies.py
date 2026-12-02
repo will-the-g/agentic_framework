@@ -44,6 +44,7 @@ ALLOWED_IMPORTS = {
     "hierarchy": {"models", "kinds"},
     "parameters": {"models", "kinds", "refs", "hierarchy"},
     "references": {"models", "kinds", "refs", "parameters"},
+    "scenarios": {"models", "kinds", "policies", "render", "runtime"},
     "ops": {"models", "kinds", "hierarchy"},
     "semantics": {"models", "kinds", "refs", "hierarchy", "parameters", "references"},
     "validation": {"models", "kinds", "refs", "semantics", "hierarchy", "parameters", "references"},
@@ -58,7 +59,7 @@ ALLOWED_IMPORTS = {
         "references",
     },
     "replay": {"models", "ops"},
-    "probe": {"models", "kinds", "policies", "render", "runtime"},
+    "probe": {"models", "kinds", "policies", "render", "runtime", "scenarios"},
 }
 
 KERNEL_CORE = (
@@ -71,6 +72,8 @@ KERNEL_CORE = (
     "ops",
     "semantics",
     "hierarchy",
+    "parameters",
+    "references",
 )
 
 
@@ -279,9 +282,9 @@ def test_the_kernel_core_does_not_depend_on_policies() -> None:
 
 
 def test_only_the_entry_points_import_the_runtime() -> None:
-    """Only the package entry points may reach the runtime."""
+    """Only the package entry points and the probe scenarios may reach the runtime."""
     edges = _internal_imports()
     for module, imports in edges.items():
-        if module in ("__init__", "probe"):
+        if module in ("__init__", "probe", "scenarios"):
             continue
         assert "runtime" not in imports, f"{module} imports runtime"
