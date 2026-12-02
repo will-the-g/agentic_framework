@@ -151,6 +151,7 @@ class Rejection(Exception):
         self.op_index = op_index
         self.field = field
         self.expected = expected
+        self.feedback: str | None = None
 
     def __repr__(self) -> str:
         return (

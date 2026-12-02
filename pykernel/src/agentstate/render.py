@@ -5,6 +5,7 @@ Nothing here modifies a node, and nothing here reaches into the runtime.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from .kinds import FACT, GOAL, TASK
@@ -19,6 +20,8 @@ from .models import (
 )
 
 RECENT_LIMIT = 5
+
+LineBuilder = Callable[[Entry, dict[int, str]], str]
 
 
 def build_view(node: Node) -> PromptView:
@@ -37,17 +40,24 @@ def build_view(node: Node) -> PromptView:
 
 
 def render(view: PromptView) -> str:
-    """Render a prompt view as text."""
+    """The annotated rendering of a prompt view."""
+    return render_view(view, _goal_line, _fact_line, _task_line)
+
+
+def render_view(
+    view: PromptView, goal_line: LineBuilder, fact_line: LineBuilder, task_line: LineBuilder
+) -> str:
+    """Render a prompt view, one line per entry, with the given line builders."""
     validities = view.entry_validities
     lines: list[str] = ["SYSTEM STATE", f"Current Version: {view.current_version}", ""]
     lines.extend(
-        _section("ACTIVE GOALS", [_goal_line(goal, validities) for goal in view.active_goals])
+        _section("ACTIVE GOALS", [goal_line(goal, validities) for goal in view.active_goals])
     )
     lines.extend(
-        _section("RELEVANT FACTS", [_fact_line(fact, validities) for fact in view.relevant_facts])
+        _section("RELEVANT FACTS", [fact_line(fact, validities) for fact in view.relevant_facts])
     )
     lines.extend(
-        _section("QUEUED TASKS", [_task_line(task, validities) for task in view.queued_tasks])
+        _section("QUEUED TASKS", [task_line(task, validities) for task in view.queued_tasks])
     )
     lines.extend(
         _section(
@@ -109,14 +119,14 @@ def _section(title: str, items: list[str]) -> list[str]:
 def _goal_line(entry: Entry, validities: dict[int, str]) -> str:
     return (
         f"Goal (ID: {entry.id}, Priority: {entry.fields.get('priority', '')}): "
-        f"{entry.fields.get('description', '')}{_stale_marker(entry, validities)}"
+        f"{entry.fields.get('description', '')}{stale_marker(entry, validities)}"
     )
 
 
 def _fact_line(entry: Entry, validities: dict[int, str]) -> str:
     return (
         f"Fact (ID: {entry.id}, source: {entry.fields.get('source', '')}): "
-        f"{_value_text(entry.fields.get('value'))}{_stale_marker(entry, validities)}"
+        f"{value_text(entry.fields.get('value'))}{stale_marker(entry, validities)}"
     )
 
 
@@ -125,11 +135,11 @@ def _task_line(entry: Entry, validities: dict[int, str]) -> str:
         f"Task (ID: {entry.id}, Goal ID: {entry.fields.get('goal_id', '')}, "
         f"assigned to {entry.fields.get('assigned_to', '')}, "
         f"status: {entry.fields.get('status', '')}): {entry.fields.get('description', '')}"
-        f"{_stale_marker(entry, validities)}"
+        f"{stale_marker(entry, validities)}"
     )
 
 
-def _stale_marker(entry: Entry, validities: dict[int, str]) -> str:
+def stale_marker(entry: Entry, validities: dict[int, str]) -> str:
     """The marker naming the dependencies of a stale entry that have changed."""
     if not entry.stale:
         return ""
@@ -147,7 +157,8 @@ def _version_line(summary: VersionSummary) -> str:
     return f"- version {summary.version_id} result: {summary.result}"
 
 
-def _value_text(value: Any) -> str:
+def value_text(value: Any) -> str:
+    """The text of an entry field value."""
     if isinstance(value, str):
         return value
     return canonical_json(value)

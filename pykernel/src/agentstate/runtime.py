@@ -28,6 +28,7 @@ from .models import (
     max_entry_id,
     state_hash,
 )
+from .policies import DEFAULT_PROFILE, Profile
 from .refs import resolve_operation
 from .validation import (
     ADD_ENTRY,
@@ -230,11 +231,13 @@ class Runtime:
         *,
         clock: Clock = system_clock,
         policy: Policy | None = None,
+        profile: Profile | None = None,
         derive_stale: bool = True,
     ) -> None:
         self._root = root if root is not None else Node(partition_id="root")
         self._clock = clock
         self._policy = policy if policy is not None else allow_all
+        self._profile = profile if profile is not None else DEFAULT_PROFILE
         self._derive_stale = derive_stale
 
     @property
@@ -242,8 +245,25 @@ class Runtime:
         """The authoritative tree."""
         return self._root
 
+    @property
+    def profile(self) -> Profile:
+        """The policy choices this runtime works under."""
+        return self._profile
+
+    def render_prompt(self) -> str:
+        """The current state, rendered under this runtime's profile."""
+        return self._profile.render(self._root)
+
     def apply_proposal(self, proposal: Proposal) -> Node:
         """Apply a proposal atomically and return the updated target node."""
+        try:
+            return self._apply_proposal(proposal)
+        except Rejection as rejection:
+            rejection.feedback = self._profile.feedback(rejection)
+            raise
+
+    def _apply_proposal(self, proposal: Proposal) -> Node:
+        """Validate, apply and commit a proposal."""
         validate_structure(proposal)
         validate_operation_types(proposal)
         working = self._root.model_copy(deep=True)
@@ -290,9 +310,25 @@ class Runtime:
                 field="proposal",
                 expected="allow",
             )
+        self._run_validators(proposal, working)
         for node in _ancestry(working, target):
             node.version = version
             node.version_index[version] = state_hash(node)
+
+    def _run_validators(self, proposal: Proposal, node: Node) -> None:
+        """Run the profile's validators over the result; they refuse in the policy stage."""
+        for validator in self._profile.validators:
+            rejection = validator(node, proposal)
+            if rejection is None:
+                continue
+            raise Rejection(
+                STAGE_POLICY,
+                rejection.rule,
+                rejection.message,
+                op_index=rejection.op_index,
+                field=rejection.field,
+                expected=rejection.expected,
+            )
 
 
 def _apply_operation(
