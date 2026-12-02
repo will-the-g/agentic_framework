@@ -41,10 +41,11 @@ ALLOWED_IMPORTS = {
     "refs": {"models", "kinds"},
     "render": {"models", "kinds"},
     "policies": {"models", "render"},
-    "ops": {"models", "kinds"},
-    "semantics": {"models", "kinds", "refs"},
-    "validation": {"models", "kinds", "refs", "semantics"},
-    "runtime": {"models", "kinds", "refs", "validation", "policies", "ops"},
+    "hierarchy": {"models", "kinds"},
+    "ops": {"models", "kinds", "hierarchy"},
+    "semantics": {"models", "kinds", "refs", "hierarchy"},
+    "validation": {"models", "kinds", "refs", "semantics", "hierarchy"},
+    "runtime": {"models", "kinds", "refs", "validation", "policies", "ops", "hierarchy"},
     "replay": {"models", "ops"},
     "probe": {"models", "kinds", "policies", "render", "runtime"},
 }
@@ -58,6 +59,7 @@ KERNEL_CORE = (
     "replay",
     "ops",
     "semantics",
+    "hierarchy",
 )
 
 

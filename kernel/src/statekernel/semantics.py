@@ -9,17 +9,101 @@ from __future__ import annotations
 
 from typing import Any
 
-from .kinds import TASK, entry_fields
+from .hierarchy import delegation_entry, require_parent
+from .kinds import DELEGATION, TASK, entry_fields, is_framework_kind
 from .models import (
+    ADD_ENTRY,
+    CLOSE_DELEGATION,
+    DELEGATE,
+    RETRACT_ENTRY,
     STAGE_SEMANTICS,
+    SUBMIT_RESULT,
     UPDATE_ENTRY,
     Entry,
     Node,
     Operation,
     Rejection,
+    find_partition,
     supersession_chain,
 )
 from .refs import kind_of_params
+
+
+def check_framework_kind(target: Node, operation: Operation, index: int) -> None:
+    """A caller may not write the entries the framework owns."""
+    params = operation.parameters
+    if operation.type == ADD_ENTRY:
+        kind = params["kind"]
+        if is_framework_kind(kind):
+            raise Rejection(
+                STAGE_SEMANTICS,
+                "framework_kind",
+                f"{kind} entries are written by the framework",
+                op_index=index,
+                field="kind",
+                expected="a kind a caller may write",
+            )
+    elif operation.type == UPDATE_ENTRY:
+        entry = target.entries[params["id"]]
+        if is_framework_kind(entry.kind):
+            raise Rejection(
+                STAGE_SEMANTICS,
+                "framework_kind",
+                f"{entry.kind} entries are written by the framework",
+                op_index=index,
+                field="id",
+                expected="a caller-written entry",
+            )
+    elif operation.type == RETRACT_ENTRY:
+        entry = target.entries[params["id"]]
+        if entry.kind == DELEGATION:
+            raise Rejection(
+                STAGE_SEMANTICS,
+                "framework_kind",
+                "a delegation is closed with close_delegation",
+                op_index=index,
+                field="id",
+                expected="a caller-written entry",
+            )
+
+
+def check_hierarchy_semantics(
+    root: Node, target: Node, operation: Operation, index: int
+) -> None:
+    """A child name is free, a child is delegated, and a delegation is pending."""
+    if operation.type == DELEGATE:
+        child_id = operation.parameters["child_id"]
+        if find_partition(root, child_id) is not None:
+            raise Rejection(
+                STAGE_SEMANTICS,
+                "duplicate_partition",
+                f"the partition {child_id} already exists",
+                op_index=index,
+                field="child_id",
+                expected="a partition name that is free",
+            )
+    elif operation.type == SUBMIT_RESULT:
+        parent = require_parent(root, target.partition_id)
+        if delegation_entry(parent, target.partition_id) is None:
+            raise Rejection(
+                STAGE_SEMANTICS,
+                "not_a_child",
+                f"{target.partition_id} has no delegation",
+                op_index=index,
+                field="target_partition_id",
+                expected="a delegated child",
+            )
+    elif operation.type == CLOSE_DELEGATION:
+        delegation = target.entries[operation.parameters["id"]]
+        if delegation.fields.get("status") != "pending":
+            raise Rejection(
+                STAGE_SEMANTICS,
+                "not_pending",
+                f"the delegation {delegation.id} is {delegation.fields.get('status')}",
+                op_index=index,
+                field="id",
+                expected="a pending delegation",
+            )
 
 
 def check_named_entries_valid(target: Node, operation: Operation, index: int) -> None:

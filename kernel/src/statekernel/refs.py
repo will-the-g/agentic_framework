@@ -102,6 +102,29 @@ def expect_id_list(value: Any, field: str, index: int) -> None:
         expect_id(item, field, index)
 
 
+def expect_int_list(value: Any, field: str, index: int) -> None:
+    """Static check of a list of plain integers, where aliases are not allowed."""
+    if not isinstance(value, list):
+        raise Rejection(
+            STAGE_PARAMETERS,
+            "invalid_parameter_type",
+            f"{field} must be a list",
+            op_index=index,
+            field=field,
+            expected="a list of integers",
+        )
+    for item in value:
+        if not isinstance(item, int) or isinstance(item, bool):
+            raise Rejection(
+                STAGE_PARAMETERS,
+                "invalid_parameter_type",
+                f"{field} must be a list of integers",
+                op_index=index,
+                field=field,
+                expected="a list of integers",
+            )
+
+
 def placeholder_fields(kind: str, fields: Any) -> Any:
     """The fields with alias placeholders, so the kind schema can be checked statically."""
     if not isinstance(fields, dict):

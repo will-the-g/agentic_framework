@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import dataclass
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -34,6 +35,10 @@ CONFIRM_ENTRY = "confirm_entry"
 RECORD_TOOL_REQUEST = "record_tool_request"
 RECORD_TOOL_RESULT = "record_tool_result"
 MARK_STALE = "mark_stale"
+DELEGATE = "delegate"
+SUBMIT_RESULT = "submit_result"
+CLOSE_DELEGATION = "close_delegation"
+RECEIVE_RESULT = "receive_result"
 
 
 class StrictModel(BaseModel):
@@ -60,6 +65,7 @@ class Entry(StrictModel):
     stale: bool = False
     author: Author
     created_event: str
+    seeded_from: int | None = None
 
 
 class Event(StrictModel):
@@ -82,6 +88,35 @@ class Operation(StrictModel):
     parameters: dict[str, Any]
 
 
+@dataclass
+class Context:
+    """Everything an operation handler needs while a proposal is being applied."""
+
+    target: Node
+    root: Node
+    version: int
+    author: Author
+    proposal_id: str
+    derive_stale: bool
+    event_seq: int = 0
+
+    def reserve_event_id(self) -> str:
+        """Reserve the next event id for this version."""
+        self.event_seq += 1
+        return f"ev_{self.version}_{self.event_seq:04d}"
+
+
+@dataclass
+class EventSpec:
+    """An event an operation produced, ready to be appended to a node's log."""
+
+    event_type: str
+    author: Author
+    operation: dict[str, Any]
+    event_id: str
+    node: Node | None = None
+
+
 class Proposal(StrictModel):
     """A batch of operations to apply to one node."""
 
@@ -90,6 +125,7 @@ class Proposal(StrictModel):
     operations: list[Operation] = Field(min_length=1)
     base_version: int | None = None
     author: Author = "model"
+    source_partition_id: str | None = None
 
 
 class PolicyDecision(StrictModel):
@@ -110,6 +146,7 @@ class Node(StrictModel):
     version_index: dict[int, str] = Field(default_factory=dict)
     substates: dict[str, Node] = Field(default_factory=dict)
     next_id: int = 1
+    profile: str | None = None
 
     @model_validator(mode="after")
     def _seed_genesis(self) -> Node:
@@ -182,8 +219,15 @@ def entry_payload(entries: dict[int, Entry]) -> dict[str, Any]:
 
 
 def state_hash(node: Node) -> str:
-    """sha256 of a node's own entries; independent of its children."""
-    return hashlib.sha256(canonical_json(entry_payload(node.entries)).encode("utf-8")).hexdigest()
+    """sha256 of a node's own entries and, recursively, of its children."""
+    if not node.substates:
+        payload = canonical_json(entry_payload(node.entries))
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    tree = {
+        "entries": entry_payload(node.entries),
+        "children": {pid: state_hash(child) for pid, child in sorted(node.substates.items())},
+    }
+    return hashlib.sha256(canonical_json(tree).encode("utf-8")).hexdigest()
 
 
 def snapshot_node(node: Node) -> dict[str, Any]:
@@ -201,6 +245,13 @@ def max_entry_id(node: Node) -> int:
     for child in node.substates.values():
         highest = max(highest, max_entry_id(child))
     return highest
+
+
+def allocate_id(root: Node) -> int:
+    """Take the next id from the single counter on the root."""
+    entry_id = root.next_id
+    root.next_id += 1
+    return entry_id
 
 
 def supersession_chain(node: Node, entry_id: int) -> list[int]:
@@ -255,3 +306,4 @@ def attach_child(parent: Node, child: Node) -> None:
     parent.substates[child.partition_id] = child
     parent.genesis.setdefault("substates", {})[child.partition_id] = child.genesis
     parent.next_id = max(parent.next_id, max_entry_id(parent) + 1)
+    parent.version_index[0] = state_hash(parent)

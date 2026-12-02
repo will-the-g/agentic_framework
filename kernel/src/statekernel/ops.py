@@ -8,57 +8,35 @@ clock; replay reuses the same handlers on a rebuilt node.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from .hierarchy import _op_close_delegation, _op_delegate, _op_submit_result
 from .kinds import VERSIONED_KINDS, validate_fields
 from .models import (
     ADD_ENTRY,
+    CLOSE_DELEGATION,
     CONFIRM_ENTRY,
+    DELEGATE,
     LINK,
     MARK_STALE,
     RECORD_TOOL_REQUEST,
     RECORD_TOOL_RESULT,
     RETRACT_ENTRY,
     STAGE_OPERATION_TYPES,
+    SUBMIT_RESULT,
     UPDATE_ENTRY,
     Author,
+    Context,
     Entry,
     Event,
+    EventSpec,
     Node,
     Operation,
     Rejection,
+    allocate_id,
     supersession_chain,
 )
-
-
-@dataclass
-class Context:
-    """Everything an operation handler needs while a proposal is being applied."""
-
-    target: Node
-    root: Node
-    version: int
-    author: Author
-    proposal_id: str
-    derive_stale: bool
-    event_seq: int = 0
-
-    def reserve_event_id(self) -> str:
-        """Reserve the next event id for this version."""
-        self.event_seq += 1
-        return f"ev_{self.version}_{self.event_seq:04d}"
-
-
-@dataclass
-class EventSpec:
-    """An event that an operation produced, ready to be appended to the log."""
-
-    event_type: str
-    author: Author
-    operation: dict[str, Any]
-    event_id: str
 
 
 def _op_add_entry(ctx: Context, operation: Operation, event_id: str) -> list[EventSpec]:
@@ -67,7 +45,7 @@ def _op_add_entry(ctx: Context, operation: Operation, event_id: str) -> list[Eve
     fields = validate_fields(kind, params["fields"])
     entry_id = _as_int(params.get("id"))
     if entry_id is None:
-        entry_id = _allocate_id(ctx.root)
+        entry_id = allocate_id(ctx.root)
     dependencies = [int(item) for item in params.get("depends_on", [])]
     entry = Entry(
         id=entry_id,
@@ -98,7 +76,7 @@ def _op_update_entry(ctx: Context, operation: Operation, event_id: str) -> list[
         merged = validate_fields(entry.kind, {**entry.fields, **changes})
         new_id = _as_int(params.get("new_id"))
         if new_id is None:
-            new_id = _allocate_id(ctx.root)
+            new_id = allocate_id(ctx.root)
         entry.validity = "superseded"
         replacement = Entry(
             id=new_id,
@@ -189,6 +167,9 @@ HANDLERS: dict[str, Callable[[Context, Operation, str], list[EventSpec]]] = {
     RECORD_TOOL_REQUEST: _op_record_tool_request,
     RECORD_TOOL_RESULT: _op_record_tool_result,
     MARK_STALE: _op_mark_stale,
+    DELEGATE: _op_delegate,
+    SUBMIT_RESULT: _op_submit_result,
+    CLOSE_DELEGATION: _op_close_delegation,
 }
 
 
@@ -247,7 +228,7 @@ def apply_operation(
             timestamp=timestamp,
             proposal_id=context.proposal_id,
         )
-        context.target.events.append(event)
+        (spec.node or context.target).events.append(event)
     return specs
 
 
@@ -277,13 +258,6 @@ def apply_concrete_operation(
         derive_stale=True,
     )
     handler(context, operation, event_id)
-
-
-def _allocate_id(root: Node) -> int:
-    """Take the next id from the single counter on the root."""
-    entry_id = root.next_id
-    root.next_id += 1
-    return entry_id
 
 
 def _as_int(value: Any) -> int | None:

@@ -11,25 +11,34 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from .kinds import validate_fields
+from .hierarchy import delegation_entry, find_parent
+from .kinds import TASK, validate_fields
 from .models import (
+    ADD_ENTRY,
+    DELEGATE,
+    LINK,
+    RETRACT_ENTRY,
     STAGE_POLICY,
     STAGE_REFERENCES,
+    UPDATE_ENTRY,
     Author,
+    Context,
     Entry,
+    Event,
+    EventSpec,
     Node,
     Operation,
     PolicyDecision,
     Proposal,
     Rejection,
+    find_partition,
     resolve_target,
     state_hash,
 )
-from .ops import Context, EventSpec, apply_operation
-from .policies import DEFAULT_PROFILE, Profile
+from .ops import apply_operation
+from .policies import DEFAULT_PROFILE, PROFILES, Profile
 from .refs import resolve_operation
 from .validation import (
-    check_base_version,
     check_references,
     check_semantics,
     validate_operation_types,
@@ -61,12 +70,16 @@ class Runtime:
         clock: Clock = system_clock,
         policy: Policy | None = None,
         profile: Profile | None = None,
+        profiles: dict[str, Profile] | None = None,
         derive_stale: bool = True,
     ) -> None:
         self._root = root if root is not None else Node(partition_id="root")
         self._clock = clock
         self._policy = policy if policy is not None else allow_all
-        self._profile = profile if profile is not None else DEFAULT_PROFILE
+        self._profiles = profiles if profiles is not None else dict(PROFILES)
+        self._profile = profile if profile is not None else self._profiles.get(
+            DEFAULT_PROFILE.name, DEFAULT_PROFILE
+        )
         self._derive_stale = derive_stale
 
     @property
@@ -76,19 +89,37 @@ class Runtime:
 
     @property
     def profile(self) -> Profile:
-        """The policy choices this runtime works under."""
+        """The policy choices this runtime falls back on."""
         return self._profile
 
-    def render_prompt(self) -> str:
-        """The current state, rendered under this runtime's profile."""
-        return self._profile.render(self._root)
+    @property
+    def profiles(self) -> dict[str, Profile]:
+        """The profiles a node may name."""
+        return self._profiles
+
+    def render_prompt(self, partition_id: str | None = None) -> str:
+        """A node rendered under its own profile, else the nearest ancestor's, else ours."""
+        node = resolve_target(self._root, partition_id)
+        return self._profile_for(node).render(node if node is not None else self._root)
+
+    def _profile_for(self, node: Node | None) -> Profile:
+        """The profile a node works under."""
+        current = node
+        while current is not None:
+            if current.profile is not None:
+                profile = self._profiles.get(current.profile)
+                if profile is not None:
+                    return profile
+            current = find_parent(self._root, current.partition_id)
+        return self._profile
 
     def apply_proposal(self, proposal: Proposal) -> Node:
         """Apply a proposal atomically and return the updated target node."""
         try:
             return self._apply_proposal(proposal)
         except Rejection as rejection:
-            rejection.feedback = self._profile.feedback(rejection)
+            target = resolve_target(self._root, proposal.target_partition_id)
+            rejection.feedback = self._profile_for(target).feedback(rejection)
             raise
 
     def _apply_proposal(self, proposal: Proposal) -> Node:
@@ -106,6 +137,8 @@ class Runtime:
                 field="target_partition_id",
                 expected="an existing partition id",
             )
+        check_scope(working, target, proposal)
+        check_profile(working, proposal, self._profiles)
         check_base_version(target, proposal)
         self._apply(proposal, working, target)
         self._root = working
@@ -127,7 +160,7 @@ class Runtime:
         for index, operation in enumerate(proposal.operations):
             resolved = resolve_operation(operation, target, aliases)
             check_references(target, resolved, index)
-            check_semantics(target, resolved, index, seen)
+            check_semantics(working, target, resolved, index, seen)
             specs = apply_operation(context, resolved, index, self._clock)
             _remember_alias(operation, specs, aliases)
         decision = self._policy(proposal, working)
@@ -158,6 +191,124 @@ class Runtime:
                 field=rejection.field,
                 expected=rejection.expected,
             )
+
+
+def check_base_version(target: Node, proposal: Proposal) -> None:
+    """Reject a proposal built against a version whose entries have moved on."""
+    base = proposal.base_version
+    if base is None:
+        return
+    if base > target.version:
+        raise Rejection(
+            STAGE_REFERENCES,
+            "base_version_ahead",
+            f"base_version {base} is ahead of version {target.version}",
+            field="base_version",
+            expected=f"a version up to {target.version}",
+        )
+    touched = touched_entry_ids(proposal)
+    if not touched:
+        return
+    for event in target.events:
+        if event.version_id <= base:
+            continue
+        if event_entry_ids(event) & touched:
+            raise Rejection(
+                STAGE_REFERENCES,
+                "base_version_stale",
+                f"entries touched by this proposal changed after version {base}",
+                field="base_version",
+                expected=f"version {base} to still be current",
+            )
+
+
+def touched_entry_ids(proposal: Proposal) -> set[int]:
+    """The concrete entries a proposal refers to; an alias names an entry of this proposal."""
+    touched: set[int] = set()
+    for operation in proposal.operations:
+        params = operation.parameters
+        if operation.type in (UPDATE_ENTRY, RETRACT_ENTRY, LINK):
+            touched.update(_as_ids([params.get("id")]))
+        elif operation.type == ADD_ENTRY:
+            touched.update(_as_ids(params.get("depends_on", [])))
+            if params["kind"] == TASK:
+                touched.update(_as_ids([params["fields"].get("goal_id")]))
+    return touched
+
+
+def event_entry_ids(event: Event) -> set[int]:
+    """The entries an event refers to."""
+    params = event.operation.get("parameters", {})
+    identifiers: set[int] = set()
+    for key in ("id", "new_id"):
+        value = params.get(key)
+        if isinstance(value, int) and not isinstance(value, bool):
+            identifiers.add(value)
+    for key in ("depends_on", "supersedes"):
+        value = params.get(key)
+        if isinstance(value, list):
+            identifiers.update(
+                item for item in value if isinstance(item, int) and not isinstance(item, bool)
+            )
+    return identifiers
+
+
+def _as_ids(values: list[Any]) -> set[int]:
+    """The integer ids among the values."""
+    return {value for value in values if isinstance(value, int) and not isinstance(value, bool)}
+
+
+def check_scope(root: Node, target: Node, proposal: Proposal) -> None:
+    """A node writes only its own node, and a child only while it is delegated."""
+    source = proposal.source_partition_id
+    if source is not None:
+        if find_partition(root, source) is None:
+            raise Rejection(
+                STAGE_REFERENCES,
+                "unknown_partition",
+                f"no partition named {source}",
+                field="source_partition_id",
+                expected="an existing partition id",
+            )
+        if source != target.partition_id:
+            raise Rejection(
+                STAGE_REFERENCES,
+                "scope_violation",
+                f"a proposal from {source} may not write {target.partition_id}",
+                field="source_partition_id",
+                expected=target.partition_id,
+            )
+    parent = find_parent(root, target.partition_id)
+    if parent is None:
+        return
+    delegation = delegation_entry(parent, target.partition_id)
+    status = delegation.fields.get("status") if delegation is not None else None
+    if status != "pending":
+        raise Rejection(
+            STAGE_REFERENCES,
+            "child_closed",
+            f"the delegation to {target.partition_id} is {status or 'not open'}",
+            field="target_partition_id",
+            expected="a pending delegation",
+        )
+
+
+def check_profile(root: Node, proposal: Proposal, profiles: dict[str, Profile]) -> None:
+    """A delegation may only name a profile the runtime knows."""
+    for index, operation in enumerate(proposal.operations):
+        if operation.type != DELEGATE:
+            continue
+        name = operation.parameters.get("profile")
+        if name is None or name in profiles:
+            continue
+        raise Rejection(
+            STAGE_REFERENCES,
+            "unknown_profile",
+            f"no profile named {name}",
+            op_index=index,
+            field="profile",
+            expected="a known profile name",
+        )
 
 
 def _remember_alias(

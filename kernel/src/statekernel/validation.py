@@ -13,10 +13,13 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from .hierarchy import CHILD_ID_PATTERN
 from .kinds import GOAL, KINDS, TASK, validate_fields
 from .models import (
     ADD_ENTRY,
+    CLOSE_DELEGATION,
     CONFIRM_ENTRY,
+    DELEGATE,
     LINK,
     RECORD_TOOL_REQUEST,
     RECORD_TOOL_RESULT,
@@ -25,17 +28,26 @@ from .models import (
     STAGE_PARAMETERS,
     STAGE_REFERENCES,
     STAGE_STRUCTURE,
+    SUBMIT_RESULT,
     UPDATE_ENTRY,
     Entry,
-    Event,
     Node,
     Operation,
     Proposal,
     Rejection,
 )
-from .refs import alias_name, expect_id, expect_id_list, placeholder_fields, validate_aliases
+from .refs import (
+    alias_name,
+    expect_id,
+    expect_id_list,
+    expect_int_list,
+    placeholder_fields,
+    validate_aliases,
+)
 from .semantics import (
     check_confirm_semantics,
+    check_framework_kind,
+    check_hierarchy_semantics,
     check_named_entries_valid,
     check_new_task_semantics,
     check_update_semantics,
@@ -53,6 +65,9 @@ OPERATION_PARAMETERS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
         frozenset({"tool_name", "parameters", "status"}),
         frozenset({"output", "error"}),
     ),
+    DELEGATE: (frozenset({"child_id", "brief"}), frozenset({"seeds", "group", "profile"})),
+    SUBMIT_RESULT: (frozenset({"summary", "items", "status"}), frozenset()),
+    CLOSE_DELEGATION: (frozenset({"id", "status"}), frozenset({"collect"})),
 }
 
 CALLABLE_OPERATIONS = frozenset(OPERATION_PARAMETERS)
@@ -164,81 +179,22 @@ def check_references(target: Node, operation: Operation, index: int) -> None:
 
 
 def check_semantics(
-    target: Node, operation: Operation, index: int, seen: dict[tuple[int, str], Any]
+    root: Node,
+    target: Node,
+    operation: Operation,
+    index: int,
+    seen: dict[tuple[int, str], Any],
 ) -> None:
     """The operation is consistent with the state and with the rest of the proposal."""
     check_named_entries_valid(target, operation, index)
+    check_framework_kind(target, operation, index)
+    check_hierarchy_semantics(root, target, operation, index)
     if operation.type == UPDATE_ENTRY:
         check_update_semantics(target, operation, index, seen)
     elif operation.type == CONFIRM_ENTRY:
         check_confirm_semantics(target, operation, index)
     elif operation.type == ADD_ENTRY and operation.parameters["kind"] == TASK:
         check_new_task_semantics(target, operation, index)
-
-
-def check_base_version(target: Node, proposal: Proposal) -> None:
-    """Reject a proposal built against a version whose entries have moved on."""
-    base = proposal.base_version
-    if base is None:
-        return
-    if base > target.version:
-        raise Rejection(
-            STAGE_REFERENCES,
-            "base_version_ahead",
-            f"base_version {base} is ahead of version {target.version}",
-            field="base_version",
-            expected=f"a version up to {target.version}",
-        )
-    touched = touched_entry_ids(proposal)
-    if not touched:
-        return
-    for event in target.events:
-        if event.version_id <= base:
-            continue
-        if event_entry_ids(event) & touched:
-            raise Rejection(
-                STAGE_REFERENCES,
-                "base_version_stale",
-                f"entries touched by this proposal changed after version {base}",
-                field="base_version",
-                expected=f"version {base} to still be current",
-            )
-
-
-def touched_entry_ids(proposal: Proposal) -> set[int]:
-    """The concrete entries a proposal refers to; an alias names an entry of this proposal."""
-    touched: set[int] = set()
-    for operation in proposal.operations:
-        params = operation.parameters
-        if operation.type in (UPDATE_ENTRY, RETRACT_ENTRY, LINK):
-            touched.update(_as_ids([params.get("id")]))
-        elif operation.type == ADD_ENTRY:
-            touched.update(_as_ids(params.get("depends_on", [])))
-            if params["kind"] == TASK:
-                touched.update(_as_ids([params["fields"].get("goal_id")]))
-    return touched
-
-
-def _as_ids(values: list[Any]) -> set[int]:
-    """The integer ids among the values."""
-    return {value for value in values if isinstance(value, int) and not isinstance(value, bool)}
-
-
-def event_entry_ids(event: Event) -> set[int]:
-    """The entries an event refers to."""
-    params = event.operation.get("parameters", {})
-    identifiers: set[int] = set()
-    for key in ("id", "new_id"):
-        value = params.get(key)
-        if isinstance(value, int) and not isinstance(value, bool):
-            identifiers.add(value)
-    for key in ("depends_on", "supersedes"):
-        value = params.get(key)
-        if isinstance(value, list):
-            identifiers.update(
-                item for item in value if isinstance(item, int) and not isinstance(item, bool)
-            )
-    return identifiers
 
 
 def _check_parameter_types(operation: Operation, index: int) -> None:
@@ -260,18 +216,50 @@ def _check_parameter_types(operation: Operation, index: int) -> None:
         _check_tool_params(operation, index)
     elif operation.type == RECORD_TOOL_RESULT:
         _check_tool_params(operation, index)
-        status = _expect_str(params["status"], "status", index)
-        if status not in ("completed", "failed"):
-            raise Rejection(
-                STAGE_PARAMETERS,
-                "invalid_status",
-                "record_tool_result.status must be completed or failed",
-                op_index=index,
-                field="status",
-                expected="completed|failed",
-            )
+        _check_status(params["status"], index, ("completed", "failed"), "record_tool_result.status")
         if "error" in params and params["error"] is not None:
             _expect_str(params["error"], "error", index)
+    elif operation.type == DELEGATE:
+        _check_delegate_params(operation, index)
+    elif operation.type == SUBMIT_RESULT:
+        _check_submit_result_params(params, index)
+    elif operation.type == CLOSE_DELEGATION:
+        _check_close_delegation_params(params, index)
+
+
+def _check_status(
+    status: Any, index: int, allowed: tuple[str, ...], field: str
+) -> None:
+    value = _expect_str(status, field, index)
+    if value not in allowed:
+        raise Rejection(
+            STAGE_PARAMETERS,
+            "invalid_status",
+            f"{field} must be {' or '.join(allowed)}",
+            op_index=index,
+            field=field,
+            expected="|".join(allowed),
+        )
+
+
+def _check_submit_result_params(params: dict[str, Any], index: int) -> None:
+    _expect_str(params["summary"], "summary", index)
+    expect_int_list(params["items"], "items", index)
+    _check_status(params["status"], index, ("completed", "failed"), "submit_result.status")
+
+
+def _check_close_delegation_params(params: dict[str, Any], index: int) -> None:
+    expect_id(params["id"], "id", index)
+    _check_status(params["status"], index, ("timed_out", "cancelled"), "close_delegation.status")
+    if "collect" in params and not isinstance(params["collect"], bool):
+        raise Rejection(
+            STAGE_PARAMETERS,
+            "invalid_parameter_type",
+            "collect must be a boolean",
+            op_index=index,
+            field="collect",
+            expected="a boolean",
+        )
 
 
 def _check_add_entry_params(operation: Operation, index: int) -> None:
@@ -291,6 +279,27 @@ def _check_add_entry_params(operation: Operation, index: int) -> None:
         expect_id_list(params["depends_on"], "depends_on", index)
     if "ref" in params:
         alias_name(params["ref"], index)
+
+
+def _check_delegate_params(operation: Operation, index: int) -> None:
+    params = operation.parameters
+    child_id = _expect_str(params["child_id"], "child_id", index)
+    if not CHILD_ID_PATTERN.fullmatch(child_id):
+        raise Rejection(
+            STAGE_PARAMETERS,
+            "bad_child_id",
+            f"{child_id!r} is not a usable partition name",
+            op_index=index,
+            field="child_id",
+            expected="a name matching ^[a-z][a-z0-9_]{0,31}$",
+        )
+    _expect_str(params["brief"], "brief", index)
+    if "seeds" in params:
+        expect_int_list(params["seeds"], "seeds", index)
+    if "group" in params and params["group"] is not None:
+        _expect_str(params["group"], "group", index)
+    if "profile" in params and params["profile"] is not None:
+        _expect_str(params["profile"], "profile", index)
 
 
 def _check_tool_params(operation: Operation, index: int) -> None:
