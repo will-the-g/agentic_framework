@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from agentstate import Entry, Node, Operation, Proposal, Runtime, replay, state_hash
+from statekernel import Entry, Node, Operation, Proposal, Runtime, replay, state_hash
 
 
 def _entries(node: Node) -> dict[int, Entry]:

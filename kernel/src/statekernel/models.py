@@ -1,4 +1,4 @@
-"""Data model for the agentstate kernel.
+"""Data model for the state kernel.
 
 Guarantees:
 - Every model forbids unknown fields and validates types strictly at runtime.

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from agentstate import Event, Operation, Proposal, Rejection, Runtime, replay
+from statekernel import Event, Operation, Proposal, Rejection, Runtime, replay
 
 
 def _apply_one(runtime: Runtime) -> None:

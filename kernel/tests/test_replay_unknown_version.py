@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from agentstate import Operation, Proposal, Rejection, Runtime, replay
+from statekernel import Operation, Proposal, Rejection, Runtime, replay
 
 
 def test_replay_of_an_unknown_version_is_rejected(runtime: Runtime) -> None:

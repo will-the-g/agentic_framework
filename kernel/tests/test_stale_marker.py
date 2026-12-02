@@ -10,7 +10,7 @@ Guarantees guarded here:
 
 from __future__ import annotations
 
-from agentstate import Operation, Proposal, Runtime, build_view, render
+from statekernel import Operation, Proposal, Runtime, build_view, render
 
 
 def _make_stale(runtime: Runtime) -> None:

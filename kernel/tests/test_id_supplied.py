@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from agentstate import Operation, Proposal, Rejection, Runtime
+from statekernel import Operation, Proposal, Rejection, Runtime
 
 
 def test_add_entry_with_a_supplied_id_is_rejected(runtime: Runtime) -> None:

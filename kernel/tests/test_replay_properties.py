@@ -10,7 +10,8 @@ from __future__ import annotations
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from agentstate import (
+from conftest import FakeClock, build_seeded_root
+from statekernel import (
     Entry,
     Node,
     Operation,
@@ -21,7 +22,6 @@ from agentstate import (
     replay,
     state_hash,
 )
-from conftest import FakeClock, build_seeded_root
 
 CHOICES = (
     "add_goal",

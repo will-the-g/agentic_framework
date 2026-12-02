@@ -7,7 +7,8 @@ record a tool call.
 
 from __future__ import annotations
 
-from agentstate import (
+from conftest import FakeClock
+from statekernel import (
     Node,
     Operation,
     Proposal,
@@ -18,7 +19,6 @@ from agentstate import (
     replay,
     state_hash,
 )
-from conftest import FakeClock
 
 
 def _initial_state() -> Node:

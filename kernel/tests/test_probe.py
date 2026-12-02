@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from agentstate import probe
+from statekernel import probe
 
 
 def test_every_scenario_runs_under_every_profile() -> None:

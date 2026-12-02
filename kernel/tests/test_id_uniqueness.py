@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from agentstate import Node, Operation, Proposal, Runtime, attach_child, make_entry, replay
+from statekernel import Node, Operation, Proposal, Runtime, attach_child, make_entry, replay
 
 
 def _child() -> Node:

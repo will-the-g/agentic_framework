@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from agentstate import Operation, Proposal, Runtime
+from statekernel import Operation, Proposal, Runtime
 
 
 def test_updating_a_fact_supersedes_it_and_marks_dependents_stale(runtime: Runtime) -> None:

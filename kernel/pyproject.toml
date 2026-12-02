@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "agentstate"
+name = "statekernel"
 version = "0.1.0"
 description = "Kernel of a validated, event-sourced agent state framework"
 requires-python = ">=3.11"
@@ -13,7 +13,7 @@ dependencies = ["pydantic>=2.7,<3"]
 dev = ["pytest>=7.4", "hypothesis>=6.100", "ruff>=0.5", "mypy>=1.10"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/agentstate"]
+packages = ["src/statekernel"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
@@ -31,4 +31,4 @@ python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = "src"
-packages = ["agentstate"]
+packages = ["statekernel"]

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agentstate import Operation, Proposal, Runtime
+from statekernel import Operation, Proposal, Runtime
 
 
 def _entry(runtime: Runtime, kind: str, description: str) -> Any:

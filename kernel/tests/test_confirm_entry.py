@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import pytest
 
-from agentstate import Entry, Node, Operation, Proposal, Rejection, Runtime, replay, state_hash
+from statekernel import Entry, Node, Operation, Proposal, Rejection, Runtime, replay, state_hash
 
 
 def _entries(node: Node) -> dict[int, Entry]:

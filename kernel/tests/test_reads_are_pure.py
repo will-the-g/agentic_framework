@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from agentstate import (
+from statekernel import (
     Node,
     Operation,
     Proposal,

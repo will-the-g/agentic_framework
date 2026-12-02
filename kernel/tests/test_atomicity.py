@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from agentstate import Operation, PolicyDecision, Proposal, Rejection, Runtime
+from statekernel import Operation, PolicyDecision, Proposal, Rejection, Runtime
 
 
 def test_rejected_proposal_changes_neither_state_nor_log(runtime: Runtime) -> None:

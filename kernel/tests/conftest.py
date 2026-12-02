@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from agentstate import Entry, Node, Runtime, make_entry
+from statekernel import Entry, Node, Runtime, make_entry
 
 
 class FakeClock:

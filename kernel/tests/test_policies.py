@@ -17,8 +17,9 @@ from pathlib import Path
 
 import pytest
 
-import agentstate
-from agentstate import (
+import statekernel
+from conftest import FakeClock
+from statekernel import (
     DEFAULT_PROFILE,
     LEAN_PROFILE,
     Node,
@@ -33,7 +34,6 @@ from agentstate import (
     render,
     terse_feedback,
 )
-from conftest import FakeClock
 
 ALLOWED_IMPORTS = {
     "models": set(),
@@ -51,7 +51,7 @@ KERNEL_CORE = ("models", "kinds", "refs", "validation", "render", "replay")
 
 def _internal_imports() -> dict[str, set[str]]:
     """The modules each source file imports from inside the package."""
-    package = Path(agentstate.__file__).parent
+    package = Path(statekernel.__file__).parent
     edges: dict[str, set[str]] = {}
     for path in sorted(package.glob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
