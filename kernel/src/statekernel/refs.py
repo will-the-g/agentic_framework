@@ -181,7 +181,7 @@ def used_aliases(operation: Operation, node: Node | None) -> list[str]:
             alias = ref_alias(item)
             if alias is not None:
                 aliases.append(alias)
-    kind = _kind_of_params(params, node)
+    kind = kind_of_params(params, node)
     if kind is not None:
         for name in entry_fields(kind):
             value = _field_value(params, name)
@@ -217,7 +217,7 @@ def _resolve_entry_fields(
     params: dict[str, Any], node: Node, aliases: dict[str, int]
 ) -> dict[str, Any]:
     """Replace the aliases in the fields that name entries."""
-    kind = _kind_of_params(params, node)
+    kind = kind_of_params(params, node)
     if kind is None:
         return params
     fields = params.get("fields")
@@ -231,7 +231,7 @@ def _resolve_entry_fields(
     return params
 
 
-def _kind_of_params(params: dict[str, Any], node: Node | None) -> str | None:
+def kind_of_params(params: dict[str, Any], node: Node | None) -> str | None:
     """The kind whose entry-naming fields an operation may carry."""
     kind = params.get("kind")
     if isinstance(kind, str):

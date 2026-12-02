@@ -42,7 +42,7 @@ ALLOWED_IMPORTS = {
     "render": {"models", "kinds"},
     "policies": {"models", "render"},
     "ops": {"models", "kinds"},
-    "semantics": {"models", "kinds"},
+    "semantics": {"models", "kinds", "refs"},
     "validation": {"models", "kinds", "refs", "semantics"},
     "runtime": {"models", "kinds", "refs", "validation", "policies", "ops"},
     "replay": {"models", "ops"},

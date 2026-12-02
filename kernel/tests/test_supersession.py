@@ -6,11 +6,14 @@ watching it however many times the fact is superseded.
 
 from __future__ import annotations
 
+import pytest
+
 from statekernel import (
     Entry,
     Node,
     Operation,
     Proposal,
+    Rejection,
     Runtime,
     build_view,
     render,
@@ -284,3 +287,158 @@ def test_replay_at_every_version_equals_the_live_state(runtime: Runtime) -> None
         rebuilt = replay(live, version)
         assert rebuilt.entries == expected
         assert state_hash(rebuilt) == live.version_index[version]
+
+
+def _retract_the_fact(runtime: Runtime) -> None:
+    """Retract the seeded fact, so it cannot be named any more."""
+    runtime.apply_proposal(
+        Proposal(
+            proposal_id="p1r",
+            operations=[
+                Operation(type="retract_entry", parameters={"id": 2, "reason": "gone"})
+            ],
+        )
+    )
+
+
+INVALID_TARGETS = [
+    pytest.param(
+        {"type": "update_entry", "parameters": {"id": 2, "fields": {"value": "x"}}},
+        id="update_entry",
+    ),
+    pytest.param(
+        {"type": "retract_entry", "parameters": {"id": 2, "reason": "no"}},
+        id="retract_entry",
+    ),
+    pytest.param(
+        {"type": "link", "parameters": {"id": 2, "depends_on": [1]}},
+        id="link_id",
+    ),
+    pytest.param(
+        {"type": "link", "parameters": {"id": 3, "depends_on": [2]}},
+        id="link_depends_on",
+    ),
+    pytest.param(
+        {
+            "type": "add_entry",
+            "parameters": {
+                "kind": "fact",
+                "fields": {"type": "t", "value": "v", "source": "model"},
+                "depends_on": [2],
+            },
+        },
+        id="add_depends_on",
+    ),
+    pytest.param(
+        {"type": "confirm_entry", "parameters": {"id": 2}},
+        id="confirm_entry",
+    ),
+]
+
+
+@pytest.mark.parametrize("operation", INVALID_TARGETS)
+@pytest.mark.parametrize(
+    "make_invalid",
+    [_supersede_the_fact, _retract_the_fact],
+    ids=["superseded", "retracted"],
+)
+def test_an_operation_naming_an_invalid_entry_is_refused(
+    runtime: Runtime, operation: dict, make_invalid
+) -> None:
+    make_invalid(runtime)
+    before = runtime.root.model_dump(mode="json")
+
+    with pytest.raises(Rejection) as error:
+        runtime.apply_proposal(
+            Proposal(proposal_id="p2", operations=[Operation(**operation)])
+        )
+
+    assert error.value.stage == "semantics"
+    assert error.value.rule == "not_valid"
+    assert runtime.root.model_dump(mode="json") == before
+
+
+def test_a_task_may_not_name_a_retracted_goal(runtime: Runtime) -> None:
+    runtime.apply_proposal(
+        Proposal(
+            proposal_id="p1",
+            operations=[Operation(type="retract_entry", parameters={"id": 1, "reason": "gone"})],
+        )
+    )
+
+    with pytest.raises(Rejection) as error:
+        runtime.apply_proposal(
+            Proposal(
+                proposal_id="p2",
+                operations=[
+                    Operation(
+                        type="add_entry",
+                        parameters={
+                            "kind": "task",
+                            "fields": {
+                                "goal_id": 1,
+                                "description": "T",
+                                "assigned_to": "planner",
+                            },
+                        },
+                    )
+                ],
+            )
+        )
+
+    assert error.value.stage == "semantics"
+    assert error.value.rule == "not_valid"
+
+
+def test_the_refusal_names_the_current_version_through_a_chain(runtime: Runtime) -> None:
+    """Fact 2 superseded twice: the refusal names the newest version of it."""
+    _supersede_the_fact(runtime)
+    first = _successor(runtime, 2)
+    runtime.apply_proposal(
+        Proposal(
+            proposal_id="p2",
+            operations=[
+                Operation(
+                    type="update_entry", parameters={"id": first.id, "fields": {"value": "newer"}}
+                )
+            ],
+        )
+    )
+    current = _successor(runtime, first.id)
+
+    with pytest.raises(Rejection) as error:
+        runtime.apply_proposal(
+            Proposal(
+                proposal_id="p3",
+                operations=[
+                    Operation(
+                        type="update_entry", parameters={"id": 2, "fields": {"value": "x"}}
+                    )
+                ],
+            )
+        )
+
+    assert error.value.rule == "not_valid"
+    assert f"its current version is entry {current.id}" in error.value.message
+    assert error.value.expected is not None
+    assert str(current.id) in error.value.expected
+
+
+def test_the_refusal_of_a_retracted_entry_names_no_successor(runtime: Runtime) -> None:
+    _retract_the_fact(runtime)
+
+    with pytest.raises(Rejection) as error:
+        runtime.apply_proposal(
+            Proposal(
+                proposal_id="p2",
+                operations=[
+                    Operation(
+                        type="update_entry", parameters={"id": 2, "fields": {"value": "x"}}
+                    )
+                ],
+            )
+        )
+
+    assert error.value.rule == "not_valid"
+    assert "retracted" in error.value.message
+    assert "current version" not in error.value.message

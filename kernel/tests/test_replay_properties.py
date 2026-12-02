@@ -94,21 +94,27 @@ def _operations_for(runtime: Runtime, choice: str) -> list[Operation]:
                 },
             )
         ]
-    if choice == "add_fact_and_link" and root.entries:
-        return [
-            Operation(
-                type="add_entry",
-                parameters={
-                    "kind": "fact",
-                    "fields": {"type": "t", "value": "v", "source": "model"},
-                    "ref": "f",
-                },
-            ),
-            Operation(
-                type="link",
-                parameters={"id": sorted(root.entries)[0], "depends_on": [{"ref": "f"}]},
-            ),
+    if choice == "add_fact_and_link":
+        valid_ids = [
+            entry_id
+            for entry_id in sorted(root.entries)
+            if root.entries[entry_id].validity == "valid"
         ]
+        if valid_ids:
+            return [
+                Operation(
+                    type="add_entry",
+                    parameters={
+                        "kind": "fact",
+                        "fields": {"type": "t", "value": "v", "source": "model"},
+                        "ref": "f",
+                    },
+                ),
+                Operation(
+                    type="link",
+                    parameters={"id": valid_ids[0], "depends_on": [{"ref": "f"}]},
+                ),
+            ]
     if choice == "update_goal" and goals:
         return [
             Operation(

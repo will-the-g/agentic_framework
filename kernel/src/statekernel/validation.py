@@ -36,8 +36,10 @@ from .models import (
 from .refs import alias_name, expect_id, expect_id_list, placeholder_fields, validate_aliases
 from .semantics import (
     check_confirm_semantics,
+    check_named_entries_valid,
     check_new_task_semantics,
     check_update_semantics,
+    named_entry_ids,
 )
 
 OPERATION_PARAMETERS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
@@ -141,39 +143,31 @@ def validate_parameters(proposal: Proposal, node: Node | None) -> None:
 
 def check_references(target: Node, operation: Operation, index: int) -> None:
     """The operation refers to entries that exist in the node as it now stands."""
+    for field, entry_id in named_entry_ids(target, operation):
+        _require_entry(target, entry_id, index, field)
     params = operation.parameters
     if operation.type == UPDATE_ENTRY:
-        entry = _require_entry(target, params["id"], index)
+        entry = target.entries[params["id"]]
         merged = {**entry.fields, **params["fields"]}
         _check_kind_fields(entry.kind, merged, index)
-    elif operation.type == RETRACT_ENTRY:
-        _require_entry(target, params["id"], index)
-    elif operation.type == LINK:
-        _require_entry(target, params["id"], index)
-        for dependency in params["depends_on"]:
-            _require_entry(target, dependency, index)
-    elif operation.type == CONFIRM_ENTRY:
-        _require_entry(target, params["id"], index)
-    elif operation.type == ADD_ENTRY:
-        for dependency in params.get("depends_on", []):
-            _require_entry(target, dependency, index)
-        if params["kind"] == TASK:
-            goal = _require_entry(target, params["fields"]["goal_id"], index)
-            if goal.kind != GOAL:
-                raise Rejection(
-                    STAGE_REFERENCES,
-                    "not_a_goal",
-                    f"entry {goal.id} is not a goal",
-                    op_index=index,
-                    field="goal_id",
-                    expected="the id of a goal",
-                )
+    elif operation.type == ADD_ENTRY and params["kind"] == TASK:
+        goal = target.entries[params["fields"]["goal_id"]]
+        if goal.kind != GOAL:
+            raise Rejection(
+                STAGE_REFERENCES,
+                "not_a_goal",
+                f"entry {goal.id} is not a goal",
+                op_index=index,
+                field="goal_id",
+                expected="the id of a goal",
+            )
 
 
 def check_semantics(
     target: Node, operation: Operation, index: int, seen: dict[tuple[int, str], Any]
 ) -> None:
     """The operation is consistent with the state and with the rest of the proposal."""
+    check_named_entries_valid(target, operation, index)
     if operation.type == UPDATE_ENTRY:
         check_update_semantics(target, operation, index, seen)
     elif operation.type == CONFIRM_ENTRY:
@@ -328,7 +322,7 @@ def _check_kind_fields(kind: str, fields: Any, index: int) -> None:
         ) from error
 
 
-def _require_entry(target: Node, entry_id: int, index: int) -> Entry:
+def _require_entry(target: Node, entry_id: int, index: int, field: str = "id") -> Entry:
     entry = target.entries.get(entry_id)
     if entry is None:
         raise Rejection(
@@ -336,7 +330,7 @@ def _require_entry(target: Node, entry_id: int, index: int) -> Entry:
             "unknown_entry",
             f"entry {entry_id} does not exist",
             op_index=index,
-            field="id",
+            field=field,
             expected="an existing entry id",
         )
     return entry
