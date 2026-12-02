@@ -1,0 +1,5 @@
+# Sample Prompts
+What is the capital of France?
+Summarize the following text.
+Find the shortest path between two nodes.
+Classify this document.

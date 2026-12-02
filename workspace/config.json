@@ -1,0 +1,51 @@
+{
+  "executor": {
+    "max_retries": 2,
+    "timeout_seconds": 30.0,
+    "memory_limit_mb": 100,
+    "enable_timeout_recovery": true,
+    "retry_backoff_ms": 100
+  },
+  "control_plane": {
+    "max_iterations": 100,
+    "max_retries_per_node": 2,
+    "retryable_node_types": ["planner", "executor"],
+    "enable_fallback": true,
+    "fallback_on_timeout": true,
+    "fallback_on_retry_exhaustion": true,
+    "log_iterations": true,
+    "validate_transitions": true,
+    "max_consecutive_failures": 3
+  },
+  "historical_graph": {
+    "enable_recording": true,
+    "max_paths_per_prompt": 5,
+    "enable_vector_search": false,
+    "enable_gnn_advisor": false,
+    "fallback_strategy": "most_recent"
+  },
+  "logger": {
+    "enable_console_logging": true,
+    "enable_persistence": true,
+    "log_level": "info",
+    "max_log_file_size_mb": 100,
+    "log_format": "compact"
+  },
+  "tools": {
+    "enable_constraint_checker": true,
+    "enable_item_scorer": true,
+    "enable_item_ranker": true,
+    "enable_state_extractor": true,
+    "tool_timeout_seconds": 10.0
+  },
+  "planner": {
+    "timeout_seconds": 60.0,
+    "max_retries": 1,
+    "enable_confidence_threshold": true,
+    "confidence_threshold": 0.5,
+    "require_solution_tag": true
+  },
+  "prompt": {
+    "base_prompt_modifier": ""
+  }
+}

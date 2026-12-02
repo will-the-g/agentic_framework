@@ -1,0 +1,29 @@
+# Core LangChain and LangGraph dependencies
+langchain-core>=0.1.0
+langgraph>=0.0.20
+langchain>=0.1.0
+langchain-openai>=0.0.5
+
+# LLM providers (add others as needed)
+openai>=1.0.0
+
+# Optional: Gemini support (uncomment and set GOOGLE_API_KEY environment variable)
+langchain-google-genai>=0.0.1
+# GOOGLE_API_KEY=your_api_key_here
+
+# Vector search for tool retrieval (optional but recommended)
+sentence-transformers>=2.2.0
+faiss-cpu>=1.7.4
+
+# Utilities
+python-dotenv>=1.0.0
+pandas>=2.0.0
+
+# Development and testing
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+black>=23.0.0
+
+# Reloader for live code reloading during development
+watchdog>=4.0.0
+

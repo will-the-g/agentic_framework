@@ -1,0 +1,20 @@
+﻿version: '3.8'
+
+services:
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agent_service
+    working_dir: /app
+    volumes:
+      - type: bind
+        source: .
+        target: /app
+        consistency: consistent
+    ports:
+      - "8000:8000"
+    stdin_open: true
+    tty: true
+    command: bash
+
