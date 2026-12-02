@@ -101,7 +101,15 @@ class Runtime:
     def render_prompt(self, partition_id: str | None = None) -> str:
         """A node rendered under its own profile, else the nearest ancestor's, else ours."""
         node = resolve_target(self._root, partition_id)
-        return self._profile_for(node).render(node if node is not None else self._root)
+        target = node if node is not None else self._root
+        return self._profile_for(target).render(target, self._delegation_for(target))
+
+    def _delegation_for(self, node: Node) -> Entry | None:
+        """The delegation a node works under, if it has one."""
+        parent = find_parent(self._root, node.partition_id)
+        if parent is None:
+            return None
+        return delegation_entry(parent, node.partition_id)
 
     def _profile_for(self, node: Node | None) -> Profile:
         """The profile a node works under."""
@@ -285,13 +293,17 @@ def check_scope(root: Node, target: Node, proposal: Proposal) -> None:
         return
     delegation = delegation_entry(parent, target.partition_id)
     status = delegation.fields.get("status") if delegation is not None else None
+    brief = delegation.fields.get("brief") if delegation is not None else None
     if status != "pending":
+        detail = f"delegation closed ({status or 'not open'})"
+        if brief:
+            detail = f"{detail}: {brief}"
         raise Rejection(
             STAGE_REFERENCES,
             "child_closed",
-            f"the delegation to {target.partition_id} is {status or 'not open'}",
+            detail,
             field="target_partition_id",
-            expected="a pending delegation",
+            expected=detail,
         )
 
 

@@ -23,6 +23,7 @@ from .models import (
 RECENT_LIMIT = 5
 
 LineBuilder = Callable[[Entry, dict[int, str]], str]
+HeaderBuilder = Callable[[Entry], str]
 
 
 @dataclass(frozen=True)
@@ -34,10 +35,11 @@ class RenderFormat:
     task: LineBuilder
     delegation: LineBuilder
     result: LineBuilder
+    delegation_header: HeaderBuilder
     mark_seeds: bool = True
 
 
-def build_view(node: Node) -> PromptView:
+def build_view(node: Node, delegation: Entry | None = None) -> PromptView:
     """Project a node into the sections a prompt needs."""
     return PromptView(
         partition_id=node.partition_id,
@@ -51,6 +53,7 @@ def build_view(node: Node) -> PromptView:
         entry_validities={
             entry_id: entry.validity for entry_id, entry in node.entries.items()
         },
+        delegation=delegation,
     )
 
 
@@ -62,7 +65,10 @@ def render(view: PromptView) -> str:
 def render_view(view: PromptView, format: RenderFormat) -> str:
     """Render a prompt view in one style."""
     validities = view.entry_validities
-    lines: list[str] = ["SYSTEM STATE", f"Current Version: {view.current_version}", ""]
+    lines: list[str] = []
+    if view.delegation is not None:
+        lines.append(format.delegation_header(view.delegation))
+    lines.extend(["SYSTEM STATE", f"Current Version: {view.current_version}", ""])
     lines.extend(
         _section("ACTIVE GOALS", _lines(format.goal, view.active_goals, validities, format))
     )
@@ -192,6 +198,14 @@ def _result_line(entry: Entry, validities: dict[int, str]) -> str:
     )
 
 
+def _annotated_delegation_header(delegation: Entry) -> str:
+    """The header a child sees: the status of its delegation and the brief."""
+    return (
+        f"DELEGATION (status {delegation.fields.get('status', '')}): "
+        f"{delegation.fields.get('brief', '')}"
+    )
+
+
 def _version_line(summary: VersionSummary) -> str:
     return f"- version {summary.version_id} result: {summary.result}"
 
@@ -223,4 +237,5 @@ ANNOTATED = RenderFormat(
     task=_task_line,
     delegation=_delegation_line,
     result=_result_line,
+    delegation_header=_annotated_delegation_header,
 )

@@ -178,6 +178,7 @@ class PromptView(StrictModel):
     results: list[Entry]
     recent_operations: list[VersionSummary]
     entry_validities: dict[int, str] = Field(default_factory=dict)
+    delegation: Entry | None = None
 
 
 class Rejection(Exception):

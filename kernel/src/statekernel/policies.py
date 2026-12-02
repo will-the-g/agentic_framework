@@ -22,7 +22,7 @@ from .render import RenderFormat, build_view, render_view, stale_marker, value_t
 class RenderPolicy(Protocol):
     """Renders a node as the text a model reads."""
 
-    def __call__(self, node: Node) -> str: ...
+    def __call__(self, node: Node, delegation: Entry | None = None) -> str: ...
 
 
 class FeedbackPolicy(Protocol):
@@ -44,16 +44,21 @@ class Profile:
     validators: tuple[Validator, ...] = ()
 
 
-def annotated_render(node: Node) -> str:
+def annotated_render(node: Node, delegation: Entry | None = None) -> str:
     """The default rendering: full headers and the stale marker."""
     from .render import render
 
-    return render(build_view(node))
+    return render(build_view(node, delegation))
 
 
-def compact_render(node: Node) -> str:
+def compact_render(node: Node, delegation: Entry | None = None) -> str:
     """A shorter rendering that keeps the same information, but drops the seed marker."""
-    return render_view(build_view(node), COMPACT)
+    return render_view(build_view(node, delegation), COMPACT)
+
+
+def _compact_delegation_header(delegation: Entry) -> str:
+    """The header a child sees: the status of its delegation."""
+    return f"[delegation {delegation.fields.get('status', '')}]"
 
 
 def _compact_goal(entry: Entry, validities: dict[int, str]) -> str:
@@ -102,6 +107,7 @@ COMPACT = RenderFormat(
     task=_compact_task,
     delegation=_compact_delegation,
     result=_compact_result,
+    delegation_header=_compact_delegation_header,
     mark_seeds=False,
 )
 
