@@ -86,7 +86,9 @@ def test_a_delegation_and_a_result_render_in_their_own_sections(runtime: Runtime
 
     text = runtime.render_prompt()
 
-    delegation = next(entry for entry in runtime.root.entries.values() if entry.kind == "delegation")
+    delegation = next(
+        entry for entry in runtime.root.entries.values() if entry.kind == "delegation"
+    )
     result = next(entry for entry in runtime.root.entries.values() if entry.kind == "result")
     assert "DELEGATIONS" in text
     assert (
