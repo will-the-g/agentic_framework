@@ -9,10 +9,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import ValidationError
-
 from .hierarchy import delegation_entry, require_parent
-from .kinds import DELEGATION, RESULT, TASK, entry_fields, is_framework_kind, validate_fields
+from .kinds import DELEGATION, RESULT, TASK, is_framework_kind
 from .models import (
     ADD_ENTRY,
     CLOSE_DELEGATION,
@@ -28,7 +26,8 @@ from .models import (
     find_partition,
     supersession_chain,
 )
-from .refs import kind_of_params
+from .parameters import check_kind_fields
+from .references import named_entry_ids
 
 
 def check_framework_kind(target: Node, operation: Operation, index: int) -> None:
@@ -68,7 +67,6 @@ def check_framework_kind(target: Node, operation: Operation, index: int) -> None
                 expected="a caller-written entry",
             )
 
-
 def check_hierarchy_semantics(
     root: Node, target: Node, operation: Operation, index: int
 ) -> None:
@@ -107,7 +105,6 @@ def check_hierarchy_semantics(
                 expected="a pending delegation",
             )
 
-
 def check_named_entries_valid(target: Node, operation: Operation, index: int) -> None:
     """Every entry an operation names must be valid."""
     for field, entry_id in named_entry_ids(target, operation):
@@ -122,58 +119,6 @@ def check_named_entries_valid(target: Node, operation: Operation, index: int) ->
             field=field,
             expected=_not_valid_expected(target, entry),
         )
-
-
-def named_entry_ids(target: Node, operation: Operation) -> list[tuple[str, int]]:
-    """The entry ids a resolved operation names, with the field that names them."""
-    params = operation.parameters
-    named: list[tuple[str, int]] = []
-    raw_id = params.get("id")
-    if isinstance(raw_id, int) and not isinstance(raw_id, bool):
-        named.append(("id", raw_id))
-    result_id = params.get("result_id")
-    if isinstance(result_id, int) and not isinstance(result_id, bool):
-        named.append(("result_id", result_id))
-    for dependency in params.get("depends_on") or []:
-        if isinstance(dependency, int) and not isinstance(dependency, bool):
-            named.append(("depends_on", dependency))
-    for seed in params.get("seeds") or []:
-        if isinstance(seed, int) and not isinstance(seed, bool):
-            named.append(("seeds", seed))
-    kind = kind_of_params(params, target)
-    fields = params.get("fields")
-    if kind is not None and isinstance(fields, dict):
-        effective = _effective_fields(target, operation, fields)
-        for name in entry_fields(kind):
-            value = effective.get(name)
-            if isinstance(value, int) and not isinstance(value, bool):
-                named.append((name, value))
-    return named
-
-
-def check_kind_fields(kind: str, fields: Any, index: int, stage: str) -> None:
-    """The fields must satisfy the schema of their kind."""
-    if not isinstance(fields, dict):
-        raise Rejection(
-            stage,
-            "invalid_fields",
-            f"{kind} fields must be an object",
-            op_index=index,
-            field="fields",
-            expected=f"the schema of kind {kind}",
-        )
-    try:
-        validate_fields(kind, fields)
-    except ValidationError as error:
-        raise Rejection(
-            stage,
-            "invalid_fields",
-            f"{kind} fields are invalid: {error}",
-            op_index=index,
-            field="fields",
-            expected=f"the schema of kind {kind}",
-        ) from error
-
 
 def check_adopt_semantics(target: Node, operation: Operation, index: int) -> None:
     """An item is adopted once, and a conflicted item has to be accepted on purpose."""
@@ -191,7 +136,6 @@ def check_adopt_semantics(target: Node, operation: Operation, index: int) -> Non
     _check_item_index(result, item_index, index)
     _check_item_kind(result, item_index, index)
     _check_item_conflict(result, item_index, operation, index)
-
 
 def _check_item_index(result: Entry, item_index: int, index: int) -> None:
     """The item must exist in the result and must not have been adopted."""
@@ -215,7 +159,6 @@ def _check_item_index(result: Entry, item_index: int, index: int) -> None:
             expected="an item that was not adopted",
         )
 
-
 def _check_item_kind(result: Entry, item_index: int, index: int) -> None:
     """The item must be a kind the framework may write."""
     items: list[dict[str, Any]] = result.fields.get("items", [])
@@ -231,7 +174,6 @@ def _check_item_kind(result: Entry, item_index: int, index: int) -> None:
             expected="an item the framework may write",
         )
     check_kind_fields(kind, item.get("fields", {}), index, STAGE_SEMANTICS)
-
 
 def _check_item_conflict(
     result: Entry, item_index: int, operation: Operation, index: int
@@ -250,7 +192,6 @@ def _check_item_conflict(
         expected=f"accept_conflict, or resolve the seed of entry {parent_entry} first",
     )
 
-
 def _conflict_for(result: Entry, item_index: int) -> dict[str, Any] | None:
     """The conflict flagged for an item of a result, if there is one."""
     conflicts: list[dict[str, Any]] = result.fields.get("conflicts", [])
@@ -258,7 +199,6 @@ def _conflict_for(result: Entry, item_index: int) -> dict[str, Any] | None:
         if conflict.get("item") == item_index:
             return conflict
     return None
-
 
 def check_confirm_semantics(target: Node, operation: Operation, index: int) -> None:
     """Only a stale entry can be confirmed."""
@@ -273,17 +213,6 @@ def check_confirm_semantics(target: Node, operation: Operation, index: int) -> N
             expected="a stale entry",
         )
 
-
-def _effective_fields(target: Node, operation: Operation, fields: dict[str, Any]) -> dict[str, Any]:
-    """The fields an update leaves behind: the old ones merged with the change."""
-    if operation.type != UPDATE_ENTRY:
-        return fields
-    entry = target.entries.get(operation.parameters["id"])
-    if entry is None:
-        return fields
-    return {**entry.fields, **fields}
-
-
 def _not_valid_message(target: Node, entry: Entry) -> str:
     """Why the entry cannot be named, naming its current version when it has one."""
     if entry.validity == "retracted":
@@ -293,14 +222,12 @@ def _not_valid_message(target: Node, entry: Entry) -> str:
         return f"entry {entry.id} is superseded"
     return f"entry {entry.id} is superseded; its current version is entry {current}"
 
-
 def _not_valid_expected(target: Node, entry: Entry) -> str:
     """What the operation should have named instead."""
     if entry.validity == "retracted":
         return "a valid entry"
     current = _current_version(target, entry.id)
     return f"entry {current}" if current is not None else "a valid entry"
-
 
 def _current_version(target: Node, entry_id: int) -> int | None:
     """The valid entry that superseded the given one, if there is one."""
@@ -309,7 +236,6 @@ def _current_version(target: Node, entry_id: int) -> int | None:
         if entry is not None and entry.validity == "valid":
             return candidate
     return None
-
 
 def check_update_semantics(
     target: Node, operation: Operation, index: int, seen: dict[tuple[int, str], Any]
@@ -331,7 +257,6 @@ def check_update_semantics(
             expected="the goal to be active or completed",
         )
 
-
 def check_new_task_semantics(target: Node, operation: Operation, index: int) -> None:
     """A task is not added to a goal that is closed."""
     goal = target.entries.get(operation.parameters["fields"]["goal_id"])
@@ -345,7 +270,6 @@ def check_new_task_semantics(target: Node, operation: Operation, index: int) -> 
         field="goal_id",
         expected="a goal that is active",
     )
-
 
 def _check_contradictory(
     entry_id: int, fields: dict[str, Any], index: int, seen: dict[tuple[int, str], Any]

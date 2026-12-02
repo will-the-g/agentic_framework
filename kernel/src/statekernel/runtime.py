@@ -12,19 +12,14 @@ from datetime import UTC, datetime
 from typing import Any
 
 from .hierarchy import delegation_entry, find_parent
-from .kinds import TASK, validate_fields
+from .kinds import validate_fields
 from .models import (
-    ADD_ENTRY,
     DELEGATE,
-    LINK,
-    RETRACT_ENTRY,
     STAGE_POLICY,
     STAGE_REFERENCES,
-    UPDATE_ENTRY,
     Author,
     Context,
     Entry,
-    Event,
     EventSpec,
     Node,
     Operation,
@@ -38,9 +33,9 @@ from .models import (
 )
 from .ops import apply_operation
 from .policies import DEFAULT_PROFILE, PROFILES, Profile
+from .references import check_base_version, check_references
 from .refs import resolve_operation
 from .validation import (
-    check_references,
     check_semantics,
     validate_operation_types,
     validate_parameters,
@@ -48,18 +43,16 @@ from .validation import (
 )
 
 Clock = Callable[[], datetime]
-Policy = Callable[[Proposal, Node], PolicyDecision]
 
+Policy = Callable[[Proposal, Node], PolicyDecision]
 
 def system_clock() -> datetime:
     """The default clock: wall time, UTC."""
     return datetime.now(UTC)
 
-
 def allow_all(_proposal: Proposal, _node: Node) -> PolicyDecision:
     """The default policy: allow everything."""
     return PolicyDecision(decision="allow")
-
 
 class Runtime:
     """Holds the node tree and applies proposals to it."""
@@ -202,72 +195,6 @@ class Runtime:
                 expected=rejection.expected,
             )
 
-
-def check_base_version(target: Node, proposal: Proposal) -> None:
-    """Reject a proposal built against a version whose entries have moved on."""
-    base = proposal.base_version
-    if base is None:
-        return
-    if base > target.version:
-        raise Rejection(
-            STAGE_REFERENCES,
-            "base_version_ahead",
-            f"base_version {base} is ahead of version {target.version}",
-            field="base_version",
-            expected=f"a version up to {target.version}",
-        )
-    touched = touched_entry_ids(proposal)
-    if not touched:
-        return
-    for event in target.events:
-        if event.version_id <= base:
-            continue
-        if event_entry_ids(event) & touched:
-            raise Rejection(
-                STAGE_REFERENCES,
-                "base_version_stale",
-                f"entries touched by this proposal changed after version {base}",
-                field="base_version",
-                expected=f"version {base} to still be current",
-            )
-
-
-def touched_entry_ids(proposal: Proposal) -> set[int]:
-    """The concrete entries a proposal refers to; an alias names an entry of this proposal."""
-    touched: set[int] = set()
-    for operation in proposal.operations:
-        params = operation.parameters
-        if operation.type in (UPDATE_ENTRY, RETRACT_ENTRY, LINK):
-            touched.update(_as_ids([params.get("id")]))
-        elif operation.type == ADD_ENTRY:
-            touched.update(_as_ids(params.get("depends_on", [])))
-            if params["kind"] == TASK:
-                touched.update(_as_ids([params["fields"].get("goal_id")]))
-    return touched
-
-
-def event_entry_ids(event: Event) -> set[int]:
-    """The entries an event refers to."""
-    params = event.operation.get("parameters", {})
-    identifiers: set[int] = set()
-    for key in ("id", "new_id"):
-        value = params.get(key)
-        if isinstance(value, int) and not isinstance(value, bool):
-            identifiers.add(value)
-    for key in ("depends_on", "supersedes"):
-        value = params.get(key)
-        if isinstance(value, list):
-            identifiers.update(
-                item for item in value if isinstance(item, int) and not isinstance(item, bool)
-            )
-    return identifiers
-
-
-def _as_ids(values: list[Any]) -> set[int]:
-    """The integer ids among the values."""
-    return {value for value in values if isinstance(value, int) and not isinstance(value, bool)}
-
-
 def check_scope(root: Node, target: Node, proposal: Proposal) -> None:
     """A node writes only its own node, and a child only while it is delegated."""
     source = proposal.source_partition_id
@@ -306,7 +233,6 @@ def check_scope(root: Node, target: Node, proposal: Proposal) -> None:
             expected=detail,
         )
 
-
 def check_profile(root: Node, proposal: Proposal, profiles: dict[str, Profile]) -> None:
     """A delegation may only name a profile the runtime knows."""
     for index, operation in enumerate(proposal.operations):
@@ -324,13 +250,11 @@ def check_profile(root: Node, proposal: Proposal, profiles: dict[str, Profile]) 
             expected="a known profile name",
         )
 
-
 def _refresh_counters(node: Node) -> None:
     """Every node's id counter sits above the ids in its own subtree."""
     node.next_id = max(node.next_id, max_entry_id(node) + 1)
     for child in node.substates.values():
         _refresh_counters(child)
-
 
 def _remember_alias(
     operation: Operation, specs: list[EventSpec], aliases: dict[str, int]
@@ -344,7 +268,6 @@ def _remember_alias(
         if isinstance(entry_id, int) and not isinstance(entry_id, bool):
             aliases[alias] = entry_id
             return
-
 
 def make_entry(
     kind: str,
@@ -362,7 +285,6 @@ def make_entry(
         author=author,
         created_event=created_event,
     )
-
 
 def _ancestry(root: Node, target: Node) -> list[Node]:
     """The nodes from the root down to the target, inclusive."""
