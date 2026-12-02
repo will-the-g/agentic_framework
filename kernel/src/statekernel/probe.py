@@ -21,7 +21,7 @@ from .policies import PROFILES
 from .render import build_view
 from .runtime import Runtime, make_entry
 
-RESULTS_PATH = Path(__file__).resolve().parents[1] / "notes" / "PROBE_RESULTS.md"
+RESULTS_PATH = Path(__file__).resolve().parents[2] / "notes" / "PROBE_RESULTS.md"
 
 PROFILES_TO_RUN = ("default", "lean")
 
