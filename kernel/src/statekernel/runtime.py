@@ -32,6 +32,7 @@ from .models import (
     Proposal,
     Rejection,
     find_partition,
+    max_entry_id,
     resolve_target,
     state_hash,
 )
@@ -173,6 +174,7 @@ class Runtime:
                 expected="allow",
             )
         self._run_validators(proposal, working)
+        _refresh_counters(working)
         for node in _ancestry(working, target):
             node.version = version
             node.version_index[version] = state_hash(node)
@@ -309,6 +311,13 @@ def check_profile(root: Node, proposal: Proposal, profiles: dict[str, Profile]) 
             field="profile",
             expected="a known profile name",
         )
+
+
+def _refresh_counters(node: Node) -> None:
+    """Every node's id counter sits above the ids in its own subtree."""
+    node.next_id = max(node.next_id, max_entry_id(node) + 1)
+    for child in node.substates.values():
+        _refresh_counters(child)
 
 
 def _remember_alias(

@@ -151,11 +151,11 @@ class Node(StrictModel):
     @model_validator(mode="after")
     def _seed_genesis(self) -> Node:
         """Freeze the version-0 snapshot and hash, and keep the id counter ahead."""
+        self.next_id = max(self.next_id, max_entry_id(self) + 1)
         if not self.genesis:
             self.genesis = snapshot_node(self)
         if 0 not in self.version_index:
             self.version_index[0] = state_hash(self)
-        self.next_id = max(self.next_id, max_entry_id(self) + 1)
         return self
 
 

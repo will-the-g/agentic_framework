@@ -132,6 +132,9 @@ def named_entry_ids(target: Node, operation: Operation) -> list[tuple[str, int]]
     for dependency in params.get("depends_on") or []:
         if isinstance(dependency, int) and not isinstance(dependency, bool):
             named.append(("depends_on", dependency))
+    for seed in params.get("seeds") or []:
+        if isinstance(seed, int) and not isinstance(seed, bool):
+            named.append(("seeds", seed))
     kind = kind_of_params(params, target)
     fields = params.get("fields")
     if kind is not None and isinstance(fields, dict):

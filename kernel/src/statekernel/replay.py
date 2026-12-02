@@ -74,18 +74,23 @@ def validated_payload(event: Event) -> dict[str, Any]:
 def _rebuild(node: Node, max_version: int) -> Node:
     """Rebuild a node and its children as they stood at each version."""
     rebuilt = _materialize(node.partition_id, node.genesis)
-    for version in sorted(v for v in node.version_index if 0 < v <= max_version):
+    versions = sorted(v for v in node.version_index if 0 < v <= max_version)
+    for version in versions:
         for event in node.events:
             if event.version_id == version:
                 _apply_event(rebuilt, event)
+                rebuilt.events.append(event.model_copy(deep=True))
         for partition_id, child in node.substates.items():
             if partition_id in rebuilt.substates:
                 rebuilt.substates[partition_id] = _rebuild(child, version)
         rebuilt.version = version
         rebuilt.version_index[version] = state_hash(rebuilt)
-    for partition_id, child in node.substates.items():
-        if partition_id in rebuilt.substates:
-            rebuilt.substates[partition_id] = _rebuild(child, max_version)
+        _sync_next_id(rebuilt)
+    if not versions:
+        for partition_id, child in node.substates.items():
+            if partition_id in rebuilt.substates:
+                rebuilt.substates[partition_id] = _rebuild(child, max_version)
+        _sync_next_id(rebuilt)
     return rebuilt
 
 
