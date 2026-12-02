@@ -61,49 +61,50 @@ def _measure(runtime: Runtime, step: int) -> dict[str, int]:
     }
 
 
+SHARED_FACT_PROPOSAL = Proposal(
+    proposal_id="s1",
+    operations=[
+        Operation(
+            type="add_entry",
+            parameters={
+                "kind": "fact",
+                "fields": {"type": "shared", "value": "a value", "source": "system"},
+                "ref": "shared",
+            },
+        ),
+        Operation(
+            type="add_entry",
+            parameters={
+                "kind": "fact",
+                "fields": {"type": "dependent", "value": "one", "source": "system"},
+                "depends_on": [{"ref": "shared"}],
+            },
+        ),
+        Operation(
+            type="add_entry",
+            parameters={
+                "kind": "fact",
+                "fields": {"type": "dependent", "value": "two", "source": "system"},
+                "depends_on": [{"ref": "shared"}],
+            },
+        ),
+        Operation(
+            type="add_entry",
+            parameters={
+                "kind": "fact",
+                "fields": {"type": "dependent", "value": "three", "source": "system"},
+                "depends_on": [{"ref": "shared"}],
+            },
+        ),
+    ],
+)
+
+
 def _stale_review(profile: str, way: str) -> dict[str, Any]:
     """Make a fact stale for three dependents, then resolve it one way or the other."""
     runtime = Runtime(base_state(), clock=FixedClock(), profile=PROFILES[profile])
     steps: list[dict[str, int]] = []
-    runtime.apply_proposal(
-        Proposal(
-            proposal_id="s1",
-            operations=[
-                Operation(
-                    type="add_entry",
-                    parameters={
-                        "kind": "fact",
-                        "fields": {"type": "shared", "value": "a value", "source": "system"},
-                        "ref": "shared",
-                    },
-                ),
-                Operation(
-                    type="add_entry",
-                    parameters={
-                        "kind": "fact",
-                        "fields": {"type": "dependent", "value": "one", "source": "system"},
-                        "depends_on": [{"ref": "shared"}],
-                    },
-                ),
-                Operation(
-                    type="add_entry",
-                    parameters={
-                        "kind": "fact",
-                        "fields": {"type": "dependent", "value": "two", "source": "system"},
-                        "depends_on": [{"ref": "shared"}],
-                    },
-                ),
-                Operation(
-                    type="add_entry",
-                    parameters={
-                        "kind": "fact",
-                        "fields": {"type": "dependent", "value": "three", "source": "system"},
-                        "depends_on": [{"ref": "shared"}],
-                    },
-                ),
-            ],
-        )
-    )
+    runtime.apply_proposal(SHARED_FACT_PROPOSAL)
     steps.append(_measure(runtime, len(steps) + 1))
     base = _entry_of_type(runtime.root, "shared")
     dependents = _entries_of_type(runtime.root, "dependent")
@@ -120,9 +121,7 @@ def _stale_review(profile: str, way: str) -> dict[str, Any]:
     steps.append(_measure(runtime, len(steps) + 1))
     for index, dependent in enumerate(dependents, start=1):
         operation = _resolution(way, dependent.id)
-        runtime.apply_proposal(
-            Proposal(proposal_id=f"s3_{index}", operations=[operation])
-        )
+        runtime.apply_proposal(Proposal(proposal_id=f"s3_{index}", operations=[operation]))
         steps.append(_measure(runtime, len(steps) + 1))
     return _summary(f"stale_review_{way}", profile, runtime, steps)
 
@@ -136,89 +135,82 @@ def _resolution(way: str, entry_id: int) -> Operation:
     return Operation(type="confirm_entry", parameters={"id": entry_id})
 
 
+BAD_PROPOSAL_SPECS: tuple[tuple[str, tuple[Operation, ...]], ...] = (
+    (
+        "",
+        (
+            Operation(
+                type="add_entry",
+                parameters={
+                    "kind": "fact",
+                    "fields": {"type": "t", "value": "v", "source": "user"},
+                },
+            ),
+        ),
+    ),
+    ("b2", (Operation(type="not_an_operation", parameters={}),)),
+    (
+        "b3",
+        (
+            Operation(
+                type="add_entry",
+                parameters={
+                    "kind": "fact",
+                    "fields": {"type": "t", "value": "v", "source": "user"},
+                    "surprise": 1,
+                },
+            ),
+        ),
+    ),
+    (
+        "b4",
+        (
+            Operation(
+                type="add_entry",
+                parameters={
+                    "kind": "fact",
+                    "fields": {"type": "t", "value": "v", "source": "user"},
+                    "id": 99,
+                },
+            ),
+        ),
+    ),
+    ("b5", (Operation(type="update_entry", parameters={"id": 404, "fields": {"value": "v"}}),)),
+    (
+        "b6",
+        (
+            Operation(
+                type="update_entry", parameters={"id": {"ref": "nope"}, "fields": {"value": "v"}}
+            ),
+        ),
+    ),
+    (
+        "b7",
+        (
+            Operation(type="update_goal", parameters={"id": 1, "fields": {"status": "completed"}}),
+            Operation(type="update_goal", parameters={"id": 1, "fields": {"status": "abandoned"}}),
+        ),
+    ),
+    (
+        "b8",
+        (
+            Operation(
+                type="add_entry",
+                parameters={
+                    "kind": "fact",
+                    "fields": {"type": "t", "value": "v", "source": "user"},
+                },
+            ),
+        ),
+    ),
+)
+
+
 def bad_proposals() -> tuple[Proposal, ...]:
     """Eight proposals that each fail at a different stage of the pipeline."""
-    return (
-        Proposal(
-            proposal_id="",
-            operations=[
-                Operation(
-                    type="add_entry",
-                    parameters={
-                        "kind": "fact",
-                        "fields": {"type": "t", "value": "v", "source": "user"},
-                    },
-                )
-            ],
-        ),
-        Proposal(
-            proposal_id="b2",
-            operations=[Operation(type="not_an_operation", parameters={})],
-        ),
-        Proposal(
-            proposal_id="b3",
-            operations=[
-                Operation(
-                    type="add_entry",
-                    parameters={
-                        "kind": "fact",
-                        "fields": {"type": "t", "value": "v", "source": "user"},
-                        "surprise": 1,
-                    },
-                )
-            ],
-        ),
-        Proposal(
-            proposal_id="b4",
-            operations=[
-                Operation(
-                    type="add_entry",
-                    parameters={
-                        "kind": "fact",
-                        "fields": {"type": "t", "value": "v", "source": "user"},
-                        "id": 99,
-                    },
-                )
-            ],
-        ),
-        Proposal(
-            proposal_id="b5",
-            operations=[
-                Operation(type="update_entry", parameters={"id": 404, "fields": {"value": "v"}})
-            ],
-        ),
-        Proposal(
-            proposal_id="b6",
-            operations=[
-                Operation(
-                    type="update_entry",
-                    parameters={"id": {"ref": "nope"}, "fields": {"value": "v"}},
-                )
-            ],
-        ),
-        Proposal(
-            proposal_id="b7",
-            operations=[
-                Operation(
-                    type="update_goal", parameters={"id": 1, "fields": {"status": "completed"}}
-                ),
-                Operation(
-                    type="update_goal", parameters={"id": 1, "fields": {"status": "abandoned"}}
-                ),
-            ],
-        ),
-        Proposal(
-            proposal_id="b8",
-            operations=[
-                Operation(
-                    type="add_entry",
-                    parameters={
-                        "kind": "fact",
-                        "fields": {"type": "t", "value": "v", "source": "user"},
-                    },
-                )
-            ],
-        ),
+    return tuple(
+        Proposal(proposal_id=proposal_id, operations=list(operations))
+        for proposal_id, operations in BAD_PROPOSAL_SPECS
     )
 
 

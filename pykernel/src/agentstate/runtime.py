@@ -25,7 +25,7 @@ from .models import (
     PolicyDecision,
     Proposal,
     Rejection,
-    max_entry_id,
+    resolve_target,
     state_hash,
 )
 from .policies import DEFAULT_PROFILE, Profile
@@ -414,36 +414,6 @@ def apply_concrete_operation(
         derive_stale=True,
     )
     handler(context, operation, event_id)
-
-
-def resolve_target(root: Node, partition_id: str | None) -> Node | None:
-    """The node a proposal targets, or None when the partition does not exist."""
-    if partition_id is None:
-        return root
-    return find_partition(root, partition_id)
-
-
-def find_partition(root: Node, partition_id: str) -> Node | None:
-    """Find a partition anywhere in the tree."""
-    if root.partition_id == partition_id:
-        return root
-    for child in root.substates.values():
-        found = find_partition(child, partition_id)
-        if found is not None:
-            return found
-    return None
-
-
-def list_partitions(node: Node) -> list[str]:
-    """The ids of the direct children of a node."""
-    return sorted(node.substates)
-
-
-def attach_child(parent: Node, child: Node) -> None:
-    """Attach a child partition as part of the version-0 setup of the parent."""
-    parent.substates[child.partition_id] = child
-    parent.genesis.setdefault("substates", {})[child.partition_id] = child.genesis
-    parent.next_id = max(parent.next_id, max_entry_id(parent) + 1)
 
 
 def make_entry(
