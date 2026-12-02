@@ -69,6 +69,7 @@ class ResultFields(KindFields):
     summary: str
     items: list[dict[str, Any]] = Field(default_factory=list)
     conflicts: list[dict[str, Any]] = Field(default_factory=list)
+    adopted: list[int] = Field(default_factory=list)
 
 
 @dataclass(frozen=True)

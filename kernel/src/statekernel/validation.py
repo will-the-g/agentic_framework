@@ -17,6 +17,7 @@ from .hierarchy import CHILD_ID_PATTERN
 from .kinds import GOAL, KINDS, TASK, validate_fields
 from .models import (
     ADD_ENTRY,
+    ADOPT_ITEM,
     CLOSE_DELEGATION,
     CONFIRM_ENTRY,
     DELEGATE,
@@ -45,6 +46,7 @@ from .refs import (
     validate_aliases,
 )
 from .semantics import (
+    check_adopt_semantics,
     check_confirm_semantics,
     check_framework_kind,
     check_hierarchy_semantics,
@@ -68,6 +70,7 @@ OPERATION_PARAMETERS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     DELEGATE: (frozenset({"child_id", "brief"}), frozenset({"seeds", "group", "profile"})),
     SUBMIT_RESULT: (frozenset({"summary", "items", "status"}), frozenset()),
     CLOSE_DELEGATION: (frozenset({"id", "status"}), frozenset({"collect"})),
+    ADOPT_ITEM: (frozenset({"result_id", "item"}), frozenset({"accept_conflict"})),
 }
 
 CALLABLE_OPERATIONS = frozenset(OPERATION_PARAMETERS)
@@ -191,6 +194,8 @@ def check_semantics(
     check_hierarchy_semantics(root, target, operation, index)
     if operation.type == UPDATE_ENTRY:
         check_update_semantics(target, operation, index, seen)
+    elif operation.type == ADOPT_ITEM:
+        check_adopt_semantics(target, operation, index)
     elif operation.type == CONFIRM_ENTRY:
         check_confirm_semantics(target, operation, index)
     elif operation.type == ADD_ENTRY and operation.parameters["kind"] == TASK:
@@ -225,11 +230,11 @@ def _check_parameter_types(operation: Operation, index: int) -> None:
         _check_submit_result_params(params, index)
     elif operation.type == CLOSE_DELEGATION:
         _check_close_delegation_params(params, index)
+    elif operation.type == ADOPT_ITEM:
+        _check_adopt_item_params(params, index)
 
 
-def _check_status(
-    status: Any, index: int, allowed: tuple[str, ...], field: str
-) -> None:
+def _check_status(status: Any, index: int, allowed: tuple[str, ...], field: str) -> None:
     value = _expect_str(status, field, index)
     if value not in allowed:
         raise Rejection(
@@ -251,13 +256,24 @@ def _check_submit_result_params(params: dict[str, Any], index: int) -> None:
 def _check_close_delegation_params(params: dict[str, Any], index: int) -> None:
     expect_id(params["id"], "id", index)
     _check_status(params["status"], index, ("timed_out", "cancelled"), "close_delegation.status")
-    if "collect" in params and not isinstance(params["collect"], bool):
+    _expect_bool(params, "collect", index)
+
+
+def _check_adopt_item_params(params: dict[str, Any], index: int) -> None:
+    expect_id(params["result_id"], "result_id", index)
+    _expect_int(params["item"], "item", index)
+    _expect_bool(params, "accept_conflict", index)
+
+
+def _expect_bool(params: dict[str, Any], field: str, index: int) -> None:
+    """An optional flag must be a boolean when it is given."""
+    if field in params and not isinstance(params[field], bool):
         raise Rejection(
             STAGE_PARAMETERS,
             "invalid_parameter_type",
-            "collect must be a boolean",
+            f"{field} must be a boolean",
             op_index=index,
-            field="collect",
+            field=field,
             expected="a boolean",
         )
 
@@ -343,6 +359,19 @@ def _require_entry(target: Node, entry_id: int, index: int, field: str = "id") -
             expected="an existing entry id",
         )
     return entry
+
+
+def _expect_int(value: Any, field: str, index: int) -> int:
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise Rejection(
+            STAGE_PARAMETERS,
+            "invalid_parameter_type",
+            f"{field} must be an integer",
+            op_index=index,
+            field=field,
+            expected="integer",
+        )
+    return value
 
 
 def _expect_str(value: Any, field: str, index: int) -> str:

@@ -9,8 +9,10 @@ from __future__ import annotations
 
 from typing import Any
 
+from pydantic import ValidationError
+
 from .hierarchy import delegation_entry, require_parent
-from .kinds import DELEGATION, TASK, entry_fields, is_framework_kind
+from .kinds import DELEGATION, RESULT, TASK, entry_fields, is_framework_kind, validate_fields
 from .models import (
     ADD_ENTRY,
     CLOSE_DELEGATION,
@@ -129,6 +131,9 @@ def named_entry_ids(target: Node, operation: Operation) -> list[tuple[str, int]]
     raw_id = params.get("id")
     if isinstance(raw_id, int) and not isinstance(raw_id, bool):
         named.append(("id", raw_id))
+    result_id = params.get("result_id")
+    if isinstance(result_id, int) and not isinstance(result_id, bool):
+        named.append(("result_id", result_id))
     for dependency in params.get("depends_on") or []:
         if isinstance(dependency, int) and not isinstance(dependency, bool):
             named.append(("depends_on", dependency))
@@ -144,6 +149,115 @@ def named_entry_ids(target: Node, operation: Operation) -> list[tuple[str, int]]
             if isinstance(value, int) and not isinstance(value, bool):
                 named.append((name, value))
     return named
+
+
+def check_kind_fields(kind: str, fields: Any, index: int, stage: str) -> None:
+    """The fields must satisfy the schema of their kind."""
+    if not isinstance(fields, dict):
+        raise Rejection(
+            stage,
+            "invalid_fields",
+            f"{kind} fields must be an object",
+            op_index=index,
+            field="fields",
+            expected=f"the schema of kind {kind}",
+        )
+    try:
+        validate_fields(kind, fields)
+    except ValidationError as error:
+        raise Rejection(
+            stage,
+            "invalid_fields",
+            f"{kind} fields are invalid: {error}",
+            op_index=index,
+            field="fields",
+            expected=f"the schema of kind {kind}",
+        ) from error
+
+
+def check_adopt_semantics(target: Node, operation: Operation, index: int) -> None:
+    """An item is adopted once, and a conflicted item has to be accepted on purpose."""
+    result = target.entries[operation.parameters["result_id"]]
+    if result.kind != RESULT:
+        raise Rejection(
+            STAGE_SEMANTICS,
+            "not_a_result",
+            f"entry {result.id} is a {result.kind}, not a result",
+            op_index=index,
+            field="result_id",
+            expected="a result entry",
+        )
+    item_index = operation.parameters["item"]
+    _check_item_index(result, item_index, index)
+    _check_item_kind(result, item_index, index)
+    _check_item_conflict(result, item_index, operation, index)
+
+
+def _check_item_index(result: Entry, item_index: int, index: int) -> None:
+    """The item must exist in the result and must not have been adopted."""
+    items: list[dict[str, Any]] = result.fields.get("items", [])
+    if not 0 <= item_index < len(items):
+        raise Rejection(
+            STAGE_SEMANTICS,
+            "item_out_of_range",
+            f"the result holds {len(items)} items",
+            op_index=index,
+            field="item",
+            expected=f"an index below {len(items)}",
+        )
+    if item_index in result.fields.get("adopted", []):
+        raise Rejection(
+            STAGE_SEMANTICS,
+            "already_adopted",
+            f"item {item_index} was already adopted",
+            op_index=index,
+            field="item",
+            expected="an item that was not adopted",
+        )
+
+
+def _check_item_kind(result: Entry, item_index: int, index: int) -> None:
+    """The item must be a kind the framework may write."""
+    items: list[dict[str, Any]] = result.fields.get("items", [])
+    item = items[item_index]
+    kind = item.get("kind", "")
+    if is_framework_kind(kind):
+        raise Rejection(
+            STAGE_SEMANTICS,
+            "framework_kind",
+            f"{kind} entries are written by the framework",
+            op_index=index,
+            field="item",
+            expected="an item the framework may write",
+        )
+    check_kind_fields(kind, item.get("fields", {}), index, STAGE_SEMANTICS)
+
+
+def _check_item_conflict(
+    result: Entry, item_index: int, operation: Operation, index: int
+) -> None:
+    """A conflicted item has to be accepted on purpose."""
+    conflict = _conflict_for(result, item_index)
+    if conflict is None or operation.parameters.get("accept_conflict", False):
+        return
+    parent_entry = conflict.get("parent_entry")
+    raise Rejection(
+        STAGE_SEMANTICS,
+        "unresolved_conflict",
+        f"item {item_index} conflicts with the seed of entry {parent_entry}",
+        op_index=index,
+        field="item",
+        expected=f"accept_conflict, or resolve the seed of entry {parent_entry} first",
+    )
+
+
+def _conflict_for(result: Entry, item_index: int) -> dict[str, Any] | None:
+    """The conflict flagged for an item of a result, if there is one."""
+    conflicts: list[dict[str, Any]] = result.fields.get("conflicts", [])
+    for conflict in conflicts:
+        if conflict.get("item") == item_index:
+            return conflict
+    return None
 
 
 def check_confirm_semantics(target: Node, operation: Operation, index: int) -> None:

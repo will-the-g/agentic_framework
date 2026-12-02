@@ -36,6 +36,7 @@ CHOICES = (
     "delegate",
     "child_work",
     "deliver",
+    "adopt_item",
     "close_delegation",
     "tool_call",
 )
@@ -177,6 +178,26 @@ def _proposal_for(runtime: Runtime, choice: str, index: int) -> Proposal:
                     )
                 ],
             )
+    if choice == "adopt_item":
+        for result in root.entries.values():
+            if result.kind != "result":
+                continue
+            items = result.fields.get("items", [])
+            adopted = result.fields.get("adopted", [])
+            for item_index, _item in enumerate(items):
+                if item_index in adopted:
+                    continue
+                return _proposal(
+                    index,
+                    Operation(
+                        type="adopt_item",
+                        parameters={
+                            "result_id": result.id,
+                            "item": item_index,
+                            "accept_conflict": True,
+                        },
+                    ),
+                )
     if choice == "close_delegation":
         child_id = _pending_child(runtime)
         if child_id is not None:

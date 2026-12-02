@@ -156,8 +156,9 @@ def validate_aliases(proposal: Proposal, node: Node | None) -> None:
 def resolve_operation(operation: Operation, node: Node, aliases: dict[str, int]) -> Operation:
     """The operation with every alias replaced by the concrete id it names."""
     params = dict(operation.parameters)
-    if "id" in params:
-        params["id"] = resolve_id(params["id"], aliases, "id")
+    for field in ("id", "result_id"):
+        if field in params:
+            params[field] = resolve_id(params[field], aliases, field)
     if "depends_on" in params:
         params["depends_on"] = [
             resolve_id(item, aliases, "depends_on") for item in params["depends_on"]
@@ -194,11 +195,12 @@ def used_aliases(operation: Operation, node: Node | None) -> list[str]:
     """The aliases an operation refers to."""
     aliases: list[str] = []
     params = operation.parameters
-    raw_id = params.get("id")
-    if isinstance(raw_id, dict):
-        alias = ref_alias(raw_id)
-        if alias is not None:
-            aliases.append(alias)
+    for field in ("id", "result_id"):
+        raw_id = params.get(field)
+        if isinstance(raw_id, dict):
+            alias = ref_alias(raw_id)
+            if alias is not None:
+                aliases.append(alias)
     for item in params.get("depends_on") or []:
         if isinstance(item, dict):
             alias = ref_alias(item)

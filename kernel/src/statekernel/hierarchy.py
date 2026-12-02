@@ -325,26 +325,37 @@ def _origin_entry(node: Node, entry_id: int) -> Entry | None:
 def _adopt_result(parent: Node, data: ResultData, event_id: str) -> None:
     """The parent's own entry for a result, and the delegation it belongs to."""
     if data.result_id is not None:
-        parent.entries[data.result_id] = Entry(
-            id=data.result_id,
-            kind=RESULT,
-            fields=validate_fields(
-                RESULT,
-                {
-                    "child_id": data.child_id,
-                    "delegation_id": data.delegation_id,
-                    "status": data.status,
-                    "summary": data.summary,
-                    "items": data.items,
-                    "conflicts": data.conflicts,
-                },
-            ),
-            author="system",
-            created_event=event_id,
-        )
+        _ensure_result_entry(parent, data, event_id)
     delegation = parent.entries[data.delegation_id]
     delegation.fields["status"] = data.delegation_status
     delegation.fields["result_id"] = data.result_id
+
+
+def _ensure_result_entry(parent: Node, data: ResultData, event_id: str) -> None:
+    """The result entry, unless the parent's own log already made it."""
+    result_id = data.result_id
+    if result_id is None:
+        return
+    existing = parent.entries.get(result_id)
+    if existing is not None and existing.kind == RESULT:
+        return
+    parent.entries[result_id] = Entry(
+        id=result_id,
+        kind=RESULT,
+        fields=validate_fields(
+            RESULT,
+            {
+                "child_id": data.child_id,
+                "delegation_id": data.delegation_id,
+                "status": data.status,
+                "summary": data.summary,
+                "items": data.items,
+                "conflicts": data.conflicts,
+            },
+        ),
+        author="system",
+        created_event=event_id,
+    )
 
 
 def _data_payload(data: ResultData) -> dict[str, Any]:

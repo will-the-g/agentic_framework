@@ -39,6 +39,7 @@ DELEGATE = "delegate"
 SUBMIT_RESULT = "submit_result"
 CLOSE_DELEGATION = "close_delegation"
 RECEIVE_RESULT = "receive_result"
+ADOPT_ITEM = "adopt_item"
 
 
 class StrictModel(BaseModel):
