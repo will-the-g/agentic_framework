@@ -11,7 +11,8 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from .hierarchy import delegation_entry, find_parent
+from .delegation import find_parent
+from .hierarchy import delegation_entry
 from .kinds import validate_fields
 from .models import (
     DELEGATE,

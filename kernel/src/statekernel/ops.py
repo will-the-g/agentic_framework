@@ -11,12 +11,7 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
-from .hierarchy import (
-    _op_close_delegation,
-    _op_delegate,
-    _op_receive_result,
-    _op_submit_result,
-)
+from .hierarchy import _op_close_delegation, _op_delegate, _op_receive_result, _op_submit_result
 from .kinds import VERSIONED_KINDS, validate_fields
 from .models import (
     ADD_ENTRY,

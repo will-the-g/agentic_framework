@@ -25,7 +25,7 @@ from statekernel import (
     replay,
     state_hash,
 )
-from statekernel.hierarchy import barrier_status
+from statekernel.delegation import barrier_status
 
 
 def _delegate(runtime: Runtime, child_id: str = "worker", **extra) -> None:
