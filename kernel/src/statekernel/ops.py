@@ -29,6 +29,7 @@ from .models import (
     Node,
     Operation,
     Rejection,
+    supersession_chain,
 )
 
 
@@ -192,16 +193,31 @@ HANDLERS: dict[str, Callable[[Context, Operation, str], list[EventSpec]]] = {
 
 
 def stale_specs(ctx: Context, affected_id: int, reason: str) -> list[EventSpec]:
-    """Mark the entries that depend on the affected one as stale."""
+    """Mark the entries that depend on the changed entry, or on what it supersedes."""
     if not ctx.derive_stale:
         return []
+    affected = _affected_ids(ctx.target, affected_id)
     specs: list[EventSpec] = []
     for entry in list(ctx.target.entries.values()):
-        if affected_id in entry.depends_on and not entry.stale:
-            entry.stale = True
-            payload = {"type": MARK_STALE, "parameters": {"id": entry.id, "reason": reason}}
-            specs.append(EventSpec(MARK_STALE, "system", payload, ctx.reserve_event_id()))
+        if entry.validity != "valid" or entry.stale:
+            continue
+        if not affected.intersection(entry.depends_on):
+            continue
+        entry.stale = True
+        payload = {
+            "type": MARK_STALE,
+            "parameters": {"id": entry.id, "reason": f"entry {affected_id} {reason}"},
+        }
+        specs.append(EventSpec(MARK_STALE, "system", payload, ctx.reserve_event_id()))
     return specs
+
+
+def _affected_ids(node: Node, changed_id: int) -> set[int]:
+    """The ids a change to an entry affects: the entry and everything it supersedes."""
+    chain = supersession_chain(node, changed_id)
+    if changed_id not in chain:
+        return {changed_id}
+    return set(chain[: chain.index(changed_id) + 1])
 
 
 def apply_operation(
