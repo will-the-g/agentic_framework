@@ -372,3 +372,7 @@ def main() -> None:
     results = run_all()
     print(table(results))
     write_results(results)
+
+
+if __name__ == "__main__":
+    main()
