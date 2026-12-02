@@ -13,7 +13,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from .models import Entry, Event, Node, Operation, Rejection, max_entry_id, state_hash
-from .runtime import apply_concrete_operation
+from .ops import apply_concrete_operation
 
 STAGE_REPLAY = "replay"
 

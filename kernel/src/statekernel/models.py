@@ -26,6 +26,15 @@ STAGE_REFERENCES = "references"
 STAGE_SEMANTICS = "semantics"
 STAGE_POLICY = "policy"
 
+ADD_ENTRY = "add_entry"
+UPDATE_ENTRY = "update_entry"
+RETRACT_ENTRY = "retract_entry"
+LINK = "link"
+CONFIRM_ENTRY = "confirm_entry"
+RECORD_TOOL_REQUEST = "record_tool_request"
+RECORD_TOOL_RESULT = "record_tool_result"
+MARK_STALE = "mark_stale"
+
 
 class StrictModel(BaseModel):
     """Base for every model: unknown fields are rejected, types are exact."""
@@ -192,6 +201,30 @@ def max_entry_id(node: Node) -> int:
     for child in node.substates.values():
         highest = max(highest, max_entry_id(child))
     return highest
+
+
+def supersession_chain(node: Node, entry_id: int) -> list[int]:
+    """The ids of the supersession chain an entry belongs to, oldest first.
+
+    The chain runs from the oldest version of the entry through the given id to the
+    newest version, so a caller can ask for the ancestors of an id (everything before
+    it) or for the current version of an id (the last one).
+    """
+    chain = [entry_id]
+    current = node.entries.get(entry_id)
+    while current is not None and current.supersedes is not None:
+        if current.supersedes in chain:
+            break
+        chain.append(current.supersedes)
+        current = node.entries.get(current.supersedes)
+    chain.reverse()
+    while True:
+        successor = next(
+            (entry.id for entry in node.entries.values() if entry.supersedes == chain[-1]), None
+        )
+        if successor is None or successor in chain:
+            return chain
+        chain.append(successor)
 
 
 def find_partition(root: Node, partition_id: str) -> Node | None:

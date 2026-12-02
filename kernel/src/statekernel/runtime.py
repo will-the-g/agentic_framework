@@ -8,18 +8,15 @@ rejected proposal leaves the live state and the event log untouched.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from .kinds import VERSIONED_KINDS, validate_fields
+from .kinds import validate_fields
 from .models import (
-    STAGE_OPERATION_TYPES,
     STAGE_POLICY,
     STAGE_REFERENCES,
     Author,
     Entry,
-    Event,
     Node,
     Operation,
     PolicyDecision,
@@ -28,17 +25,10 @@ from .models import (
     resolve_target,
     state_hash,
 )
+from .ops import Context, EventSpec, apply_operation
 from .policies import DEFAULT_PROFILE, Profile
 from .refs import resolve_operation
 from .validation import (
-    ADD_ENTRY,
-    CONFIRM_ENTRY,
-    LINK,
-    MARK_STALE,
-    RECORD_TOOL_REQUEST,
-    RECORD_TOOL_RESULT,
-    RETRACT_ENTRY,
-    UPDATE_ENTRY,
     check_base_version,
     check_references,
     check_semantics,
@@ -59,167 +49,6 @@ def system_clock() -> datetime:
 def allow_all(_proposal: Proposal, _node: Node) -> PolicyDecision:
     """The default policy: allow everything."""
     return PolicyDecision(decision="allow")
-
-
-@dataclass
-class _Context:
-    """Everything an operation handler needs while a proposal is being applied."""
-
-    target: Node
-    root: Node
-    version: int
-    author: Author
-    proposal_id: str
-    derive_stale: bool
-    event_seq: int = 0
-
-    def reserve_event_id(self) -> str:
-        """Reserve the next event id for this version."""
-        self.event_seq += 1
-        return f"ev_{self.version}_{self.event_seq:04d}"
-
-
-@dataclass
-class _EventSpec:
-    """An event that an operation produced, ready to be appended to the log."""
-
-    event_type: str
-    author: Author
-    operation: dict[str, Any]
-    event_id: str
-
-
-def _op_add_entry(ctx: _Context, operation: Operation, event_id: str) -> list[_EventSpec]:
-    params = operation.parameters
-    kind = params["kind"]
-    fields = validate_fields(kind, params["fields"])
-    entry_id = _as_int(params.get("id"))
-    if entry_id is None:
-        entry_id = _allocate_id(ctx.root)
-    dependencies = [int(item) for item in params.get("depends_on", [])]
-    entry = Entry(
-        id=entry_id,
-        kind=kind,
-        fields=fields,
-        depends_on=dependencies,
-        author=ctx.author,
-        created_event=event_id,
-    )
-    ctx.target.entries[entry_id] = entry
-    payload = {
-        "type": ADD_ENTRY,
-        "parameters": {
-            "kind": kind,
-            "fields": fields,
-            "id": entry_id,
-            "depends_on": dependencies,
-        },
-    }
-    return [_EventSpec(ADD_ENTRY, ctx.author, payload, event_id)]
-
-
-def _op_update_entry(ctx: _Context, operation: Operation, event_id: str) -> list[_EventSpec]:
-    params = operation.parameters
-    entry = ctx.target.entries[params["id"]]
-    changes = params["fields"]
-    if entry.kind in VERSIONED_KINDS:
-        merged = validate_fields(entry.kind, {**entry.fields, **changes})
-        new_id = _as_int(params.get("new_id"))
-        if new_id is None:
-            new_id = _allocate_id(ctx.root)
-        entry.validity = "superseded"
-        replacement = Entry(
-            id=new_id,
-            kind=entry.kind,
-            fields=merged,
-            supersedes=entry.id,
-            depends_on=list(entry.depends_on),
-            author=ctx.author,
-            created_event=event_id,
-        )
-        ctx.target.entries[new_id] = replacement
-        payload = {
-            "type": UPDATE_ENTRY,
-            "parameters": {"id": entry.id, "fields": changes, "new_id": new_id},
-        }
-        specs = [_EventSpec(UPDATE_ENTRY, ctx.author, payload, event_id)]
-        specs.extend(_stale_specs(ctx, entry.id, "superseded"))
-        return specs
-    entry.fields = validate_fields(entry.kind, {**entry.fields, **changes})
-    entry.stale = False
-    payload = {"type": UPDATE_ENTRY, "parameters": {"id": entry.id, "fields": changes}}
-    return [_EventSpec(UPDATE_ENTRY, ctx.author, payload, event_id)]
-
-
-def _op_retract_entry(ctx: _Context, operation: Operation, event_id: str) -> list[_EventSpec]:
-    params = operation.parameters
-    entry = ctx.target.entries[params["id"]]
-    entry.validity = "retracted"
-    payload = {"type": RETRACT_ENTRY, "parameters": {"id": entry.id, "reason": params["reason"]}}
-    specs = [_EventSpec(RETRACT_ENTRY, ctx.author, payload, event_id)]
-    specs.extend(_stale_specs(ctx, entry.id, "retracted"))
-    return specs
-
-
-def _op_link(ctx: _Context, operation: Operation, event_id: str) -> list[_EventSpec]:
-    params = operation.parameters
-    entry = ctx.target.entries[params["id"]]
-    dependencies = sorted(set(entry.depends_on) | {int(item) for item in params["depends_on"]})
-    entry.depends_on = dependencies
-    payload = {"type": LINK, "parameters": {"id": entry.id, "depends_on": dependencies}}
-    return [_EventSpec(LINK, ctx.author, payload, event_id)]
-
-
-def _op_record_tool_request(
-    ctx: _Context, operation: Operation, event_id: str
-) -> list[_EventSpec]:
-    params = operation.parameters
-    payload = {
-        "type": RECORD_TOOL_REQUEST,
-        "parameters": {"tool_name": params["tool_name"], "parameters": params["parameters"]},
-    }
-    return [_EventSpec(RECORD_TOOL_REQUEST, ctx.author, payload, event_id)]
-
-
-def _op_record_tool_result(ctx: _Context, operation: Operation, event_id: str) -> list[_EventSpec]:
-    params = operation.parameters
-    payload = {
-        "type": RECORD_TOOL_RESULT,
-        "parameters": {
-            "tool_name": params["tool_name"],
-            "parameters": params["parameters"],
-            "status": params["status"],
-            "output": params.get("output"),
-            "error": params.get("error"),
-        },
-    }
-    return [_EventSpec(RECORD_TOOL_RESULT, ctx.author, payload, event_id)]
-
-
-def _op_confirm_entry(ctx: _Context, operation: Operation, event_id: str) -> list[_EventSpec]:
-    """Clear the stale flag of an entry the model has reviewed."""
-    entry = ctx.target.entries[operation.parameters["id"]]
-    entry.stale = False
-    payload = {"type": CONFIRM_ENTRY, "parameters": {"id": entry.id}}
-    return [_EventSpec(CONFIRM_ENTRY, ctx.author, payload, event_id)]
-
-
-def _op_mark_stale(ctx: _Context, operation: Operation, event_id: str) -> list[_EventSpec]:
-    entry = ctx.target.entries[operation.parameters["id"]]
-    entry.stale = True
-    return []
-
-
-_HANDLERS: dict[str, Callable[[_Context, Operation, str], list[_EventSpec]]] = {
-    ADD_ENTRY: _op_add_entry,
-    UPDATE_ENTRY: _op_update_entry,
-    RETRACT_ENTRY: _op_retract_entry,
-    LINK: _op_link,
-    CONFIRM_ENTRY: _op_confirm_entry,
-    RECORD_TOOL_REQUEST: _op_record_tool_request,
-    RECORD_TOOL_RESULT: _op_record_tool_result,
-    MARK_STALE: _op_mark_stale,
-}
 
 
 class Runtime:
@@ -285,7 +114,7 @@ class Runtime:
     def _apply(self, proposal: Proposal, working: Node, target: Node) -> None:
         """Apply every operation of a proposal to the working copy of the tree."""
         version = working.version + 1
-        context = _Context(
+        context = Context(
             target=target,
             root=working,
             version=version,
@@ -299,7 +128,7 @@ class Runtime:
             resolved = resolve_operation(operation, target, aliases)
             check_references(target, resolved, index)
             check_semantics(target, resolved, index, seen)
-            specs = _apply_operation(context, resolved, index, self._clock)
+            specs = apply_operation(context, resolved, index, self._clock)
             _remember_alias(operation, specs, aliases)
         decision = self._policy(proposal, working)
         if decision.decision == "deny":
@@ -331,38 +160,8 @@ class Runtime:
             )
 
 
-def _apply_operation(
-    context: _Context, operation: Operation, index: int, clock: Clock
-) -> list[_EventSpec]:
-    handler = _HANDLERS.get(operation.type)
-    if handler is None:
-        raise Rejection(
-            STAGE_OPERATION_TYPES,
-            "unknown_operation_type",
-            f"unsupported operation type: {operation.type}",
-            op_index=index,
-            field="type",
-        )
-    event_id = context.reserve_event_id()
-    timestamp = clock().isoformat()
-    specs = handler(context, operation, event_id)
-    for spec in specs:
-        event = Event(
-            event_id=spec.event_id,
-            version_id=context.version,
-            type=spec.event_type,
-            author=spec.author,
-            operation=spec.operation,
-            result="success",
-            timestamp=timestamp,
-            proposal_id=context.proposal_id,
-        )
-        context.target.events.append(event)
-    return specs
-
-
 def _remember_alias(
-    operation: Operation, specs: list[_EventSpec], aliases: dict[str, int]
+    operation: Operation, specs: list[EventSpec], aliases: dict[str, int]
 ) -> None:
     """Record the id of the entry an operation named with an alias."""
     alias = operation.parameters.get("ref")
@@ -373,47 +172,6 @@ def _remember_alias(
         if isinstance(entry_id, int) and not isinstance(entry_id, bool):
             aliases[alias] = entry_id
             return
-
-
-def _stale_specs(ctx: _Context, affected_id: int, reason: str) -> list[_EventSpec]:
-    """Mark the entries that depend on the affected one as stale."""
-    if not ctx.derive_stale:
-        return []
-    specs: list[_EventSpec] = []
-    for entry in list(ctx.target.entries.values()):
-        if affected_id in entry.depends_on and not entry.stale:
-            entry.stale = True
-            payload = {"type": MARK_STALE, "parameters": {"id": entry.id, "reason": reason}}
-            specs.append(_EventSpec(MARK_STALE, "system", payload, ctx.reserve_event_id()))
-    return specs
-
-
-def apply_concrete_operation(
-    node: Node,
-    operation: Operation,
-    event_id: str,
-    author: Author,
-    version: int,
-    proposal_id: str,
-) -> None:
-    """Apply one concrete operation to a node without emitting events. Used by replay."""
-    handler = _HANDLERS.get(operation.type)
-    if handler is None:
-        raise Rejection(
-            "replay",
-            "malformed_event",
-            f"stored event {event_id} has an unknown operation type",
-            field="operation",
-        )
-    context = _Context(
-        target=node,
-        root=node,
-        version=version,
-        author=author,
-        proposal_id=proposal_id,
-        derive_stale=True,
-    )
-    handler(context, operation, event_id)
 
 
 def make_entry(
@@ -443,16 +201,3 @@ def _ancestry(root: Node, target: Node) -> list[Node]:
         if path:
             return [root, *path]
     return []
-
-
-def _allocate_id(root: Node) -> int:
-    """Take the next id from the single counter on the root."""
-    entry_id = root.next_id
-    root.next_id += 1
-    return entry_id
-
-
-def _as_int(value: Any) -> int | None:
-    if isinstance(value, int) and not isinstance(value, bool):
-        return value
-    return None

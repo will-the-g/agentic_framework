@@ -41,12 +41,24 @@ ALLOWED_IMPORTS = {
     "refs": {"models", "kinds"},
     "render": {"models", "kinds"},
     "policies": {"models", "render"},
-    "validation": {"models", "kinds", "refs"},
-    "runtime": {"models", "kinds", "refs", "validation", "policies"},
-    "replay": {"models", "runtime"},
+    "ops": {"models", "kinds"},
+    "semantics": {"models", "kinds"},
+    "validation": {"models", "kinds", "refs", "semantics"},
+    "runtime": {"models", "kinds", "refs", "validation", "policies", "ops"},
+    "replay": {"models", "ops"},
+    "probe": {"models", "kinds", "policies", "render", "runtime"},
 }
 
-KERNEL_CORE = ("models", "kinds", "refs", "validation", "render", "replay")
+KERNEL_CORE = (
+    "models",
+    "kinds",
+    "refs",
+    "validation",
+    "render",
+    "replay",
+    "ops",
+    "semantics",
+)
 
 
 def _internal_imports() -> dict[str, set[str]]:
@@ -251,3 +263,12 @@ def test_the_kernel_core_does_not_depend_on_policies() -> None:
     edges = _internal_imports()
     for module in KERNEL_CORE:
         assert "policies" not in edges[module]
+
+
+def test_only_the_entry_points_import_the_runtime() -> None:
+    """Only the package entry points may reach the runtime."""
+    edges = _internal_imports()
+    for module, imports in edges.items():
+        if module in ("__init__", "probe"):
+            continue
+        assert "runtime" not in imports, f"{module} imports runtime"

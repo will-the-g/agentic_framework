@@ -15,11 +15,17 @@ from pydantic import ValidationError
 
 from .kinds import GOAL, KINDS, TASK, validate_fields
 from .models import (
+    ADD_ENTRY,
+    CONFIRM_ENTRY,
+    LINK,
+    RECORD_TOOL_REQUEST,
+    RECORD_TOOL_RESULT,
+    RETRACT_ENTRY,
     STAGE_OPERATION_TYPES,
     STAGE_PARAMETERS,
     STAGE_REFERENCES,
-    STAGE_SEMANTICS,
     STAGE_STRUCTURE,
+    UPDATE_ENTRY,
     Entry,
     Event,
     Node,
@@ -28,15 +34,11 @@ from .models import (
     Rejection,
 )
 from .refs import alias_name, expect_id, expect_id_list, placeholder_fields, validate_aliases
-
-ADD_ENTRY = "add_entry"
-UPDATE_ENTRY = "update_entry"
-RETRACT_ENTRY = "retract_entry"
-LINK = "link"
-CONFIRM_ENTRY = "confirm_entry"
-RECORD_TOOL_REQUEST = "record_tool_request"
-RECORD_TOOL_RESULT = "record_tool_result"
-MARK_STALE = "mark_stale"
+from .semantics import (
+    check_confirm_semantics,
+    check_new_task_semantics,
+    check_update_semantics,
+)
 
 OPERATION_PARAMETERS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
     ADD_ENTRY: (frozenset({"kind", "fields"}), frozenset({"depends_on", "ref"})),
@@ -173,79 +175,11 @@ def check_semantics(
 ) -> None:
     """The operation is consistent with the state and with the rest of the proposal."""
     if operation.type == UPDATE_ENTRY:
-        _check_update_semantics(target, operation, index, seen)
+        check_update_semantics(target, operation, index, seen)
     elif operation.type == CONFIRM_ENTRY:
-        _check_confirm_semantics(target, operation, index)
+        check_confirm_semantics(target, operation, index)
     elif operation.type == ADD_ENTRY and operation.parameters["kind"] == TASK:
-        _check_new_task_semantics(target, operation, index)
-
-
-def _check_confirm_semantics(target: Node, operation: Operation, index: int) -> None:
-    """Only a valid, stale entry can be confirmed."""
-    entry = target.entries[operation.parameters["id"]]
-    if entry.validity != "valid":
-        raise Rejection(
-            STAGE_SEMANTICS,
-            "not_valid",
-            f"entry {entry.id} is {entry.validity}",
-            op_index=index,
-            field="id",
-            expected="a valid entry",
-        )
-    if not entry.stale:
-        raise Rejection(
-            STAGE_SEMANTICS,
-            "not_stale",
-            f"entry {entry.id} is not stale",
-            op_index=index,
-            field="id",
-            expected="a stale entry",
-        )
-
-
-def _check_update_semantics(
-    target: Node, operation: Operation, index: int, seen: dict[tuple[int, str], Any]
-) -> None:
-    entry = target.entries[operation.parameters["id"]]
-    for key, value in operation.parameters["fields"].items():
-        marker = (entry.id, key)
-        if marker in seen and seen[marker] != value:
-            raise Rejection(
-                STAGE_SEMANTICS,
-                "contradictory_update",
-                f"entry {entry.id} is given two values for {key}",
-                op_index=index,
-                field=key,
-                expected="one consistent value per field",
-            )
-        seen[marker] = value
-    if entry.kind != TASK or operation.parameters["fields"].get("status") != "done":
-        return
-    effective = {**entry.fields, **operation.parameters["fields"]}
-    goal = target.entries.get(effective["goal_id"])
-    if goal is not None and goal.fields.get("status") == "abandoned":
-        raise Rejection(
-            STAGE_SEMANTICS,
-            "task_done_on_abandoned_goal",
-            f"task {entry.id} cannot be done while goal {goal.id} is abandoned",
-            op_index=index,
-            field="status",
-            expected="the goal to be active or completed",
-        )
-
-
-def _check_new_task_semantics(target: Node, operation: Operation, index: int) -> None:
-    goal = target.entries.get(operation.parameters["fields"]["goal_id"])
-    if goal is None or goal.fields.get("status") not in ("completed", "abandoned"):
-        return
-    raise Rejection(
-        STAGE_SEMANTICS,
-        "task_on_closed_goal",
-        f"goal {goal.id} is {goal.fields['status']} and takes no new tasks",
-        op_index=index,
-        field="goal_id",
-        expected="a goal that is active",
-    )
+        check_new_task_semantics(target, operation, index)
 
 
 def check_base_version(target: Node, proposal: Proposal) -> None:
