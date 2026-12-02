@@ -6,6 +6,8 @@ Guarantees guarded here:
 - confirming a stale entry creates no entry, rewriting it creates one per dependent;
 - the compact rendering is smaller than the annotated one on the same state;
 - the delegation scenario measures the parent and both children;
+- the adoption scenario reports the same cost for both ways, and the provenance
+  only the adopting way carries;
 - a child's view never shows parent entries that were not seeded;
 - the CLI writes the results file.
 """
@@ -98,6 +100,22 @@ def test_the_delegation_scenario_measures_the_parent_and_both_children() -> None
     assert delegation["steps"][-1]["alpha_chars"] > 0
     assert delegation["steps"][-1]["beta_chars"] > 0
     assert delegation["steps"][-1]["rendered_chars"] > 0
+
+
+def test_the_adoption_scenario_shows_the_provenance_the_other_way_loses() -> None:
+    results = probe.run_all(("default",))
+    adoption = results["default"]["adoption"]
+    adopt = adoption["ways"]["adopt"]
+    retype = adoption["ways"]["retype"]
+
+    # Four steps to set the scene, then one per item of the result.
+    assert len(adoption["steps"]) == 7
+    # Taking the items costs the same either way.
+    assert adopt["entries_created"] == retype["entries_created"]
+    assert adopt["events"] == retype["events"]
+    # Only the adopting way records where the items came from.
+    assert adopt["provenance"] is True
+    assert retype["provenance"] is False
 
 
 def test_a_child_view_never_shows_parent_entries_that_were_not_seeded() -> None:
