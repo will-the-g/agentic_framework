@@ -41,7 +41,16 @@ def run_all(profiles: tuple[str, ...] = PROFILES_TO_RUN) -> dict[str, Any]:
 
 def table(results: dict[str, Any]) -> str:
     """A compact table of the measurements."""
-    header = ("scenario", "profile", "steps", "chars", "rejection_chars", "events", "entries")
+    header = (
+        "scenario",
+        "profile",
+        "steps",
+        "attempts",
+        "chars",
+        "rejection_chars",
+        "events",
+        "entries",
+    )
     rows: list[tuple[str, ...]] = [header]
     for profile, scenarios in results.items():
         for scenario, measurement in scenarios.items():
@@ -50,6 +59,7 @@ def table(results: dict[str, Any]) -> str:
                 scenario,
                 profile,
                 len(steps),
+                measurement.get("attempts", len(steps)),
                 steps[-1]["rendered_chars"] if steps else 0,
                 measurement["rejection_chars"],
                 measurement["events"],

@@ -78,6 +78,26 @@ def test_the_bad_proposals_are_all_refused() -> None:
     assert measurement["rejections"] == 8
 
 
+def test_the_retry_loop_costs_one_refusal_and_two_attempts() -> None:
+    results = probe.run_all(("default", "lean"))
+
+    for profile in ("default", "lean"):
+        measurement = results[profile]["retry_loop"]
+        assert measurement["attempts"] == 2
+        assert measurement["rejections"] == 1
+        assert measurement["rejection_chars"] > 0
+        assert measurement["entries_created"] == 1
+
+
+def test_the_terse_feedback_costs_the_retry_loop_less() -> None:
+    results = probe.run_all(("default", "lean"))
+
+    detailed = results["default"]["retry_loop"]["rejection_chars"]
+    terse = results["lean"]["retry_loop"]["rejection_chars"]
+
+    assert terse < detailed
+
+
 def test_the_cli_writes_the_results_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     target = tmp_path / "PROBE_RESULTS.md"
     monkeypatch.setattr(probe, "RESULTS_PATH", target)

@@ -9,6 +9,7 @@ from typing import Any
 from .models import Entry, Node, Operation, PolicyDecision, Proposal, Rejection
 from .policies import PROFILES
 from .render import build_view
+from .retry import propose_with_retries
 from .runtime import Runtime, make_entry
 
 
@@ -167,15 +168,38 @@ def _summary(
         "scenario": scenario,
         "profile": profile,
         "steps": steps,
+        "attempts": len(steps),
         "rejection_chars": 0,
         "rejections": 0,
         "events": len(runtime.node.events),
         "entries_created": len(runtime.node.entries) - len(base_state().entries),
     }
 
+def _retry_loop(profile: str) -> dict[str, Any]:
+    """A proposer that is refused once, reads the feedback, and fixes the proposal."""
+    runtime = Runtime(base_state(), clock=FixedClock(), profile=PROFILES[profile])
+    steps: list[dict[str, int]] = []
+    feedbacks: list[str] = []
+
+    def propose(rejection: Rejection | None) -> Proposal:
+        steps.append(_measure(runtime, len(steps) + 1))
+        if rejection is None:
+            return _proposal("r1", _update(404, "v"))
+        feedbacks.append(rejection.feedback or rejection.message)
+        return _proposal("r2", _fact("fixed", "a value", source="user"))
+
+    propose_with_retries(runtime, propose)
+    steps.append(_measure(runtime, len(steps) + 1))
+    summary = _summary("retry_loop", profile, runtime, steps)
+    summary["attempts"] = len(steps) - 1
+    summary["rejection_chars"] = len(feedbacks[0]) if feedbacks else 0
+    summary["rejections"] = len(feedbacks)
+    return summary
+
 SCENARIOS: dict[str, Callable[[str], dict[str, Any]]] = {
     "stale_review_rewrite": lambda profile: _stale_review(profile, "rewrite"),
     "stale_review_confirm": lambda profile: _stale_review(profile, "confirm"),
     "bad_proposals": _bad_proposals,
     "growth": _growth,
+    "retry_loop": _retry_loop,
 }

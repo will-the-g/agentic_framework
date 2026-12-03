@@ -44,7 +44,7 @@ ALLOWED_IMPORTS = {
     "parameters": {"models", "kinds", "refs"},
     "help": {"models", "kinds", "parameters"},
     "references": {"models", "kinds", "refs", "parameters"},
-    "scenarios": {"models", "kinds", "policies", "render", "runtime"},
+    "scenarios": {"models", "kinds", "policies", "render", "runtime", "retry"},
     "ops": {"models", "kinds"},
     "semantics": {"models", "kinds", "references"},
     "validation": {"models", "kinds", "refs", "semantics", "parameters"},
