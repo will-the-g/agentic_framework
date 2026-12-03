@@ -10,6 +10,7 @@ from typing import Any
 from .kinds import GOAL, TASK, entry_fields
 from .models import (
     ADD_ENTRY,
+    CONFIRM_ENTRY,
     LINK,
     RETRACT_ENTRY,
     STAGE_PARAMETERS,
@@ -122,7 +123,7 @@ def touched_entry_ids(proposal: Proposal) -> set[int]:
     touched: set[int] = set()
     for operation in proposal.operations:
         params = operation.parameters
-        if operation.type in (UPDATE_ENTRY, RETRACT_ENTRY, LINK):
+        if operation.type in (UPDATE_ENTRY, RETRACT_ENTRY, LINK, CONFIRM_ENTRY):
             touched.update(_as_ids([params.get("id")]))
         elif operation.type == ADD_ENTRY:
             touched.update(_as_ids(params.get("depends_on", [])))
