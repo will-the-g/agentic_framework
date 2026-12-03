@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from .kinds import DELEGATION, FACT, GOAL, RESULT, TASK
+from .kinds import FACT, GOAL, TASK
 from .models import (
     Entry,
     EventResult,
@@ -23,7 +23,6 @@ from .models import (
 RECENT_LIMIT = 5
 
 LineBuilder = Callable[[Entry, dict[int, str]], str]
-HeaderBuilder = Callable[[Entry], str]
 
 
 @dataclass(frozen=True)
@@ -33,13 +32,9 @@ class RenderFormat:
     goal: LineBuilder
     fact: LineBuilder
     task: LineBuilder
-    delegation: LineBuilder
-    result: LineBuilder
-    delegation_header: HeaderBuilder
-    mark_seeds: bool = True
 
 
-def build_view(node: Node, delegation: Entry | None = None) -> PromptView:
+def build_view(node: Node) -> PromptView:
     """Project a node into the sections a prompt needs."""
     return PromptView(
         partition_id=node.partition_id,
@@ -47,13 +42,10 @@ def build_view(node: Node, delegation: Entry | None = None) -> PromptView:
         active_goals=_select(node, GOAL, ("active",)),
         relevant_facts=_select(node, FACT, ()),
         queued_tasks=_select(node, TASK, ("pending", "in_progress")),
-        delegations=_select(node, DELEGATION, ()),
-        results=_select(node, RESULT, ()),
         recent_operations=recent_versions(node, RECENT_LIMIT),
         entry_validities={
             entry_id: entry.validity for entry_id, entry in node.entries.items()
         },
-        delegation=delegation,
     )
 
 
@@ -65,23 +57,16 @@ def render(view: PromptView) -> str:
 def render_view(view: PromptView, format: RenderFormat) -> str:
     """Render a prompt view in one style."""
     validities = view.entry_validities
-    lines: list[str] = []
-    if view.delegation is not None:
-        lines.append(format.delegation_header(view.delegation))
-    lines.extend(["SYSTEM STATE", f"Current Version: {view.current_version}", ""])
+    lines: list[str] = ["SYSTEM STATE", f"Current Version: {view.current_version}", ""]
     lines.extend(
-        _section("ACTIVE GOALS", _lines(format.goal, view.active_goals, validities, format))
+        _section("ACTIVE GOALS", _lines(format.goal, view.active_goals, validities))
     )
     lines.extend(
-        _section("RELEVANT FACTS", _lines(format.fact, view.relevant_facts, validities, format))
+        _section("RELEVANT FACTS", _lines(format.fact, view.relevant_facts, validities))
     )
     lines.extend(
-        _section("QUEUED TASKS", _lines(format.task, view.queued_tasks, validities, format))
+        _section("QUEUED TASKS", _lines(format.task, view.queued_tasks, validities))
     )
-    lines.extend(
-        _section("DELEGATIONS", _lines(format.delegation, view.delegations, validities, format))
-    )
-    lines.extend(_section("RESULTS", _lines(format.result, view.results, validities, format)))
     lines.extend(
         _section(
             "RECENT APPLIED OPERATIONS (Summary)",
@@ -91,11 +76,9 @@ def render_view(view: PromptView, format: RenderFormat) -> str:
     return "\n".join(lines).strip()
 
 
-def _lines(
-    builder: LineBuilder, entries: list[Entry], validities: dict[int, str], format: RenderFormat
-) -> list[str]:
+def _lines(builder: LineBuilder, entries: list[Entry], validities: dict[int, str]) -> list[str]:
     """The lines of one section."""
-    return [_line(builder, entry, validities, format) for entry in entries]
+    return [builder(entry, validities) for entry in entries]
 
 
 def version_summary(node: Node, version_id: int) -> VersionSummary:
@@ -130,16 +113,6 @@ def _select(node: Node, kind: str, statuses: tuple[str, ...]) -> list[Entry]:
             continue
         selected.append(entry)
     return selected
-
-
-def _line(
-    builder: LineBuilder, entry: Entry, validities: dict[int, str], format: RenderFormat
-) -> str:
-    """One entry line, marked as a seed when the style wants that."""
-    marker = ""
-    if format.mark_seeds and entry.seeded_from is not None:
-        marker = f" [seeded from parent ID {entry.seeded_from}]"
-    return builder(entry, validities) + marker
 
 
 def _version_result(node: Node, version_id: int) -> EventResult:
@@ -179,33 +152,6 @@ def _task_line(entry: Entry, validities: dict[int, str]) -> str:
     )
 
 
-def _delegation_line(entry: Entry, validities: dict[int, str]) -> str:
-    return (
-        f"Delegation (ID {entry.id}, child {entry.fields.get('child_id', '')}, "
-        f"status {entry.fields.get('status', '')}): {entry.fields.get('brief', '')}"
-        f"{stale_marker(entry, validities)}"
-    )
-
-
-def _result_line(entry: Entry, validities: dict[int, str]) -> str:
-    items = entry.fields.get("items", [])
-    conflicts = entry.fields.get("conflicts", [])
-    return (
-        f"Result (ID {entry.id}, from {entry.fields.get('child_id', '')}, "
-        f"status {entry.fields.get('status', '')}, {len(items)} items, "
-        f"{len(conflicts)} conflicts): {entry.fields.get('summary', '')}"
-        f"{stale_marker(entry, validities)}"
-    )
-
-
-def _annotated_delegation_header(delegation: Entry) -> str:
-    """The header a child sees: the status of its delegation and the brief."""
-    return (
-        f"DELEGATION (status {delegation.fields.get('status', '')}): "
-        f"{delegation.fields.get('brief', '')}"
-    )
-
-
 def _version_line(summary: VersionSummary) -> str:
     return f"- version {summary.version_id} result: {summary.result}"
 
@@ -235,7 +181,4 @@ ANNOTATED = RenderFormat(
     goal=_goal_line,
     fact=_fact_line,
     task=_task_line,
-    delegation=_delegation_line,
-    result=_result_line,
-    delegation_header=_annotated_delegation_header,
 )

@@ -84,7 +84,7 @@ class Runtime:
 
     @property
     def profile(self) -> Profile:
-        """The policy choices this runtime falls back on."""
+        """The policy choices this runtime uses."""
         return self._profile
 
     @property
@@ -92,37 +92,16 @@ class Runtime:
         """The profiles a node may name."""
         return self._profiles
 
-    def render_prompt(self, partition_id: str | None = None) -> str:
-        """A node rendered under its own profile, else the nearest ancestor's, else ours."""
-        node = resolve_target(self._root, partition_id)
-        target = node if node is not None else self._root
-        return self._profile_for(target).render(target, self._delegation_for(target))
-
-    def _delegation_for(self, node: Node) -> Entry | None:
-        """The delegation a node works under, if it has one."""
-        parent = find_parent(self._root, node.partition_id)
-        if parent is None:
-            return None
-        return delegation_entry(parent, node.partition_id)
-
-    def _profile_for(self, node: Node | None) -> Profile:
-        """The profile a node works under."""
-        current = node
-        while current is not None:
-            if current.profile is not None:
-                profile = self._profiles.get(current.profile)
-                if profile is not None:
-                    return profile
-            current = find_parent(self._root, current.partition_id)
-        return self._profile
+    def render_prompt(self) -> str:
+        """The text a model reads, under this runtime's profile."""
+        return self._profile.render(self._root)
 
     def apply_proposal(self, proposal: Proposal) -> Node:
         """Apply a proposal atomically and return the updated target node."""
         try:
             return self._apply_proposal(proposal)
         except Rejection as rejection:
-            target = resolve_target(self._root, proposal.target_partition_id)
-            rejection.feedback = self._profile_for(target).feedback(rejection)
+            rejection.feedback = self._profile.feedback(rejection)
             raise
 
     def _apply_proposal(self, proposal: Proposal) -> Node:

@@ -175,11 +175,8 @@ class PromptView(StrictModel):
     active_goals: list[Entry]
     relevant_facts: list[Entry]
     queued_tasks: list[Entry]
-    delegations: list[Entry]
-    results: list[Entry]
     recent_operations: list[VersionSummary]
     entry_validities: dict[int, str] = Field(default_factory=dict)
-    delegation: Entry | None = None
 
 
 class Rejection(Exception):
