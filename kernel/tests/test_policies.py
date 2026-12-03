@@ -58,6 +58,7 @@ ALLOWED_IMPORTS = {
         "references",
     },
     "replay": {"models", "ops"},
+    "persistence": {"models", "replay"},
     "retry": {"models", "runtime"},
     "probe": {"models", "kinds", "policies", "render", "runtime", "scenarios"},
 }
@@ -74,6 +75,7 @@ KERNEL_CORE = (
     "parameters",
     "references",
     "help",
+    "persistence",
     "retry",
 )
 

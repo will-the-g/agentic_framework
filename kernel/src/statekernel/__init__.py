@@ -20,6 +20,7 @@ from .models import (
     VersionSummary,
     state_hash,
 )
+from .persistence import SCHEMA_VERSION, load_node, save_node
 from .policies import (
     DEFAULT_PROFILE,
     LEAN_PROFILE,
@@ -54,6 +55,7 @@ __all__ = [
     "Rejection",
     "RetryPolicy",
     "Runtime",
+    "SCHEMA_VERSION",
     "STRICT_PROFILE",
     "TASK",
     "VersionSummary",
@@ -62,6 +64,7 @@ __all__ = [
     "compact_render",
     "detailed_feedback",
     "get_profile",
+    "load_node",
     "make_entry",
     "operation_help",
     "propose_with_retries",
@@ -69,6 +72,7 @@ __all__ = [
     "recent_versions",
     "render",
     "replay",
+    "save_node",
     "state_hash",
     "terse_feedback",
     "verify",
