@@ -105,7 +105,6 @@ class Runtime:
         version = working.version + 1
         context = Context(
             target=working,
-            root=working,
             version=version,
             author=proposal.author,
             proposal_id=proposal.proposal_id,
@@ -149,10 +148,8 @@ class Runtime:
             )
 
 def _refresh_counters(node: Node) -> None:
-    """Every node's id counter sits above the ids in its own subtree."""
+    """The node's id counter sits above the ids it holds."""
     node.next_id = max(node.next_id, max_entry_id(node) + 1)
-    for child in node.substates.values():
-        _refresh_counters(child)
 
 def _remember_alias(
     operation: Operation, specs: list[EventSpec], aliases: dict[str, int]

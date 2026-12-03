@@ -2,8 +2,9 @@
 
 Guarantees:
 - Every model forbids unknown fields and validates types strictly at runtime.
-- A node is recursive and has the same shape at every level of the tree.
-- ``genesis`` holds the plain-data state of a node at version 0, so replay never
+- The kernel holds one node: its entries, its log and its hashes are the whole
+  state.
+- ``genesis`` holds the plain-data state of the node at version 0, so replay never
   has to guess what the node looked like before its first event.
 """
 
@@ -50,7 +51,7 @@ class EntryRef(StrictModel):
 
 
 class Entry(StrictModel):
-    """One domain object (goal, fact or task) held by a node."""
+    """One domain object (goal, fact or task) held by the node."""
 
     id: int
     kind: str
@@ -88,7 +89,6 @@ class Context:
     """Everything an operation handler needs while a proposal is being applied."""
 
     target: Node
-    root: Node
     version: int
     author: Author
     proposal_id: str
@@ -103,17 +103,16 @@ class Context:
 
 @dataclass
 class EventSpec:
-    """An event an operation produced, ready to be appended to a node's log."""
+    """An event an operation produced, ready to be appended to the node's log."""
 
     event_type: str
     author: Author
     operation: dict[str, Any]
     event_id: str
-    node: Node | None = None
 
 
 class Proposal(StrictModel):
-    """A batch of operations to apply to one node."""
+    """A batch of operations to apply to the node."""
 
     proposal_id: str
     operations: list[Operation] = Field(min_length=1)
@@ -129,7 +128,7 @@ class PolicyDecision(StrictModel):
 
 
 class Node(StrictModel):
-    """A partition of the state tree; the same shape at every level."""
+    """The one node the kernel holds: entries, the log and the versions."""
 
     partition_id: str
     version: int = 0
@@ -137,7 +136,6 @@ class Node(StrictModel):
     entries: dict[int, Entry] = Field(default_factory=dict)
     events: list[Event] = Field(default_factory=list)
     version_index: dict[int, str] = Field(default_factory=dict)
-    substates: dict[str, Node] = Field(default_factory=dict)
     next_id: int = 1
 
     @model_validator(mode="after")
@@ -204,45 +202,35 @@ def canonical_json(data: Any) -> str:
 
 
 def entry_payload(entries: dict[int, Entry]) -> dict[str, Any]:
-    """Plain-data projection of a node's own entries, ordered by id."""
+    """Plain-data projection of the node's own entries, ordered by id."""
     return {
         str(entry_id): entries[entry_id].model_dump(mode="json") for entry_id in sorted(entries)
     }
 
 
 def state_hash(node: Node) -> str:
-    """sha256 of a node's own entries and, recursively, of its children."""
-    if not node.substates:
-        payload = canonical_json(entry_payload(node.entries))
-        return hashlib.sha256(payload.encode("utf-8")).hexdigest()
-    tree = {
-        "entries": entry_payload(node.entries),
-        "children": {pid: state_hash(child) for pid, child in sorted(node.substates.items())},
-    }
-    return hashlib.sha256(canonical_json(tree).encode("utf-8")).hexdigest()
+    """sha256 of the node's own entries."""
+    payload = canonical_json(entry_payload(node.entries))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def snapshot_node(node: Node) -> dict[str, Any]:
-    """Plain-data snapshot of a node and its subtree, used to build genesis."""
+    """Plain-data snapshot of the node, used to build genesis."""
     return {
         "entries": entry_payload(node.entries),
-        "substates": {pid: snapshot_node(child) for pid, child in sorted(node.substates.items())},
         "next_id": node.next_id,
     }
 
 
 def max_entry_id(node: Node) -> int:
-    """The largest entry id anywhere in the subtree."""
-    highest = max(node.entries, default=0)
-    for child in node.substates.values():
-        highest = max(highest, max_entry_id(child))
-    return highest
+    """The largest entry id in the node."""
+    return max(node.entries, default=0)
 
 
-def allocate_id(root: Node) -> int:
-    """Take the next id from the single counter on the root."""
-    entry_id = root.next_id
-    root.next_id += 1
+def allocate_id(node: Node) -> int:
+    """Take the next id from the node's single counter."""
+    entry_id = node.next_id
+    node.next_id += 1
     return entry_id
 
 
@@ -268,34 +256,3 @@ def supersession_chain(node: Node, entry_id: int) -> list[int]:
         if successor is None or successor in chain:
             return chain
         chain.append(successor)
-
-
-def find_partition(root: Node, partition_id: str) -> Node | None:
-    """Find a partition anywhere in the tree."""
-    if root.partition_id == partition_id:
-        return root
-    for child in root.substates.values():
-        found = find_partition(child, partition_id)
-        if found is not None:
-            return found
-    return None
-
-
-def resolve_target(root: Node, partition_id: str | None) -> Node | None:
-    """The node a proposal targets, or None when the partition does not exist."""
-    if partition_id is None:
-        return root
-    return find_partition(root, partition_id)
-
-
-def list_partitions(node: Node) -> list[str]:
-    """The ids of the direct children of a node."""
-    return sorted(node.substates)
-
-
-def attach_child(parent: Node, child: Node) -> None:
-    """Attach a child partition as part of the version-0 setup of the parent."""
-    parent.substates[child.partition_id] = child
-    parent.genesis.setdefault("substates", {})[child.partition_id] = child.genesis
-    parent.next_id = max(parent.next_id, max_entry_id(parent) + 1)
-    parent.version_index[0] = state_hash(parent)

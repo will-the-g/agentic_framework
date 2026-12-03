@@ -1,6 +1,6 @@
 """A small kernel for validated, event-sourced agent state.
 
-Proposals are validated, applied atomically and logged. Replay rebuilds a node from
+Proposals are validated, applied atomically and logged. Replay rebuilds the node from
 its genesis snapshot and its events alone. The text a model reads, the text it is
 told when it is wrong, and the extra rules a host enforces are policies, grouped
 into named profiles.
@@ -17,8 +17,6 @@ from .models import (
     Proposal,
     Rejection,
     VersionSummary,
-    attach_child,
-    list_partitions,
     state_hash,
 )
 from .policies import (
@@ -53,12 +51,10 @@ __all__ = [
     "TASK",
     "VersionSummary",
     "annotated_render",
-    "attach_child",
     "build_view",
     "compact_render",
     "detailed_feedback",
     "get_profile",
-    "list_partitions",
     "make_entry",
     "recent_versions",
     "render",

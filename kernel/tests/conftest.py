@@ -48,24 +48,21 @@ def build_seeded_root() -> Node:
     return Node(partition_id="root", entries=build_seeded_entries())
 
 
-def assert_tree_equal(live: Node, rebuilt: Node) -> None:
-    """Assert that a rebuilt tree equals the live tree in every part.
+def assert_node_equal(live: Node, rebuilt: Node) -> None:
+    """Assert that a rebuilt node equals the live node in every part.
 
-    The comparison covers the entries, the events, the version, the version index,
-    the genesis snapshot, the children, the id counter and the profile, recursively.
+    The comparison covers the whole model_dump: the entries, the events, the version,
+    the version index, the genesis snapshot and the id counter.
     """
     live_dump = live.model_dump(mode="json")
     rebuilt_dump = rebuilt.model_dump(mode="json")
     if live_dump == rebuilt_dump:
         return
-    for part in ("entries", "events", "version", "version_index", "genesis", "next_id", "profile"):
+    for part in ("entries", "events", "version", "version_index", "genesis", "next_id"):
         assert rebuilt_dump.get(part) == live_dump.get(part), (
-            f"the rebuilt tree differs in {part}"
+            f"the rebuilt node differs in {part}"
         )
-    assert set(rebuilt_dump.get("substates", {})) == set(live_dump.get("substates", {}))
-    for partition_id, child in live.substates.items():
-        assert_tree_equal(child, rebuilt.substates[partition_id])
-    raise AssertionError("the rebuilt tree differs from the live tree")
+    raise AssertionError("the rebuilt node differs from the live node")
 
 
 @pytest.fixture

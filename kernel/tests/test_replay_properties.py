@@ -17,8 +17,6 @@ from statekernel import (
     Operation,
     Proposal,
     Runtime,
-    attach_child,
-    make_entry,
     replay,
     state_hash,
 )
@@ -137,12 +135,8 @@ def _add_fact(ref: str | None = None) -> Operation:
 
 
 def _proposal(index: int, *operations: Operation) -> Proposal:
-    """A proposal against the root, from the host."""
+    """A proposal against the node, from the host."""
     return Proposal(proposal_id=f"p{index}", operations=list(operations))
-
-
-def _walk(node: Node) -> list[Node]:
-    return [node, *(child for sub in node.substates.values() for child in _walk(sub))]
 
 
 def _entries(node: Node) -> dict[int, Entry]:
@@ -150,19 +144,7 @@ def _entries(node: Node) -> dict[int, Entry]:
 
 
 def _runtime() -> Runtime:
-    runtime = Runtime(build_seeded_root(), clock=FakeClock())
-    attach_child(
-        runtime.root,
-        Node(
-            partition_id="child",
-            entries={
-                900: make_entry(
-                    "fact", {"type": "c", "value": "v", "source": "system"}, 900, author="child"
-                )
-            },
-        ),
-    )
-    return runtime
+    return Runtime(build_seeded_root(), clock=FakeClock())
 
 
 def _run(runtime: Runtime, program: list[str]) -> None:
@@ -189,11 +171,11 @@ def test_replay_reproduces_the_live_state_for_any_program(program: list[str]) ->
 
 @settings(max_examples=200, deadline=None)
 @given(program=PROGRAMS)
-def test_ids_stay_unique_across_the_tree_for_any_program(program: list[str]) -> None:
+def test_ids_stay_unique_for_any_program(program: list[str]) -> None:
     runtime = _runtime()
     _run(runtime, program)
 
-    ids = [entry.id for node in _walk(runtime.root) for entry in node.entries.values()]
+    ids = [entry.id for entry in runtime.root.entries.values()]
     assert len(ids) == len(set(ids))
 
 
@@ -203,6 +185,5 @@ def test_no_event_log_mentions_an_alias(program: list[str]) -> None:
     runtime = _runtime()
     _run(runtime, program)
 
-    for node in _walk(runtime.root):
-        for event in node.events:
-            assert "ref" not in event.operation.get("parameters", {})
+    for event in runtime.root.events:
+        assert "ref" not in event.operation.get("parameters", {})

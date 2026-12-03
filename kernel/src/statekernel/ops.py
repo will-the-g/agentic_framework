@@ -1,7 +1,7 @@
-"""The operation handlers: what each operation does to a node.
+"""The operation handlers: what each operation does to the node.
 
-A handler takes the operation, applies it to the target node and returns the events
-it produced. The events are appended by the runtime, which owns the version and the
+A handler takes the operation, applies it to the node and returns the events it
+produced. The events are appended by the runtime, which owns the version and the
 clock; replay reuses the same handlers on a rebuilt node.
 """
 
@@ -41,7 +41,7 @@ def _op_add_entry(ctx: Context, operation: Operation, event_id: str) -> list[Eve
     fields = validate_fields(kind, params["fields"])
     entry_id = _as_int(params.get("id"))
     if entry_id is None:
-        entry_id = allocate_id(ctx.root)
+        entry_id = allocate_id(ctx.target)
     dependencies = [int(item) for item in params.get("depends_on", [])]
     entry = Entry(
         id=entry_id,
@@ -72,7 +72,7 @@ def _op_update_entry(ctx: Context, operation: Operation, event_id: str) -> list[
         merged = validate_fields(entry.kind, {**entry.fields, **changes})
         new_id = _as_int(params.get("new_id"))
         if new_id is None:
-            new_id = allocate_id(ctx.root)
+            new_id = allocate_id(ctx.target)
         entry.validity = "superseded"
         replacement = Entry(
             id=new_id,
@@ -221,7 +221,7 @@ def apply_operation(
             timestamp=timestamp,
             proposal_id=context.proposal_id,
         )
-        (spec.node or context.target).events.append(event)
+        context.target.events.append(event)
     return specs
 
 
@@ -232,7 +232,6 @@ def apply_concrete_operation(
     author: Author,
     version: int,
     proposal_id: str,
-    root: Node | None = None,
 ) -> None:
     """Apply one concrete operation to a node without emitting events. Used by replay."""
     handler = HANDLERS.get(operation.type)
@@ -245,7 +244,6 @@ def apply_concrete_operation(
         )
     context = Context(
         target=node,
-        root=root if root is not None else node,
         version=version,
         author=author,
         proposal_id=proposal_id,
