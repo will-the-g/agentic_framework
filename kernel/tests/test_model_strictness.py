@@ -93,3 +93,9 @@ WRONG_TYPE_CASES = [
 def test_wrong_types_are_rejected(model, kwargs) -> None:
     with pytest.raises(ValidationError):
         model(**kwargs)
+
+
+def test_a_child_is_not_an_author() -> None:
+    """A sub-agent is a tool call now, so nothing is authored by a child."""
+    with pytest.raises(ValidationError):
+        Entry(id=1, kind="goal", fields={}, author="child", created_event="e")

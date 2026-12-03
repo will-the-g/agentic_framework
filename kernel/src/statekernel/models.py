@@ -17,7 +17,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-Author = Literal["model", "tool", "user", "system", "child"]
+Author = Literal["model", "tool", "user", "system"]
 EntryValidity = Literal["valid", "superseded", "retracted"]
 EventResult = Literal["success", "conflict", "error_detected"]
 
