@@ -78,6 +78,15 @@ def _entry_with_type(node: Node, field_type: str) -> Entry:
     return matches[0]
 
 
+def _tool_event_id(rendered: str, tool_name: str) -> str:
+    """The id of a recorded tool result, read from the rendered text."""
+    for line in rendered.splitlines():
+        parts = line.split()
+        if len(parts) == 3 and parts[0].startswith("ev_") and parts[1] == tool_name:
+            return parts[0]
+    raise AssertionError(f"no tool result for {tool_name} in the rendered text")
+
+
 def _types_of(*proposals: Proposal) -> list[str]:
     """The operation types of the proposals."""
     return [operation.type for proposal in proposals for operation in proposal.operations]
@@ -161,7 +170,7 @@ def _session(profile: str) -> dict[str, Any]:
             ),
         )
     )
-    tool_event = runtime.node.events[-1].event_id
+    tool_event = _tool_event_id(runtime.render_prompt(), "search")
     apply(
         _proposal(
             "tool_fact",
