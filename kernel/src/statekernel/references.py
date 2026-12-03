@@ -67,15 +67,9 @@ def named_entry_ids(target: Node, operation: Operation) -> list[tuple[str, int]]
     raw_id = params.get("id")
     if isinstance(raw_id, int) and not isinstance(raw_id, bool):
         named.append(("id", raw_id))
-    result_id = params.get("result_id")
-    if isinstance(result_id, int) and not isinstance(result_id, bool):
-        named.append(("result_id", result_id))
     for dependency in params.get("depends_on") or []:
         if isinstance(dependency, int) and not isinstance(dependency, bool):
             named.append(("depends_on", dependency))
-    for seed in params.get("seeds") or []:
-        if isinstance(seed, int) and not isinstance(seed, bool):
-            named.append(("seeds", seed))
     kind = kind_of_params(params, target)
     fields = params.get("fields")
     if kind is not None and isinstance(fields, dict):

@@ -102,29 +102,6 @@ def expect_id_list(value: Any, field: str, index: int) -> None:
         expect_id(item, field, index)
 
 
-def expect_int_list(value: Any, field: str, index: int) -> None:
-    """Static check of a list of plain integers, where aliases are not allowed."""
-    if not isinstance(value, list):
-        raise Rejection(
-            STAGE_PARAMETERS,
-            "invalid_parameter_type",
-            f"{field} must be a list",
-            op_index=index,
-            field=field,
-            expected="a list of integers",
-        )
-    for item in value:
-        if not isinstance(item, int) or isinstance(item, bool):
-            raise Rejection(
-                STAGE_PARAMETERS,
-                "invalid_parameter_type",
-                f"{field} must be a list of integers",
-                op_index=index,
-                field=field,
-                expected="a list of integers",
-            )
-
-
 def placeholder_fields(kind: str, fields: Any) -> Any:
     """The fields with alias placeholders, so the kind schema can be checked statically."""
     if not isinstance(fields, dict):
@@ -156,9 +133,8 @@ def validate_aliases(proposal: Proposal, node: Node | None) -> None:
 def resolve_operation(operation: Operation, node: Node, aliases: dict[str, int]) -> Operation:
     """The operation with every alias replaced by the concrete id it names."""
     params = dict(operation.parameters)
-    for field in ("id", "result_id"):
-        if field in params:
-            params[field] = resolve_id(params[field], aliases, field)
+    if "id" in params:
+        params["id"] = resolve_id(params["id"], aliases, "id")
     if "depends_on" in params:
         params["depends_on"] = [
             resolve_id(item, aliases, "depends_on") for item in params["depends_on"]
@@ -195,12 +171,11 @@ def used_aliases(operation: Operation, node: Node | None) -> list[str]:
     """The aliases an operation refers to."""
     aliases: list[str] = []
     params = operation.parameters
-    for field in ("id", "result_id"):
-        raw_id = params.get(field)
-        if isinstance(raw_id, dict):
-            alias = ref_alias(raw_id)
-            if alias is not None:
-                aliases.append(alias)
+    raw_id = params.get("id")
+    if isinstance(raw_id, dict):
+        alias = ref_alias(raw_id)
+        if alias is not None:
+            aliases.append(alias)
     for item in params.get("depends_on") or []:
         if isinstance(item, dict):
             alias = ref_alias(item)

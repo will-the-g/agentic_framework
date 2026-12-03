@@ -11,22 +11,16 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
-from .hierarchy import _op_close_delegation, _op_delegate, _op_receive_result, _op_submit_result
 from .kinds import VERSIONED_KINDS, validate_fields
 from .models import (
     ADD_ENTRY,
-    ADOPT_ITEM,
-    CLOSE_DELEGATION,
     CONFIRM_ENTRY,
-    DELEGATE,
     LINK,
     MARK_STALE,
-    RECEIVE_RESULT,
     RECORD_TOOL_REQUEST,
     RECORD_TOOL_RESULT,
     RETRACT_ENTRY,
     STAGE_OPERATION_TYPES,
-    SUBMIT_RESULT,
     UPDATE_ENTRY,
     Author,
     Context,
@@ -154,39 +148,6 @@ def _op_confirm_entry(ctx: Context, operation: Operation, event_id: str) -> list
     return [EventSpec(CONFIRM_ENTRY, ctx.author, payload, event_id)]
 
 
-def _op_adopt_item(ctx: Context, operation: Operation, event_id: str) -> list[EventSpec]:
-    """The parent adopts one item of a result as an entry of its own."""
-    params = operation.parameters
-    result = ctx.target.entries[params["result_id"]]
-    item_index = params["item"]
-    item = result.fields["items"][item_index]
-    entry_id = _as_int(params.get("entry_id"))
-    if entry_id is None:
-        entry_id = allocate_id(ctx.root)
-    entry = Entry(
-        id=entry_id,
-        kind=item["kind"],
-        fields=validate_fields(item["kind"], item["fields"]),
-        depends_on=[result.id],
-        author="child",
-        created_event=event_id,
-    )
-    ctx.target.entries[entry_id] = entry
-    adopted = list(result.fields.get("adopted", []))
-    adopted.append(item_index)
-    result.fields["adopted"] = adopted
-    payload = {
-        "type": ADOPT_ITEM,
-        "parameters": {
-            "result_id": result.id,
-            "item": item_index,
-            "entry_id": entry_id,
-            "accept_conflict": bool(params.get("accept_conflict", False)),
-        },
-    }
-    return [EventSpec(ADOPT_ITEM, ctx.author, payload, event_id)]
-
-
 def _op_mark_stale(ctx: Context, operation: Operation, event_id: str) -> list[EventSpec]:
     entry = ctx.target.entries[operation.parameters["id"]]
     entry.stale = True
@@ -202,11 +163,6 @@ HANDLERS: dict[str, Callable[[Context, Operation, str], list[EventSpec]]] = {
     RECORD_TOOL_REQUEST: _op_record_tool_request,
     RECORD_TOOL_RESULT: _op_record_tool_result,
     MARK_STALE: _op_mark_stale,
-    ADOPT_ITEM: _op_adopt_item,
-    DELEGATE: _op_delegate,
-    SUBMIT_RESULT: _op_submit_result,
-    RECEIVE_RESULT: _op_receive_result,
-    CLOSE_DELEGATION: _op_close_delegation,
 }
 
 

@@ -11,11 +11,8 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from .delegation import find_parent
-from .hierarchy import delegation_entry
 from .kinds import validate_fields
 from .models import (
-    DELEGATE,
     STAGE_POLICY,
     STAGE_REFERENCES,
     Author,
@@ -27,13 +24,12 @@ from .models import (
     PolicyDecision,
     Proposal,
     Rejection,
-    find_partition,
     max_entry_id,
     resolve_target,
     state_hash,
 )
 from .ops import apply_operation
-from .policies import DEFAULT_PROFILE, PROFILES, Profile
+from .policies import DEFAULT_PROFILE, Profile
 from .references import check_base_version, check_references
 from .refs import resolve_operation
 from .validation import (
@@ -65,16 +61,12 @@ class Runtime:
         clock: Clock = system_clock,
         policy: Policy | None = None,
         profile: Profile | None = None,
-        profiles: dict[str, Profile] | None = None,
         derive_stale: bool = True,
     ) -> None:
         self._root = root if root is not None else Node(partition_id="root")
         self._clock = clock
         self._policy = policy if policy is not None else allow_all
-        self._profiles = profiles if profiles is not None else dict(PROFILES)
-        self._profile = profile if profile is not None else self._profiles.get(
-            DEFAULT_PROFILE.name, DEFAULT_PROFILE
-        )
+        self._profile = profile if profile is not None else DEFAULT_PROFILE
         self._derive_stale = derive_stale
 
     @property
@@ -86,11 +78,6 @@ class Runtime:
     def profile(self) -> Profile:
         """The policy choices this runtime uses."""
         return self._profile
-
-    @property
-    def profiles(self) -> dict[str, Profile]:
-        """The profiles a node may name."""
-        return self._profiles
 
     def render_prompt(self) -> str:
         """The text a model reads, under this runtime's profile."""
@@ -119,8 +106,6 @@ class Runtime:
                 field="target_partition_id",
                 expected="an existing partition id",
             )
-        check_scope(working, target, proposal)
-        check_profile(working, proposal, self._profiles)
         check_base_version(target, proposal)
         self._apply(proposal, working, target)
         self._root = working
@@ -142,7 +127,7 @@ class Runtime:
         for index, operation in enumerate(proposal.operations):
             resolved = resolve_operation(operation, target, aliases)
             check_references(target, resolved, index)
-            check_semantics(working, target, resolved, index, seen)
+            check_semantics(target, resolved, index, seen)
             specs = apply_operation(context, resolved, index, self._clock)
             _remember_alias(operation, specs, aliases)
         decision = self._policy(proposal, working)
@@ -174,61 +159,6 @@ class Runtime:
                 field=rejection.field,
                 expected=rejection.expected,
             )
-
-def check_scope(root: Node, target: Node, proposal: Proposal) -> None:
-    """A node writes only its own node, and a child only while it is delegated."""
-    source = proposal.source_partition_id
-    if source is not None:
-        if find_partition(root, source) is None:
-            raise Rejection(
-                STAGE_REFERENCES,
-                "unknown_partition",
-                f"no partition named {source}",
-                field="source_partition_id",
-                expected="an existing partition id",
-            )
-        if source != target.partition_id:
-            raise Rejection(
-                STAGE_REFERENCES,
-                "scope_violation",
-                f"a proposal from {source} may not write {target.partition_id}",
-                field="source_partition_id",
-                expected=target.partition_id,
-            )
-    parent = find_parent(root, target.partition_id)
-    if parent is None:
-        return
-    delegation = delegation_entry(parent, target.partition_id)
-    status = delegation.fields.get("status") if delegation is not None else None
-    brief = delegation.fields.get("brief") if delegation is not None else None
-    if status != "pending":
-        detail = f"delegation closed ({status or 'not open'})"
-        if brief:
-            detail = f"{detail}: {brief}"
-        raise Rejection(
-            STAGE_REFERENCES,
-            "child_closed",
-            detail,
-            field="target_partition_id",
-            expected=detail,
-        )
-
-def check_profile(root: Node, proposal: Proposal, profiles: dict[str, Profile]) -> None:
-    """A delegation may only name a profile the runtime knows."""
-    for index, operation in enumerate(proposal.operations):
-        if operation.type != DELEGATE:
-            continue
-        name = operation.parameters.get("profile")
-        if name is None or name in profiles:
-            continue
-        raise Rejection(
-            STAGE_REFERENCES,
-            "unknown_profile",
-            f"no profile named {name}",
-            op_index=index,
-            field="profile",
-            expected="a known profile name",
-        )
 
 def _refresh_counters(node: Node) -> None:
     """Every node's id counter sits above the ids in its own subtree."""

@@ -35,11 +35,6 @@ CONFIRM_ENTRY = "confirm_entry"
 RECORD_TOOL_REQUEST = "record_tool_request"
 RECORD_TOOL_RESULT = "record_tool_result"
 MARK_STALE = "mark_stale"
-DELEGATE = "delegate"
-SUBMIT_RESULT = "submit_result"
-CLOSE_DELEGATION = "close_delegation"
-RECEIVE_RESULT = "receive_result"
-ADOPT_ITEM = "adopt_item"
 
 
 class StrictModel(BaseModel):

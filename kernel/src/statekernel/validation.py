@@ -14,7 +14,6 @@ from typing import Any
 from .kinds import TASK
 from .models import (
     ADD_ENTRY,
-    ADOPT_ITEM,
     CONFIRM_ENTRY,
     STAGE_OPERATION_TYPES,
     STAGE_PARAMETERS,
@@ -28,10 +27,7 @@ from .models import (
 from .parameters import CALLABLE_OPERATIONS, OPERATION_PARAMETERS, check_parameter_types
 from .refs import validate_aliases
 from .semantics import (
-    check_adopt_semantics,
     check_confirm_semantics,
-    check_framework_kind,
-    check_hierarchy_semantics,
     check_named_entries_valid,
     check_new_task_semantics,
     check_update_semantics,
@@ -119,7 +115,6 @@ def validate_parameters(proposal: Proposal, node: Node | None) -> None:
     validate_aliases(proposal, node)
 
 def check_semantics(
-    root: Node,
     target: Node,
     operation: Operation,
     index: int,
@@ -127,12 +122,8 @@ def check_semantics(
 ) -> None:
     """The operation is consistent with the state and with the rest of the proposal."""
     check_named_entries_valid(target, operation, index)
-    check_framework_kind(target, operation, index)
-    check_hierarchy_semantics(root, target, operation, index)
     if operation.type == UPDATE_ENTRY:
         check_update_semantics(target, operation, index, seen)
-    elif operation.type == ADOPT_ITEM:
-        check_adopt_semantics(target, operation, index)
     elif operation.type == CONFIRM_ENTRY:
         check_confirm_semantics(target, operation, index)
     elif operation.type == ADD_ENTRY and operation.parameters["kind"] == TASK:

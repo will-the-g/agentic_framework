@@ -2,8 +2,7 @@
 
 The generated program is a list of choices; each choice is turned into a proposal
 that is valid against the state at that moment, so the sequence is always applicable.
-References inside one proposal use aliases, never predicted ids, and the programs
-delegate to children, work in them, deliver results and close delegations.
+References inside one proposal use aliases, never predicted ids.
 """
 
 from __future__ import annotations
@@ -33,11 +32,6 @@ CHOICES = (
     "update_fact",
     "retract_task",
     "confirm",
-    "delegate",
-    "child_work",
-    "deliver",
-    "adopt_item",
-    "close_delegation",
     "tool_call",
 )
 
@@ -49,36 +43,6 @@ def _valid_entries(root: Node, kind: str) -> list[Entry]:
         entry
         for entry in root.entries.values()
         if entry.kind == kind and entry.validity == "valid"
-    ]
-
-
-def _pending_child(runtime: Runtime) -> str | None:
-    """A child whose delegation is still pending."""
-    for child_id in sorted(runtime.root.substates):
-        delegation = _delegation_for(runtime.root, child_id)
-        if delegation is not None and delegation.fields.get("status") == "pending":
-            return child_id
-    return None
-
-
-def _delegation_for(root: Node, child_id: str) -> Entry | None:
-    """The delegation entry the parent holds for a child."""
-    return next(
-        (
-            entry
-            for entry in root.entries.values()
-            if entry.kind == "delegation" and entry.fields.get("child_id") == child_id
-        ),
-        None,
-    )
-
-
-def _child_items(runtime: Runtime, child_id: str) -> list[int]:
-    """The entries a child produced itself."""
-    return [
-        entry.id
-        for entry in runtime.root.substates[child_id].entries.values()
-        if entry.validity == "valid" and entry.seeded_from is None
     ]
 
 
@@ -143,73 +107,6 @@ def _proposal_for(runtime: Runtime, choice: str, index: int) -> Proposal:
         stale = [entry for entry in root.entries.values() if entry.stale]
         if stale:
             return _proposal(index, Operation(type="confirm_entry", parameters={"id": stale[0].id}))
-    if choice == "delegate":
-        return _proposal(
-            index,
-            Operation(
-                type="delegate",
-                parameters={"child_id": f"child_{index}", "brief": "work"},
-            ),
-        )
-    if choice == "child_work":
-        child_id = _pending_child(runtime)
-        if child_id is not None:
-            return Proposal(
-                proposal_id=f"p{index}",
-                target_partition_id=child_id,
-                source_partition_id=child_id,
-                operations=[_add_fact()],
-            )
-    if choice == "deliver":
-        child_id = _pending_child(runtime)
-        if child_id is not None:
-            return Proposal(
-                proposal_id=f"p{index}",
-                target_partition_id=child_id,
-                source_partition_id=child_id,
-                operations=[
-                    Operation(
-                        type="submit_result",
-                        parameters={
-                            "summary": "done",
-                            "items": _child_items(runtime, child_id),
-                            "status": "completed",
-                        },
-                    )
-                ],
-            )
-    if choice == "adopt_item":
-        for result in root.entries.values():
-            if result.kind != "result":
-                continue
-            items = result.fields.get("items", [])
-            adopted = result.fields.get("adopted", [])
-            for item_index, _item in enumerate(items):
-                if item_index in adopted:
-                    continue
-                return _proposal(
-                    index,
-                    Operation(
-                        type="adopt_item",
-                        parameters={
-                            "result_id": result.id,
-                            "item": item_index,
-                            "accept_conflict": True,
-                        },
-                    ),
-                )
-    if choice == "close_delegation":
-        child_id = _pending_child(runtime)
-        if child_id is not None:
-            delegation = _delegation_for(root, child_id)
-            if delegation is not None:
-                return _proposal(
-                    index,
-                    Operation(
-                        type="close_delegation",
-                        parameters={"id": delegation.id, "status": "cancelled"},
-                    ),
-                )
     return _proposal(
         index,
         Operation(
