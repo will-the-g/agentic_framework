@@ -80,14 +80,19 @@ class Runtime:
         return self._profile.render(self._root)
 
     def apply_proposal(self, proposal: Proposal) -> Node:
-        """Apply a proposal atomically and return the updated node."""
+        """Apply a proposal atomically and return a copy of the updated node.
+
+        The caller never holds the live node, so it cannot change the state behind
+        the runtime's back.
+        """
         try:
-            return self._apply_proposal(proposal)
+            self._apply_proposal(proposal)
         except Rejection as rejection:
             rejection.feedback = self._profile.feedback(rejection)
             raise
+        return self._root.model_copy(deep=True)
 
-    def _apply_proposal(self, proposal: Proposal) -> Node:
+    def _apply_proposal(self, proposal: Proposal) -> None:
         """Validate, apply and commit a proposal."""
         validate_structure(proposal)
         validate_operation_types(proposal)
@@ -96,7 +101,6 @@ class Runtime:
         check_base_version(working, proposal)
         self._apply(proposal, working)
         self._root = working
-        return working
 
     def _apply(self, proposal: Proposal, working: Node) -> None:
         """Apply every operation of a proposal to the working copy of the node."""

@@ -1,4 +1,8 @@
-"""Guarantee: a rejected proposal leaves the live state and the event log untouched."""
+"""Guarantee: a rejected proposal leaves the live state and the event log untouched.
+
+The node a proposal returns is a copy, so the caller cannot change the state behind
+the runtime's back.
+"""
 
 from __future__ import annotations
 
@@ -84,3 +88,25 @@ def test_an_accepted_proposal_does_change_the_log(runtime: Runtime) -> None:
     )
     assert len(runtime.root.events) == 1
     assert runtime.root.version == 1
+
+
+def test_the_node_a_proposal_returns_is_a_copy(runtime: Runtime) -> None:
+    """Changing the returned node leaves the runtime's state alone."""
+    returned = runtime.apply_proposal(
+        Proposal(
+            proposal_id="p1",
+            operations=[
+                Operation(
+                    type="add_entry",
+                    parameters={"kind": "goal", "fields": {"description": "G", "priority": "low"}},
+                )
+            ],
+        )
+    )
+
+    returned.entries.clear()
+    returned.version = 99
+
+    assert len(runtime.root.entries) == 4
+    assert runtime.root.version == 1
+    assert len(runtime.root.events) == 1
