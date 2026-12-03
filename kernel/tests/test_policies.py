@@ -40,7 +40,7 @@ ALLOWED_IMPORTS = {
     "kinds": {"models"},
     "refs": {"models", "kinds"},
     "render": {"models", "kinds"},
-    "policies": {"models", "render"},
+    "policies": {"models", "kinds", "render"},
     "parameters": {"models", "kinds", "refs"},
     "references": {"models", "kinds", "refs", "parameters"},
     "scenarios": {"models", "kinds", "policies", "render", "runtime"},

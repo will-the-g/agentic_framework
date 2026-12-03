@@ -37,6 +37,7 @@ class FactFields(KindFields):
     type: str
     value: Any
     source: Literal["user", "tool", "model", "system"]
+    tool_event: str | None = None
 
 
 class TaskFields(KindFields):

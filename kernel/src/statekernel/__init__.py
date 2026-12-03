@@ -22,11 +22,13 @@ from .models import (
 from .policies import (
     DEFAULT_PROFILE,
     LEAN_PROFILE,
+    STRICT_PROFILE,
     Profile,
     annotated_render,
     compact_render,
     detailed_feedback,
     get_profile,
+    provenance_validator,
     terse_feedback,
 )
 from .render import build_view, recent_versions, render, version_summary
@@ -51,6 +53,7 @@ __all__ = [
     "Rejection",
     "RetryPolicy",
     "Runtime",
+    "STRICT_PROFILE",
     "TASK",
     "VersionSummary",
     "annotated_render",
@@ -60,6 +63,7 @@ __all__ = [
     "get_profile",
     "make_entry",
     "propose_with_retries",
+    "provenance_validator",
     "recent_versions",
     "render",
     "replay",
