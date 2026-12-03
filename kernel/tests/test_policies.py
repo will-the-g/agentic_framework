@@ -42,6 +42,7 @@ ALLOWED_IMPORTS = {
     "render": {"models", "kinds"},
     "policies": {"models", "kinds", "render"},
     "parameters": {"models", "kinds", "refs"},
+    "help": {"models", "kinds", "parameters"},
     "references": {"models", "kinds", "refs", "parameters"},
     "scenarios": {"models", "kinds", "policies", "render", "runtime"},
     "ops": {"models", "kinds"},
@@ -72,6 +73,7 @@ KERNEL_CORE = (
     "semantics",
     "parameters",
     "references",
+    "help",
     "retry",
 )
 

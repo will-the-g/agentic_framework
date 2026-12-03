@@ -6,6 +6,7 @@ told when it is wrong, and the extra rules a host enforces are policies, grouped
 into named profiles.
 """
 
+from .help import operation_help
 from .kinds import FACT, GOAL, TASK
 from .models import (
     Entry,
@@ -62,6 +63,7 @@ __all__ = [
     "detailed_feedback",
     "get_profile",
     "make_entry",
+    "operation_help",
     "propose_with_retries",
     "provenance_validator",
     "recent_versions",
