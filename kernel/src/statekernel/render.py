@@ -11,16 +11,20 @@ from typing import Any
 
 from .kinds import FACT, GOAL, TASK
 from .models import (
+    RECORD_TOOL_RESULT,
     Entry,
+    Event,
     EventResult,
     Node,
     PromptView,
     Rejection,
+    ToolResult,
     VersionSummary,
     canonical_json,
 )
 
 RECENT_LIMIT = 5
+TOOL_RESULT_LIMIT = 10
 
 LineBuilder = Callable[[Entry, dict[int, str]], str]
 
@@ -43,9 +47,31 @@ def build_view(node: Node) -> PromptView:
         relevant_facts=_select(node, FACT, ()),
         queued_tasks=_select(node, TASK, ("pending", "in_progress")),
         recent_operations=recent_versions(node, RECENT_LIMIT),
+        tool_results=recent_tool_results(node),
         entry_validities={
             entry_id: entry.validity for entry_id, entry in node.entries.items()
         },
+    )
+
+
+def recent_tool_results(node: Node) -> list[ToolResult]:
+    """The most recent tool results, oldest first.
+
+    The id of a result is what a fact with a tool source has to name, so the view
+    carries it: the model cannot otherwise know it.
+    """
+    events = [event for event in node.events if event.type == RECORD_TOOL_RESULT]
+    return [_tool_result(event) for event in events[-TOOL_RESULT_LIMIT:]]
+
+
+def _tool_result(event: Event) -> ToolResult:
+    """The record of one tool result: its id, the tool and the status."""
+    parameters = event.operation.get("parameters")
+    values = parameters if isinstance(parameters, dict) else {}
+    return ToolResult(
+        event_id=event.event_id,
+        tool_name=str(values.get("tool_name", "")),
+        status=str(values.get("status", "")),
     )
 
 
@@ -67,6 +93,13 @@ def render_view(view: PromptView, format: RenderFormat) -> str:
     lines.extend(
         _section("QUEUED TASKS", _lines(format.task, view.queued_tasks, validities))
     )
+    if view.tool_results:
+        lines.extend(
+            _section(
+                "RECORDED TOOL RESULTS",
+                [_tool_result_line(result) for result in view.tool_results],
+            )
+        )
     lines.extend(
         _section(
             "RECENT APPLIED OPERATIONS (Summary)",
@@ -154,6 +187,11 @@ def _task_line(entry: Entry, validities: dict[int, str]) -> str:
 
 def _version_line(summary: VersionSummary) -> str:
     return f"- version {summary.version_id} result: {summary.result}"
+
+
+def _tool_result_line(result: ToolResult) -> str:
+    """The line of one tool result: the id a fact may name, the tool and the status."""
+    return f"{result.event_id} {result.tool_name} {result.status}"
 
 
 def stale_marker(entry: Entry, validities: dict[int, str]) -> str:

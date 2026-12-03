@@ -155,6 +155,14 @@ class VersionSummary(StrictModel):
     result: EventResult
 
 
+class ToolResult(StrictModel):
+    """One recorded tool result: the id a fact may name, the tool and the status."""
+
+    event_id: str
+    tool_name: str
+    status: str
+
+
 class PromptView(StrictModel):
     """The render-ready projection of a node."""
 
@@ -164,6 +172,7 @@ class PromptView(StrictModel):
     relevant_facts: list[Entry]
     queued_tasks: list[Entry]
     recent_operations: list[VersionSummary]
+    tool_results: list[ToolResult] = Field(default_factory=list)
     entry_validities: dict[int, str] = Field(default_factory=dict)
 
 

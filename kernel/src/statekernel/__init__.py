@@ -17,6 +17,7 @@ from .models import (
     PromptView,
     Proposal,
     Rejection,
+    ToolResult,
     VersionSummary,
     state_hash,
 )
@@ -58,6 +59,7 @@ __all__ = [
     "SCHEMA_VERSION",
     "STRICT_PROFILE",
     "TASK",
+    "ToolResult",
     "VersionSummary",
     "annotated_render",
     "build_view",
