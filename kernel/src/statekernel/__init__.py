@@ -31,6 +31,7 @@ from .policies import (
 )
 from .render import build_view, recent_versions, render, version_summary
 from .replay import replay, verify
+from .retry import GaveUp, RetryPolicy, propose_with_retries
 from .runtime import Runtime, make_entry
 
 __all__ = [
@@ -39,6 +40,7 @@ __all__ = [
     "Event",
     "FACT",
     "GOAL",
+    "GaveUp",
     "LEAN_PROFILE",
     "Node",
     "Operation",
@@ -47,6 +49,7 @@ __all__ = [
     "PromptView",
     "Proposal",
     "Rejection",
+    "RetryPolicy",
     "Runtime",
     "TASK",
     "VersionSummary",
@@ -56,6 +59,7 @@ __all__ = [
     "detailed_feedback",
     "get_profile",
     "make_entry",
+    "propose_with_retries",
     "recent_versions",
     "render",
     "replay",
