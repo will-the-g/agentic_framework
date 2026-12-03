@@ -32,6 +32,26 @@ def replay(node: Node, target_version: int) -> Node:
     return _sync_next_id(_rebuild(node, target_version))
 
 
+def verify(node: Node) -> list[int]:
+    """The versions whose stored hash is not the hash the log rebuilds to.
+
+    An empty list means the log is consistent: every version rebuilds to the hash
+    the node stores for it. A log that cannot be replayed at all is refused
+    instead of being reported.
+    """
+    validate_stored_events(node)
+    rebuilt = _materialize(node.partition_id, node.genesis)
+    computed = {0: state_hash(rebuilt)}
+    for version in sorted(v for v in node.version_index if v > 0):
+        _apply_version(rebuilt, node, version)
+        computed[version] = state_hash(rebuilt)
+    return [
+        version
+        for version in sorted(node.version_index)
+        if node.version_index[version] != computed.get(version)
+    ]
+
+
 def validate_stored_events(node: Node) -> None:
     """Check that every event in the log can be replayed."""
     for event in node.events:
@@ -76,14 +96,19 @@ def _rebuild(node: Node, max_version: int) -> Node:
     rebuilt = _materialize(node.partition_id, node.genesis)
     versions = sorted(v for v in node.version_index if 0 < v <= max_version)
     for version in versions:
-        for event in node.events:
-            if event.version_id == version:
-                _apply_event(rebuilt, event)
-                rebuilt.events.append(event.model_copy(deep=True))
-        rebuilt.version = version
+        _apply_version(rebuilt, node, version)
         rebuilt.version_index[version] = state_hash(rebuilt)
-        _sync_next_id(rebuilt)
     return rebuilt
+
+
+def _apply_version(rebuilt: Node, node: Node, version: int) -> None:
+    """Apply the events of one version to the rebuilt node."""
+    for event in node.events:
+        if event.version_id == version:
+            _apply_event(rebuilt, event)
+            rebuilt.events.append(event.model_copy(deep=True))
+    rebuilt.version = version
+    _sync_next_id(rebuilt)
 
 
 def _apply_event(node: Node, event: Event) -> None:

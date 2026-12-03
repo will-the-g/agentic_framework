@@ -30,7 +30,7 @@ from .policies import (
     terse_feedback,
 )
 from .render import build_view, recent_versions, render, version_summary
-from .replay import replay
+from .replay import replay, verify
 from .runtime import Runtime, make_entry
 
 __all__ = [
@@ -61,5 +61,6 @@ __all__ = [
     "replay",
     "state_hash",
     "terse_feedback",
+    "verify",
     "version_summary",
 ]
