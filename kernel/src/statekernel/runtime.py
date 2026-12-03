@@ -1,6 +1,6 @@
 """Applying proposals: id allocation, the single pass, and an atomic commit.
 
-A proposal is applied to a deep copy of the tree. The copy becomes authoritative
+A proposal is applied to a deep copy of the node. The copy becomes authoritative
 only when every operation has been applied and the host policy has allowed it, so a
 rejected proposal leaves the live state and the event log untouched.
 """
@@ -14,7 +14,6 @@ from typing import Any
 from .kinds import validate_fields
 from .models import (
     STAGE_POLICY,
-    STAGE_REFERENCES,
     Author,
     Context,
     Entry,
@@ -25,7 +24,6 @@ from .models import (
     Proposal,
     Rejection,
     max_entry_id,
-    resolve_target,
     state_hash,
 )
 from .ops import apply_operation
@@ -52,7 +50,7 @@ def allow_all(_proposal: Proposal, _node: Node) -> PolicyDecision:
     return PolicyDecision(decision="allow")
 
 class Runtime:
-    """Holds the node tree and applies proposals to it."""
+    """Holds the node and applies proposals to it."""
 
     def __init__(
         self,
@@ -71,7 +69,7 @@ class Runtime:
 
     @property
     def root(self) -> Node:
-        """The authoritative tree."""
+        """The authoritative node."""
         return self._root
 
     @property
@@ -84,7 +82,7 @@ class Runtime:
         return self._profile.render(self._root)
 
     def apply_proposal(self, proposal: Proposal) -> Node:
-        """Apply a proposal atomically and return the updated target node."""
+        """Apply a proposal atomically and return the updated node."""
         try:
             return self._apply_proposal(proposal)
         except Rejection as rejection:
@@ -96,26 +94,17 @@ class Runtime:
         validate_structure(proposal)
         validate_operation_types(proposal)
         working = self._root.model_copy(deep=True)
-        target = resolve_target(working, proposal.target_partition_id)
-        validate_parameters(proposal, target)
-        if target is None:
-            raise Rejection(
-                STAGE_REFERENCES,
-                "unknown_partition",
-                f"no partition named {proposal.target_partition_id}",
-                field="target_partition_id",
-                expected="an existing partition id",
-            )
-        check_base_version(target, proposal)
-        self._apply(proposal, working, target)
+        validate_parameters(proposal, working)
+        check_base_version(working, proposal)
+        self._apply(proposal, working)
         self._root = working
-        return target
+        return working
 
-    def _apply(self, proposal: Proposal, working: Node, target: Node) -> None:
-        """Apply every operation of a proposal to the working copy of the tree."""
+    def _apply(self, proposal: Proposal, working: Node) -> None:
+        """Apply every operation of a proposal to the working copy of the node."""
         version = working.version + 1
         context = Context(
-            target=target,
+            target=working,
             root=working,
             version=version,
             author=proposal.author,
@@ -125,9 +114,9 @@ class Runtime:
         aliases: dict[str, int] = {}
         seen: dict[tuple[int, str], Any] = {}
         for index, operation in enumerate(proposal.operations):
-            resolved = resolve_operation(operation, target, aliases)
-            check_references(target, resolved, index)
-            check_semantics(target, resolved, index, seen)
+            resolved = resolve_operation(operation, working, aliases)
+            check_references(working, resolved, index)
+            check_semantics(working, resolved, index, seen)
             specs = apply_operation(context, resolved, index, self._clock)
             _remember_alias(operation, specs, aliases)
         decision = self._policy(proposal, working)
@@ -141,9 +130,8 @@ class Runtime:
             )
         self._run_validators(proposal, working)
         _refresh_counters(working)
-        for node in _ancestry(working, target):
-            node.version = version
-            node.version_index[version] = state_hash(node)
+        working.version = version
+        working.version_index[version] = state_hash(working)
 
     def _run_validators(self, proposal: Proposal, node: Node) -> None:
         """Run the profile's validators over the result; they refuse in the policy stage."""
@@ -195,13 +183,3 @@ def make_entry(
         author=author,
         created_event=created_event,
     )
-
-def _ancestry(root: Node, target: Node) -> list[Node]:
-    """The nodes from the root down to the target, inclusive."""
-    if root is target:
-        return [root]
-    for child in root.substates.values():
-        path = _ancestry(child, target)
-        if path:
-            return [root, *path]
-    return []

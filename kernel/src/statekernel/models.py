@@ -61,7 +61,6 @@ class Entry(StrictModel):
     stale: bool = False
     author: Author
     created_event: str
-    seeded_from: int | None = None
 
 
 class Event(StrictModel):
@@ -117,11 +116,9 @@ class Proposal(StrictModel):
     """A batch of operations to apply to one node."""
 
     proposal_id: str
-    target_partition_id: str | None = None
     operations: list[Operation] = Field(min_length=1)
     base_version: int | None = None
     author: Author = "model"
-    source_partition_id: str | None = None
 
 
 class PolicyDecision(StrictModel):
@@ -142,7 +139,6 @@ class Node(StrictModel):
     version_index: dict[int, str] = Field(default_factory=dict)
     substates: dict[str, Node] = Field(default_factory=dict)
     next_id: int = 1
-    profile: str | None = None
 
     @model_validator(mode="after")
     def _seed_genesis(self) -> Node:
