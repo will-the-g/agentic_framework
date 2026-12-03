@@ -8,6 +8,8 @@ Guarantees guarded here:
 - a confirm built on an out-of-date view is refused, because a confirm touches the
   entry it confirms;
 - a confirm built on the current view is accepted;
+- a confirm is refused when a dependency of the confirmed entry moved on after the
+  base version, because a confirm touches what the entry depends on;
 - a base version ahead of the node is refused.
 """
 
@@ -36,6 +38,26 @@ def _supersede_the_fact(runtime: Runtime) -> None:
             operations=[
                 Operation(
                     type="update_entry", parameters={"id": 2, "fields": {"value": "a newer value"}}
+                )
+            ],
+        )
+    )
+
+
+def _supersede_the_fact_again(runtime: Runtime) -> None:
+    """Supersede the current version of the seeded fact."""
+    current = next(
+        entry.id
+        for entry in runtime.root.entries.values()
+        if entry.kind == "fact" and entry.validity == "valid"
+    )
+    runtime.apply_proposal(
+        Proposal(
+            proposal_id="p3",
+            operations=[
+                Operation(
+                    type="update_entry",
+                    parameters={"id": current, "fields": {"value": "a newer value still"}},
                 )
             ],
         )
@@ -95,3 +117,43 @@ def test_a_base_version_ahead_of_the_node_is_refused(runtime: Runtime) -> None:
 
     assert error.value.stage == "references"
     assert error.value.rule == "base_version_ahead"
+
+
+def test_a_confirm_built_before_the_dependency_changed_again_is_refused(
+    runtime: Runtime,
+) -> None:
+    """The dependency of the confirmed entry moved on after the base version."""
+    _link_the_task(runtime)
+    _supersede_the_fact(runtime)
+    base = runtime.root.version
+    _supersede_the_fact_again(runtime)
+
+    with pytest.raises(Rejection) as error:
+        runtime.apply_proposal(
+            Proposal(
+                proposal_id="p4",
+                base_version=base,
+                operations=[Operation(type="confirm_entry", parameters={"id": 3})],
+            )
+        )
+
+    assert error.value.stage == "references"
+    assert error.value.rule == "base_version_stale"
+
+
+def test_a_confirm_built_on_the_current_view_is_accepted_after_the_second_update(
+    runtime: Runtime,
+) -> None:
+    _link_the_task(runtime)
+    _supersede_the_fact(runtime)
+    _supersede_the_fact_again(runtime)
+
+    runtime.apply_proposal(
+        Proposal(
+            proposal_id="p4",
+            base_version=runtime.root.version,
+            operations=[Operation(type="confirm_entry", parameters={"id": 3})],
+        )
+    )
+
+    assert runtime.root.entries[3].stale is False

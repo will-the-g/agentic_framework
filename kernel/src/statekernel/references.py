@@ -22,6 +22,7 @@ from .models import (
     Operation,
     Proposal,
     Rejection,
+    supersession_chain,
 )
 from .parameters import check_kind_fields
 from .refs import kind_of_params
@@ -103,23 +104,25 @@ def check_base_version(target: Node, proposal: Proposal) -> None:
             field="base_version",
             expected=f"a version up to {target.version}",
         )
-    touched = touched_entry_ids(proposal)
+    touched = touched_entry_ids(target, proposal)
     if not touched:
         return
-    for event in target.events:
-        if event.version_id <= base:
-            continue
-        if event_entry_ids(event) & touched:
-            raise Rejection(
-                STAGE_REFERENCES,
-                "base_version_stale",
-                f"entries touched by this proposal changed after version {base}",
-                field="base_version",
-                expected=f"version {base} to still be current",
-            )
+    if _changed_ids(target, base) & touched:
+        raise Rejection(
+            STAGE_REFERENCES,
+            "base_version_stale",
+            f"entries touched by this proposal changed after version {base}",
+            field="base_version",
+            expected=f"version {base} to still be current",
+        )
 
-def touched_entry_ids(proposal: Proposal) -> set[int]:
-    """The concrete entries a proposal refers to; an alias names an entry of this proposal."""
+def touched_entry_ids(target: Node, proposal: Proposal) -> set[int]:
+    """The concrete entries a proposal refers to; an alias names an entry of this proposal.
+
+    A confirm also touches what the confirmed entry depends on: a confirmation is a
+    claim about that entry in the light of its dependencies, so a dependency that
+    moved on leaves the confirmation out of date.
+    """
     touched: set[int] = set()
     for operation in proposal.operations:
         params = operation.parameters
@@ -129,7 +132,33 @@ def touched_entry_ids(proposal: Proposal) -> set[int]:
             touched.update(_as_ids(params.get("depends_on", [])))
             if params["kind"] == TASK:
                 touched.update(_as_ids([params["fields"].get("goal_id")]))
+        if operation.type == CONFIRM_ENTRY:
+            touched.update(_dependency_ids(target, params.get("id")))
     return touched
+
+def _dependency_ids(target: Node, raw_id: Any) -> set[int]:
+    """The ids the named entry depends on; an alias names an entry of this proposal."""
+    if not isinstance(raw_id, int) or isinstance(raw_id, bool):
+        return set()
+    entry = target.entries.get(raw_id)
+    if entry is None:
+        return set()
+    return set(entry.depends_on)
+
+def _changed_ids(target: Node, base: int) -> set[int]:
+    """The entries the events after the base version touched, with their versions.
+
+    A change to one version of an entry is a change to the entry, so the versions
+    of an entry count with it.
+    """
+    changed: set[int] = set()
+    for event in target.events:
+        if event.version_id <= base:
+            continue
+        for entry_id in event_entry_ids(event):
+            changed.add(entry_id)
+            changed.update(supersession_chain(target, entry_id))
+    return changed
 
 def event_entry_ids(event: Event) -> set[int]:
     """The entries an event refers to."""
