@@ -115,7 +115,7 @@ class Runtime:
         seen: dict[tuple[int, str], Any] = {}
         for index, operation in enumerate(proposal.operations):
             try:
-                resolved = resolve_operation(operation, working, aliases)
+                resolved = resolve_operation(operation, working, aliases, index)
                 check_references(working, resolved, index)
                 check_semantics(working, resolved, index, seen)
                 specs = apply_operation(context, resolved, index, self._clock)

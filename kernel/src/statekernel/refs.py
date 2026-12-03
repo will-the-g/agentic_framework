@@ -45,7 +45,7 @@ def alias_name(value: Any, index: int) -> str:
     return value
 
 
-def ref_alias(value: Any) -> str | None:
+def ref_alias(value: Any, index: int) -> str | None:
     """The alias a ref object names, or None when the value is not a ref object."""
     if not isinstance(value, dict):
         return None
@@ -56,6 +56,7 @@ def ref_alias(value: Any) -> str | None:
             STAGE_PARAMETERS,
             "bad_ref_syntax",
             f"ref is malformed: {error}",
+            op_index=index,
             field="ref",
             expected='{"ref": "<alias>"}',
         ) from error
@@ -64,6 +65,7 @@ def ref_alias(value: Any) -> str | None:
             STAGE_PARAMETERS,
             "bad_ref_syntax",
             f"{ref.ref!r} is not a valid alias",
+            op_index=index,
             field="ref",
             expected="a name matching ^[a-z][a-z0-9_]{0,31}$",
         )
@@ -75,7 +77,7 @@ def expect_id(value: Any, field: str, index: int) -> None:
     if isinstance(value, int) and not isinstance(value, bool):
         return
     if isinstance(value, dict):
-        ref_alias(value)
+        ref_alias(value, index)
         return
     raise Rejection(
         STAGE_PARAMETERS,
@@ -117,10 +119,7 @@ def validate_aliases(proposal: Proposal, node: Node | None) -> None:
     """Check the aliases of a proposal: definitions are unique and never used early."""
     definitions = _definitions(proposal)
     for index, operation in enumerate(proposal.operations):
-        try:
-            aliases = used_aliases(operation, node)
-        except Rejection as rejection:
-            raise rejection.with_op_index(index) from None
+        aliases = used_aliases(operation, node, index)
         for alias in aliases:
             defined_at = definitions.get(alias)
             if defined_at is not None and defined_at >= index:
@@ -134,29 +133,32 @@ def validate_aliases(proposal: Proposal, node: Node | None) -> None:
                 )
 
 
-def resolve_operation(operation: Operation, node: Node, aliases: dict[str, int]) -> Operation:
+def resolve_operation(
+    operation: Operation, node: Node, aliases: dict[str, int], index: int
+) -> Operation:
     """The operation with every alias replaced by the concrete id it names."""
     params = dict(operation.parameters)
     if "id" in params:
-        params["id"] = resolve_id(params["id"], aliases, "id")
+        params["id"] = resolve_id(params["id"], aliases, "id", index)
     if "depends_on" in params:
         params["depends_on"] = [
-            resolve_id(item, aliases, "depends_on") for item in params["depends_on"]
+            resolve_id(item, aliases, "depends_on", index) for item in params["depends_on"]
         ]
-    params = _resolve_entry_fields(params, node, aliases)
+    params = _resolve_entry_fields(params, node, aliases, index)
     return Operation(type=operation.type, parameters=params)
 
 
-def resolve_id(value: Any, aliases: dict[str, int], field: str) -> int:
+def resolve_id(value: Any, aliases: dict[str, int], field: str, index: int) -> int:
     """The concrete id a value names, resolving an alias through the proposal."""
     if isinstance(value, int) and not isinstance(value, bool):
         return value
-    alias = ref_alias(value)
+    alias = ref_alias(value, index)
     if alias is None:
         raise Rejection(
             STAGE_PARAMETERS,
             "invalid_parameter_type",
             f"{field} must be an integer or a ref",
+            op_index=index,
             field=field,
             expected='an integer or {"ref": "<alias>"}',
         )
@@ -165,24 +167,25 @@ def resolve_id(value: Any, aliases: dict[str, int], field: str) -> int:
             STAGE_REFERENCES,
             "unknown_ref",
             f"no entry named {alias!r} in this proposal",
+            op_index=index,
             field=field,
             expected="an alias defined by an earlier operation of this proposal",
         )
     return aliases[alias]
 
 
-def used_aliases(operation: Operation, node: Node | None) -> list[str]:
+def used_aliases(operation: Operation, node: Node | None, index: int) -> list[str]:
     """The aliases an operation refers to."""
     aliases: list[str] = []
     params = operation.parameters
     raw_id = params.get("id")
     if isinstance(raw_id, dict):
-        alias = ref_alias(raw_id)
+        alias = ref_alias(raw_id, index)
         if alias is not None:
             aliases.append(alias)
     for item in params.get("depends_on") or []:
         if isinstance(item, dict):
-            alias = ref_alias(item)
+            alias = ref_alias(item, index)
             if alias is not None:
                 aliases.append(alias)
     kind = kind_of_params(params, node)
@@ -190,7 +193,7 @@ def used_aliases(operation: Operation, node: Node | None) -> list[str]:
         for name in entry_fields(kind):
             value = _field_value(params, name)
             if isinstance(value, dict):
-                alias = ref_alias(value)
+                alias = ref_alias(value, index)
                 if alias is not None:
                     aliases.append(alias)
     return aliases
@@ -218,7 +221,7 @@ def _definitions(proposal: Proposal) -> dict[str, int]:
 
 
 def _resolve_entry_fields(
-    params: dict[str, Any], node: Node, aliases: dict[str, int]
+    params: dict[str, Any], node: Node, aliases: dict[str, int], index: int
 ) -> dict[str, Any]:
     """Replace the aliases in the fields that name entries."""
     kind = kind_of_params(params, node)
@@ -230,7 +233,7 @@ def _resolve_entry_fields(
     resolved = dict(fields)
     for name in entry_fields(kind):
         if name in resolved:
-            resolved[name] = resolve_id(resolved[name], aliases, name)
+            resolved[name] = resolve_id(resolved[name], aliases, name, index)
     params["fields"] = resolved
     return params
 
