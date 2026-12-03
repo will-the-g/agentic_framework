@@ -36,20 +36,20 @@ def _apply_one(runtime: Runtime) -> None:
 
 def test_reads_leave_the_state_and_the_log_alone(runtime: Runtime) -> None:
     _apply_one(runtime)
-    before = runtime.root.model_dump(mode="json")
+    before = runtime.node.model_dump(mode="json")
 
-    build_view(runtime.root)
-    render(build_view(runtime.root))
-    recent_versions(runtime.root, 5)
-    version_summary(runtime.root, runtime.root.version)
-    replay(runtime.root, runtime.root.version)
+    build_view(runtime.node)
+    render(build_view(runtime.node))
+    recent_versions(runtime.node, 5)
+    version_summary(runtime.node, runtime.node.version)
+    replay(runtime.node, runtime.node.version)
 
-    assert runtime.root.model_dump(mode="json") == before
-    assert runtime.root.version == 1
-    assert len(runtime.root.events) == 1
+    assert runtime.node.model_dump(mode="json") == before
+    assert runtime.node.version == 1
+    assert len(runtime.node.events) == 1
 
 
 def test_reading_an_unknown_version_is_refused(runtime: Runtime) -> None:
     with pytest.raises(Rejection) as error:
-        version_summary(runtime.root, 42)
+        version_summary(runtime.node, 42)
     assert error.value.rule == "unknown_version"

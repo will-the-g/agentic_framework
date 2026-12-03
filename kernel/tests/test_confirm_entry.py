@@ -39,14 +39,14 @@ def _make_stale(runtime: Runtime) -> None:
             ],
         )
     )
-    assert runtime.root.entries[3].stale is True
+    assert runtime.node.entries[3].stale is True
 
 
 def test_confirming_clears_the_stale_flag_and_changes_nothing_else(runtime: Runtime) -> None:
     _make_stale(runtime)
-    before = _entries(runtime.root)
-    version = runtime.root.version
-    events = len(runtime.root.events)
+    before = _entries(runtime.node)
+    version = runtime.node.version
+    events = len(runtime.node.events)
 
     runtime.apply_proposal(
         Proposal(
@@ -55,31 +55,31 @@ def test_confirming_clears_the_stale_flag_and_changes_nothing_else(runtime: Runt
         )
     )
 
-    confirmed = runtime.root.entries[3]
+    confirmed = runtime.node.entries[3]
     assert confirmed.stale is False
     assert confirmed.fields == before[3].fields
     assert confirmed.depends_on == before[3].depends_on
     assert confirmed.validity == before[3].validity
-    assert set(runtime.root.entries) == set(before)
-    assert runtime.root.version == version + 1
-    assert len(runtime.root.events) == events + 1
-    assert runtime.root.events[-1].type == "confirm_entry"
-    assert runtime.root.events[-1].author == runtime.root.events[-1].author
+    assert set(runtime.node.entries) == set(before)
+    assert runtime.node.version == version + 1
+    assert len(runtime.node.events) == events + 1
+    assert runtime.node.events[-1].type == "confirm_entry"
+    assert runtime.node.events[-1].author == runtime.node.events[-1].author
 
 
 def test_replay_at_every_version_equals_the_live_state(runtime: Runtime) -> None:
-    snapshots = {runtime.root.version: _entries(runtime.root)}
+    snapshots = {runtime.node.version: _entries(runtime.node)}
     _make_stale(runtime)
-    snapshots[runtime.root.version] = _entries(runtime.root)
+    snapshots[runtime.node.version] = _entries(runtime.node)
     runtime.apply_proposal(
         Proposal(
             proposal_id="p3",
             operations=[Operation(type="confirm_entry", parameters={"id": 3})],
         )
     )
-    snapshots[runtime.root.version] = _entries(runtime.root)
+    snapshots[runtime.node.version] = _entries(runtime.node)
 
-    live = runtime.root
+    live = runtime.node
     for version, expected in snapshots.items():
         rebuilt = replay(live, version)
         assert rebuilt.entries == expected
@@ -87,7 +87,7 @@ def test_replay_at_every_version_equals_the_live_state(runtime: Runtime) -> None
 
 
 def test_confirming_an_entry_that_is_not_stale_is_refused(runtime: Runtime) -> None:
-    before = runtime.root.model_dump(mode="json")
+    before = runtime.node.model_dump(mode="json")
 
     with pytest.raises(Rejection) as error:
         runtime.apply_proposal(
@@ -100,7 +100,7 @@ def test_confirming_an_entry_that_is_not_stale_is_refused(runtime: Runtime) -> N
     assert error.value.stage == "semantics"
     assert error.value.rule == "not_stale"
     assert "not stale" in error.value.message
-    assert runtime.root.model_dump(mode="json") == before
+    assert runtime.node.model_dump(mode="json") == before
 
 
 def _supersede_the_fact(runtime: Runtime) -> None:
@@ -138,7 +138,7 @@ def test_confirming_an_invalid_entry_is_refused(
     runtime: Runtime, setup, target: int, rule: str
 ) -> None:
     setup(runtime)
-    before = runtime.root.model_dump(mode="json")
+    before = runtime.node.model_dump(mode="json")
 
     with pytest.raises(Rejection) as error:
         runtime.apply_proposal(
@@ -150,7 +150,7 @@ def test_confirming_an_invalid_entry_is_refused(
 
     assert error.value.stage == "semantics"
     assert error.value.rule == rule
-    assert runtime.root.model_dump(mode="json") == before
+    assert runtime.node.model_dump(mode="json") == before
 
 
 def test_confirming_an_unknown_entry_is_refused(runtime: Runtime) -> None:
@@ -187,7 +187,7 @@ def test_a_confirmed_entry_goes_stale_again_when_a_dependency_changes(
         )
     )
     second = next(
-        entry for entry in runtime.root.entries.values() if entry.fields.get("type") == "second"
+        entry for entry in runtime.node.entries.values() if entry.fields.get("type") == "second"
     )
     runtime.apply_proposal(
         Proposal(
@@ -199,7 +199,7 @@ def test_a_confirmed_entry_goes_stale_again_when_a_dependency_changes(
             ],
         )
     )
-    assert runtime.root.entries[3].stale is True
+    assert runtime.node.entries[3].stale is True
 
     runtime.apply_proposal(
         Proposal(
@@ -207,7 +207,7 @@ def test_a_confirmed_entry_goes_stale_again_when_a_dependency_changes(
             operations=[Operation(type="confirm_entry", parameters={"id": 3})],
         )
     )
-    assert runtime.root.entries[3].stale is False
+    assert runtime.node.entries[3].stale is False
 
     runtime.apply_proposal(
         Proposal(
@@ -217,12 +217,12 @@ def test_a_confirmed_entry_goes_stale_again_when_a_dependency_changes(
             ],
         )
     )
-    assert runtime.root.entries[3].stale is True
+    assert runtime.node.entries[3].stale is True
 
 
 def test_a_confirm_in_a_proposal_that_fails_later_is_rolled_back(runtime: Runtime) -> None:
     _make_stale(runtime)
-    before = runtime.root.model_dump(mode="json")
+    before = runtime.node.model_dump(mode="json")
 
     with pytest.raises(Rejection) as error:
         runtime.apply_proposal(
@@ -239,8 +239,8 @@ def test_a_confirm_in_a_proposal_that_fails_later_is_rolled_back(runtime: Runtim
         )
 
     assert error.value.stage == "references"
-    assert runtime.root.model_dump(mode="json") == before
-    assert runtime.root.entries[3].stale is True
+    assert runtime.node.model_dump(mode="json") == before
+    assert runtime.node.entries[3].stale is True
 
 
 def test_an_alias_names_the_entry_to_confirm(runtime: Runtime) -> None:
@@ -271,7 +271,7 @@ def test_an_alias_names_the_entry_to_confirm(runtime: Runtime) -> None:
 
     task = next(
         entry
-        for entry in runtime.root.entries.values()
+        for entry in runtime.node.entries.values()
         if entry.fields.get("description") == "Watch the market"
     )
     assert task.stale is False

@@ -9,7 +9,7 @@ from statekernel import Operation, Proposal, Rejection, Runtime, replay
 
 def test_replay_of_an_unknown_version_is_rejected(runtime: Runtime) -> None:
     with pytest.raises(Rejection) as error:
-        replay(runtime.root, 999)
+        replay(runtime.node, 999)
     assert error.value.rule == "unknown_version"
     assert error.value.stage == "replay"
 
@@ -31,5 +31,5 @@ def test_replay_of_a_version_that_was_never_applied_is_rejected(runtime: Runtime
     )
 
     with pytest.raises(Rejection) as error:
-        replay(runtime.root, 2)
+        replay(runtime.node, 2)
     assert error.value.rule == "unknown_version"

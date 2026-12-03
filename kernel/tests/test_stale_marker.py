@@ -36,9 +36,9 @@ def _make_stale(runtime: Runtime) -> None:
 def test_a_stale_entry_is_rendered_with_a_marker(runtime: Runtime) -> None:
     _make_stale(runtime)
 
-    prompt = render(build_view(runtime.root))
+    prompt = render(build_view(runtime.node))
 
-    assert runtime.root.entries[3].stale is True
+    assert runtime.node.entries[3].stale is True
     assert (
         "Task (ID: 3, Goal ID: 1, assigned to planner, status: pending): Draft the brief "
         "[stale: depends on ID 2 (superseded)]" in prompt
@@ -68,13 +68,13 @@ def test_the_marker_names_every_changed_dependency(runtime: Runtime) -> None:
         )
     )
 
-    prompt = render(build_view(runtime.root))
+    prompt = render(build_view(runtime.node))
 
     assert "[stale: depends on ID 1 (retracted), ID 2 (superseded)]" in prompt
 
 
 def test_an_entry_that_is_not_stale_is_rendered_unchanged(runtime: Runtime) -> None:
-    prompt = render(build_view(runtime.root))
+    prompt = render(build_view(runtime.node))
 
     assert (
         "Task (ID: 3, Goal ID: 1, assigned to planner, status: pending): Draft the brief" in prompt
@@ -95,7 +95,7 @@ def test_superseded_and_retracted_entries_stay_hidden(runtime: Runtime) -> None:
         )
     )
 
-    prompt = render(build_view(runtime.root))
+    prompt = render(build_view(runtime.node))
 
     assert "Goal (ID: 1," not in prompt
     assert "Audience" not in prompt and "Small businesses" not in prompt
@@ -103,7 +103,7 @@ def test_superseded_and_retracted_entries_stay_hidden(runtime: Runtime) -> None:
 
 def test_updating_a_stale_entry_yields_an_entry_that_is_not_stale(runtime: Runtime) -> None:
     _make_stale(runtime)
-    assert runtime.root.entries[3].stale is True
+    assert runtime.node.entries[3].stale is True
 
     runtime.apply_proposal(
         Proposal(
@@ -117,7 +117,7 @@ def test_updating_a_stale_entry_yields_an_entry_that_is_not_stale(runtime: Runti
         )
     )
 
-    assert runtime.root.entries[3].stale is False
-    prompt = render(build_view(runtime.root))
+    assert runtime.node.entries[3].stale is False
+    prompt = render(build_view(runtime.node))
     assert "[stale" not in prompt
     assert "Draft it again" in prompt

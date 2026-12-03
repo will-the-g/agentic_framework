@@ -28,14 +28,14 @@ def _entries(node: Node) -> dict[int, Entry]:
 
 def _successor(runtime: Runtime, entry_id: int) -> Entry:
     """The entry that superseded the given one."""
-    return next(entry for entry in runtime.root.entries.values() if entry.supersedes == entry_id)
+    return next(entry for entry in runtime.node.entries.values() if entry.supersedes == entry_id)
 
 
 def _dependent(runtime: Runtime) -> Entry:
     """The fact that depends on the seeded fact."""
     return next(
         entry
-        for entry in runtime.root.entries.values()
+        for entry in runtime.node.entries.values()
         if entry.fields.get("type") == "dependent"
     )
 
@@ -49,8 +49,8 @@ def test_updating_a_fact_supersedes_it_and_marks_dependents_stale(runtime: Runti
             ],
         )
     )
-    assert runtime.root.entries[3].depends_on == [2]
-    assert runtime.root.entries[3].stale is False
+    assert runtime.node.entries[3].depends_on == [2]
+    assert runtime.node.entries[3].stale is False
 
     runtime.apply_proposal(
         Proposal(
@@ -63,14 +63,14 @@ def test_updating_a_fact_supersedes_it_and_marks_dependents_stale(runtime: Runti
         )
     )
 
-    old_fact = runtime.root.entries[2]
+    old_fact = runtime.node.entries[2]
     assert old_fact.validity == "superseded"
 
-    new_facts = [entry for entry in runtime.root.entries.values() if entry.supersedes == 2]
+    new_facts = [entry for entry in runtime.node.entries.values() if entry.supersedes == 2]
     assert len(new_facts) == 1
     assert new_facts[0].fields["value"] == "a newer value"
 
-    assert runtime.root.entries[3].stale is True
+    assert runtime.node.entries[3].stale is True
 
 
 def test_the_stale_flag_is_recorded_by_a_system_authored_event(runtime: Runtime) -> None:
@@ -91,7 +91,7 @@ def test_the_stale_flag_is_recorded_by_a_system_authored_event(runtime: Runtime)
         )
     )
 
-    stale_events = [event for event in runtime.root.events if event.type == "mark_stale"]
+    stale_events = [event for event in runtime.node.events if event.type == "mark_stale"]
     assert [event.author for event in stale_events] == ["system"]
     assert stale_events[0].operation["parameters"]["id"] == 3
 
@@ -112,8 +112,8 @@ def test_retracting_an_entry_makes_its_dependents_stale(runtime: Runtime) -> Non
         )
     )
 
-    assert runtime.root.entries[1].validity == "retracted"
-    assert runtime.root.entries[3].stale is True
+    assert runtime.node.entries[1].validity == "retracted"
+    assert runtime.node.entries[3].stale is True
 
 
 def _build_dependent(runtime: Runtime) -> None:
@@ -157,7 +157,7 @@ def test_a_change_to_a_successor_stales_the_dependents_of_the_original(
     dependent = _dependent(runtime)
     _supersede_the_fact(runtime)
     successor = _successor(runtime, 2)
-    assert runtime.root.entries[dependent.id].stale is True
+    assert runtime.node.entries[dependent.id].stale is True
 
     runtime.apply_proposal(
         Proposal(
@@ -165,7 +165,7 @@ def test_a_change_to_a_successor_stales_the_dependents_of_the_original(
             operations=[Operation(type="confirm_entry", parameters={"id": dependent.id})],
         )
     )
-    assert runtime.root.entries[dependent.id].stale is False
+    assert runtime.node.entries[dependent.id].stale is False
 
     runtime.apply_proposal(
         Proposal(
@@ -179,8 +179,8 @@ def test_a_change_to_a_successor_stales_the_dependents_of_the_original(
         )
     )
 
-    assert runtime.root.entries[dependent.id].stale is True
-    prompt = render(build_view(runtime.root))
+    assert runtime.node.entries[dependent.id].stale is True
+    prompt = render(build_view(runtime.node))
     assert "[stale: depends on ID 2 (superseded)]" in prompt
 
 
@@ -198,7 +198,7 @@ def test_retracting_the_successor_stales_the_dependents_of_the_original(
             operations=[Operation(type="confirm_entry", parameters={"id": dependent.id})],
         )
     )
-    assert runtime.root.entries[dependent.id].stale is False
+    assert runtime.node.entries[dependent.id].stale is False
 
     runtime.apply_proposal(
         Proposal(
@@ -209,7 +209,7 @@ def test_retracting_the_successor_stales_the_dependents_of_the_original(
         )
     )
 
-    assert runtime.root.entries[dependent.id].stale is True
+    assert runtime.node.entries[dependent.id].stale is True
 
 
 def test_an_already_stale_dependent_gets_no_second_mark_stale_event(
@@ -219,7 +219,7 @@ def test_an_already_stale_dependent_gets_no_second_mark_stale_event(
     dependent = _dependent(runtime)
     _supersede_the_fact(runtime)
     successor = _successor(runtime, 2)
-    marked = [event for event in runtime.root.events if event.type == "mark_stale"]
+    marked = [event for event in runtime.node.events if event.type == "mark_stale"]
     assert len(marked) == 1
 
     runtime.apply_proposal(
@@ -234,17 +234,17 @@ def test_an_already_stale_dependent_gets_no_second_mark_stale_event(
         )
     )
 
-    marked = [event for event in runtime.root.events if event.type == "mark_stale"]
+    marked = [event for event in runtime.node.events if event.type == "mark_stale"]
     assert len(marked) == 1
-    assert runtime.root.entries[dependent.id].stale is True
+    assert runtime.node.entries[dependent.id].stale is True
 
 
 def test_replay_at_every_version_equals_the_live_state(runtime: Runtime) -> None:
-    snapshots = {runtime.root.version: _entries(runtime.root)}
+    snapshots = {runtime.node.version: _entries(runtime.node)}
     _build_dependent(runtime)
-    snapshots[runtime.root.version] = _entries(runtime.root)
+    snapshots[runtime.node.version] = _entries(runtime.node)
     _supersede_the_fact(runtime)
-    snapshots[runtime.root.version] = _entries(runtime.root)
+    snapshots[runtime.node.version] = _entries(runtime.node)
     successor = _successor(runtime, 2)
     runtime.apply_proposal(
         Proposal(
@@ -257,9 +257,9 @@ def test_replay_at_every_version_equals_the_live_state(runtime: Runtime) -> None
             ],
         )
     )
-    snapshots[runtime.root.version] = _entries(runtime.root)
+    snapshots[runtime.node.version] = _entries(runtime.node)
 
-    live = runtime.root
+    live = runtime.node
     for version, expected in snapshots.items():
         rebuilt = replay(live, version)
         assert rebuilt.entries == expected
@@ -275,9 +275,9 @@ def test_replay_at_every_version_gives_the_same_stale_flags(runtime: Runtime) ->
     """Staleness is derived, so the replayed flags are the live ones."""
     snapshots: dict[int, dict[int, bool]] = {}
     _build_dependent(runtime)
-    snapshots[runtime.root.version] = _stale_flags(runtime.root)
+    snapshots[runtime.node.version] = _stale_flags(runtime.node)
     _supersede_the_fact(runtime)
-    snapshots[runtime.root.version] = _stale_flags(runtime.root)
+    snapshots[runtime.node.version] = _stale_flags(runtime.node)
     dependent = _dependent(runtime)
     runtime.apply_proposal(
         Proposal(
@@ -285,7 +285,7 @@ def test_replay_at_every_version_gives_the_same_stale_flags(runtime: Runtime) ->
             operations=[Operation(type="confirm_entry", parameters={"id": dependent.id})],
         )
     )
-    snapshots[runtime.root.version] = _stale_flags(runtime.root)
+    snapshots[runtime.node.version] = _stale_flags(runtime.node)
     successor = _successor(runtime, 2)
     runtime.apply_proposal(
         Proposal(
@@ -298,9 +298,9 @@ def test_replay_at_every_version_gives_the_same_stale_flags(runtime: Runtime) ->
             ],
         )
     )
-    snapshots[runtime.root.version] = _stale_flags(runtime.root)
+    snapshots[runtime.node.version] = _stale_flags(runtime.node)
 
-    live = runtime.root
+    live = runtime.node
     for version, expected in snapshots.items():
         rebuilt = replay(live, version)
         assert _stale_flags(rebuilt) == expected
@@ -363,7 +363,7 @@ def test_an_operation_naming_an_invalid_entry_is_refused(
     runtime: Runtime, operation: dict, make_invalid
 ) -> None:
     make_invalid(runtime)
-    before = runtime.root.model_dump(mode="json")
+    before = runtime.node.model_dump(mode="json")
 
     with pytest.raises(Rejection) as error:
         runtime.apply_proposal(
@@ -372,7 +372,7 @@ def test_an_operation_naming_an_invalid_entry_is_refused(
 
     assert error.value.stage == "semantics"
     assert error.value.rule == "not_valid"
-    assert runtime.root.model_dump(mode="json") == before
+    assert runtime.node.model_dump(mode="json") == before
 
 
 def test_a_task_may_not_name_a_retracted_goal(runtime: Runtime) -> None:

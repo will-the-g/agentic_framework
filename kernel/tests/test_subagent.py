@@ -82,9 +82,9 @@ def test_the_sub_agent_keeps_its_own_kernel_instance() -> None:
         )
     )
 
-    assert len(worker.root.entries) == 1
-    assert len(host.root.entries) == 0
-    assert [event.type for event in worker.root.events] == ["add_entry"]
+    assert len(worker.node.entries) == 1
+    assert len(host.node.entries) == 0
+    assert [event.type for event in worker.node.events] == ["add_entry"]
 
 
 def test_the_parent_records_the_call_and_the_returned_text() -> None:
@@ -92,12 +92,12 @@ def test_the_parent_records_the_call_and_the_returned_text() -> None:
 
     host.apply_proposal(_call_worker(ANSWER))
 
-    assert [event.type for event in host.root.events] == [
+    assert [event.type for event in host.node.events] == [
         "record_tool_request",
         "record_tool_result",
     ]
-    request = host.root.events[0].operation["parameters"]
-    result = host.root.events[1].operation["parameters"]
+    request = host.node.events[0].operation["parameters"]
+    result = host.node.events[1].operation["parameters"]
     assert request["tool_name"] == "sub_agent"
     assert result["output"] == ANSWER
 
@@ -108,7 +108,7 @@ def test_the_parent_turns_the_returned_text_into_an_entry() -> None:
     host.apply_proposal(_call_worker(ANSWER))
     host.apply_proposal(_take_the_answer(ANSWER))
 
-    entries = list(host.root.entries.values())
+    entries = list(host.node.entries.values())
     assert len(entries) == 1
     assert entries[0].fields["value"] == ANSWER
     assert entries[0].kind == "fact"
@@ -133,5 +133,5 @@ def test_replaying_both_runtimes_reproduces_them() -> None:
     host.apply_proposal(_call_worker(ANSWER))
     host.apply_proposal(_take_the_answer(ANSWER))
 
-    assert_node_equal(worker.root, replay(worker.root, worker.root.version))
-    assert_node_equal(host.root, replay(host.root, host.root.version))
+    assert_node_equal(worker.node, replay(worker.node, worker.node.version))
+    assert_node_equal(host.node, replay(host.node, host.node.version))

@@ -10,7 +10,7 @@ from statekernel import Operation, Proposal, Runtime
 def _entry(runtime: Runtime, kind: str, description: str) -> Any:
     return next(
         entry
-        for entry in runtime.root.entries.values()
+        for entry in runtime.node.entries.values()
         if entry.kind == kind and entry.fields.get("description") == description
     )
 
@@ -78,7 +78,7 @@ def test_a_task_may_depend_on_a_fact_created_in_the_same_proposal(runtime: Runti
     )
 
     fact = next(
-        entry for entry in runtime.root.entries.values() if entry.fields.get("type") == "market"
+        entry for entry in runtime.node.entries.values() if entry.fields.get("type") == "market"
     )
     task = _entry(runtime, "task", "Check the market")
     assert task.depends_on == [fact.id]

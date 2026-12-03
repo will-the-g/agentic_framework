@@ -50,14 +50,14 @@ def _proposal(proposal_id: str, *operations: Operation) -> Proposal:
 
 def _measure(runtime: Runtime, step: int) -> dict[str, int]:
     """The measurements after one step."""
-    view = build_view(runtime.root)
+    view = build_view(runtime.node)
     visible = view.active_goals + view.relevant_facts + view.queued_tasks
     return {
         "step": step,
         "rendered_chars": len(runtime.render_prompt()),
         "stale_visible": sum(1 for entry in visible if entry.stale),
-        "events": len(runtime.root.events),
-        "entries": len(runtime.root.entries),
+        "events": len(runtime.node.events),
+        "entries": len(runtime.node.entries),
     }
 
 def _run(runtime: Runtime, makers: list[ProposalMaker]) -> list[dict[str, int]]:
@@ -86,8 +86,8 @@ def _stale_review(profile: str, way: str) -> dict[str, Any]:
     steps: list[dict[str, int]] = []
     runtime.apply_proposal(SHARED_FACT_PROPOSAL)
     steps.append(_measure(runtime, len(steps) + 1))
-    base = _entries_of_type(runtime.root, "shared")[0]
-    dependents = _entries_of_type(runtime.root, "dependent")
+    base = _entries_of_type(runtime.node, "shared")[0]
+    dependents = _entries_of_type(runtime.node, "dependent")
     runtime.apply_proposal(_proposal("s2", _update(base.id, "changed")))
     steps.append(_measure(runtime, len(steps) + 1))
     for index, dependent in enumerate(dependents, start=1):
@@ -169,8 +169,8 @@ def _summary(
         "steps": steps,
         "rejection_chars": 0,
         "rejections": 0,
-        "events": len(runtime.root.events),
-        "entries_created": len(runtime.root.entries) - len(base_state().entries),
+        "events": len(runtime.node.events),
+        "entries_created": len(runtime.node.entries) - len(base_state().entries),
     }
 
 SCENARIOS: dict[str, Callable[[str], dict[str, Any]]] = {

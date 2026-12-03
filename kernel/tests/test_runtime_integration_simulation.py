@@ -139,7 +139,7 @@ def test_the_simulation_reaches_the_expected_final_state() -> None:
     runtime.apply_proposal(_proposal_one())
     runtime.apply_proposal(_proposal_two())
 
-    snapshot = runtime.root
+    snapshot = runtime.node
     valid = _valid_entries(snapshot)
     assert snapshot.version == 2
     assert len([entry for entry in valid if entry.kind == "goal"]) == 1
@@ -150,14 +150,14 @@ def test_the_simulation_reaches_the_expected_final_state() -> None:
 
 def test_replay_matches_the_live_state_at_every_version() -> None:
     runtime = Runtime(_initial_state(), clock=FakeClock())
-    snapshots = {0: _entries(runtime.root)}
+    snapshots = {0: _entries(runtime.node)}
 
     runtime.apply_proposal(_proposal_one())
-    snapshots[1] = _entries(runtime.root)
+    snapshots[1] = _entries(runtime.node)
     runtime.apply_proposal(_proposal_two())
-    snapshots[2] = _entries(runtime.root)
+    snapshots[2] = _entries(runtime.node)
 
-    snapshot = runtime.root
+    snapshot = runtime.node
     assert sorted(snapshot.version_index) == [0, 1, 2]
     for version, expected in snapshots.items():
         rebuilt = replay(snapshot, version)
@@ -172,7 +172,7 @@ def test_the_prompt_shows_the_state_of_the_simulation() -> None:
     runtime.apply_proposal(_proposal_one())
     runtime.apply_proposal(_proposal_two())
 
-    prompt = render(build_view(runtime.root))
+    prompt = render(build_view(runtime.node))
 
     assert "Current Version: 2" in prompt
     assert "Goal (ID: 1, Priority: high): Prepare a product launch brief" in prompt

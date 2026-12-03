@@ -8,7 +8,7 @@ from statekernel import Operation, Proposal, Rejection, Runtime
 
 
 def test_add_entry_with_a_supplied_id_is_rejected(runtime: Runtime) -> None:
-    before = runtime.root.model_dump(mode="json")
+    before = runtime.node.model_dump(mode="json")
 
     with pytest.raises(Rejection) as error:
         runtime.apply_proposal(
@@ -30,7 +30,7 @@ def test_add_entry_with_a_supplied_id_is_rejected(runtime: Runtime) -> None:
     assert error.value.stage == "parameters"
     assert error.value.rule == "id_supplied"
     assert error.value.field == "id"
-    assert runtime.root.model_dump(mode="json") == before
+    assert runtime.node.model_dump(mode="json") == before
 
 
 def test_the_id_rule_is_reported_before_the_unknown_field_rule(runtime: Runtime) -> None:

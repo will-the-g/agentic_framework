@@ -79,11 +79,11 @@ def test_each_failure_reports_its_stage(
     assert error.value.stage == expected_stage
 
 
-def test_policy_refusal_reports_the_policy_stage(seeded_root, clock) -> None:
+def test_policy_refusal_reports_the_policy_stage(seeded_node, clock) -> None:
     def deny(_proposal: Proposal, _node) -> PolicyDecision:
         return PolicyDecision(decision="deny", reason="not allowed")
 
-    runtime = Runtime(seeded_root, clock=clock, policy=deny)
+    runtime = Runtime(seeded_node, clock=clock, policy=deny)
     with pytest.raises(Rejection) as error:
         runtime.apply_proposal(
             Proposal(

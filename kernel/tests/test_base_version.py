@@ -48,7 +48,7 @@ def _supersede_the_fact_again(runtime: Runtime) -> None:
     """Supersede the current version of the seeded fact."""
     current = next(
         entry.id
-        for entry in runtime.root.entries.values()
+        for entry in runtime.node.entries.values()
         if entry.kind == "fact" and entry.validity == "valid"
     )
     runtime.apply_proposal(
@@ -67,7 +67,7 @@ def _supersede_the_fact_again(runtime: Runtime) -> None:
 def test_a_confirm_built_on_an_out_of_date_view_is_refused(runtime: Runtime) -> None:
     _link_the_task(runtime)
     _supersede_the_fact(runtime)
-    assert runtime.root.entries[3].stale is True
+    assert runtime.node.entries[3].stale is True
 
     with pytest.raises(Rejection) as error:
         runtime.apply_proposal(
@@ -89,12 +89,12 @@ def test_a_confirm_built_on_the_current_view_is_accepted(runtime: Runtime) -> No
     runtime.apply_proposal(
         Proposal(
             proposal_id="p3",
-            base_version=runtime.root.version,
+            base_version=runtime.node.version,
             operations=[Operation(type="confirm_entry", parameters={"id": 3})],
         )
     )
 
-    assert runtime.root.entries[3].stale is False
+    assert runtime.node.entries[3].stale is False
 
 
 def test_a_base_version_ahead_of_the_node_is_refused(runtime: Runtime) -> None:
@@ -125,7 +125,7 @@ def test_a_confirm_built_before_the_dependency_changed_again_is_refused(
     """The dependency of the confirmed entry moved on after the base version."""
     _link_the_task(runtime)
     _supersede_the_fact(runtime)
-    base = runtime.root.version
+    base = runtime.node.version
     _supersede_the_fact_again(runtime)
 
     with pytest.raises(Rejection) as error:
@@ -151,9 +151,9 @@ def test_a_confirm_built_on_the_current_view_is_accepted_after_the_second_update
     runtime.apply_proposal(
         Proposal(
             proposal_id="p4",
-            base_version=runtime.root.version,
+            base_version=runtime.node.version,
             operations=[Operation(type="confirm_entry", parameters={"id": 3})],
         )
     )
 
-    assert runtime.root.entries[3].stale is False
+    assert runtime.node.entries[3].stale is False

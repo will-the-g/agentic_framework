@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import FakeClock, build_seeded_root
+from conftest import FakeClock, build_seeded_node
 from statekernel import Operation, Proposal, Runtime, build_view, render, state_hash
 
 PROPOSALS = [
@@ -28,10 +28,10 @@ PROPOSALS = [
 
 
 def _run() -> tuple[str, str]:
-    runtime = Runtime(build_seeded_root(), clock=FakeClock())
+    runtime = Runtime(build_seeded_node(), clock=FakeClock())
     for index, operations in enumerate(PROPOSALS, start=1):
         runtime.apply_proposal(Proposal(proposal_id=f"p{index}", operations=operations))
-    return state_hash(runtime.root), render(build_view(runtime.root))
+    return state_hash(runtime.node), render(build_view(runtime.node))
 
 
 def test_two_runs_give_the_same_state_hash_and_the_same_prompt() -> None:
@@ -43,11 +43,11 @@ def test_two_runs_give_the_same_state_hash_and_the_same_prompt() -> None:
 
 
 def test_the_prompt_reports_the_state_it_was_built_from() -> None:
-    runtime = Runtime(build_seeded_root(), clock=FakeClock())
+    runtime = Runtime(build_seeded_node(), clock=FakeClock())
     for index, operations in enumerate(PROPOSALS, start=1):
         runtime.apply_proposal(Proposal(proposal_id=f"p{index}", operations=operations))
 
-    prompt = render(build_view(runtime.root))
+    prompt = render(build_view(runtime.node))
 
     assert "Current Version: 2" in prompt
     assert "Fact (ID: 4, source: model): growing" in prompt

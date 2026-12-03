@@ -43,8 +43,8 @@ def build_seeded_entries() -> dict[int, Entry]:
     }
 
 
-def build_seeded_root() -> Node:
-    """A root node holding the pre-seeded initial state."""
+def build_seeded_node() -> Node:
+    """A node holding the pre-seeded initial state."""
     return Node(partition_id="root", entries=build_seeded_entries())
 
 
@@ -76,10 +76,10 @@ def seeded_entries() -> dict[int, Entry]:
 
 
 @pytest.fixture
-def seeded_root() -> Node:
-    return build_seeded_root()
+def seeded_node() -> Node:
+    return build_seeded_node()
 
 
 @pytest.fixture
-def runtime(seeded_root: Node, clock: FakeClock) -> Runtime:
-    return Runtime(seeded_root, clock=clock)
+def runtime(seeded_node: Node, clock: FakeClock) -> Runtime:
+    return Runtime(seeded_node, clock=clock)

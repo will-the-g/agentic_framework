@@ -111,16 +111,16 @@ def test_the_default_profile_renders_exactly_as_the_kernel_render(runtime: Runti
     _stale_state(runtime)
 
     assert runtime.profile is DEFAULT_PROFILE
-    assert runtime.render_prompt() == render(build_view(runtime.root))
-    assert runtime.render_prompt() == annotated_render(runtime.root)
+    assert runtime.render_prompt() == render(build_view(runtime.node))
+    assert runtime.render_prompt() == annotated_render(runtime.node)
 
 
-def test_the_lean_profile_renders_shorter_with_the_same_information(seeded_root) -> None:
-    runtime = Runtime(seeded_root, clock=FakeClock(), profile=LEAN_PROFILE)
+def test_the_lean_profile_renders_shorter_with_the_same_information(seeded_node) -> None:
+    runtime = Runtime(seeded_node, clock=FakeClock(), profile=LEAN_PROFILE)
     _stale_state(runtime)
 
     lean_text = runtime.render_prompt()
-    annotated_text = annotated_render(runtime.root)
+    annotated_text = annotated_render(runtime.node)
 
     assert len(lean_text) < len(annotated_text)
     assert "[stale: depends on ID 2 (superseded)]" in lean_text
@@ -128,8 +128,8 @@ def test_the_lean_profile_renders_shorter_with_the_same_information(seeded_root)
     assert "Audience is small" not in lean_text
 
 
-def test_both_profiles_hide_superseded_and_retracted_entries(seeded_root) -> None:
-    runtime = Runtime(seeded_root, clock=FakeClock(), profile=LEAN_PROFILE)
+def test_both_profiles_hide_superseded_and_retracted_entries(seeded_node) -> None:
+    runtime = Runtime(seeded_node, clock=FakeClock(), profile=LEAN_PROFILE)
     _stale_state(runtime)
     runtime.apply_proposal(
         Proposal(
@@ -141,15 +141,15 @@ def test_both_profiles_hide_superseded_and_retracted_entries(seeded_root) -> Non
     )
 
     lean_text = runtime.render_prompt()
-    annotated_text = annotated_render(runtime.root)
+    annotated_text = annotated_render(runtime.node)
 
     assert "Prepare a launch brief" not in lean_text
     assert "Prepare a launch brief" not in annotated_text
     assert "Draft the brief" in lean_text
 
 
-def test_terse_feedback_names_the_rule_and_the_field_only(seeded_root) -> None:
-    runtime = Runtime(seeded_root, clock=FakeClock(), profile=LEAN_PROFILE)
+def test_terse_feedback_names_the_rule_and_the_field_only(seeded_node) -> None:
+    runtime = Runtime(seeded_node, clock=FakeClock(), profile=LEAN_PROFILE)
 
     with pytest.raises(Rejection) as error:
         runtime.apply_proposal(
@@ -171,8 +171,8 @@ def test_terse_feedback_names_the_rule_and_the_field_only(seeded_root) -> None:
     assert error.value.expected not in feedback
 
 
-def test_detailed_feedback_carries_the_message_and_the_expected_value(seeded_root) -> None:
-    runtime = Runtime(seeded_root, clock=FakeClock())
+def test_detailed_feedback_carries_the_message_and_the_expected_value(seeded_node) -> None:
+    runtime = Runtime(seeded_node, clock=FakeClock())
 
     with pytest.raises(Rejection) as error:
         runtime.apply_proposal(
@@ -194,21 +194,21 @@ def test_detailed_feedback_carries_the_message_and_the_expected_value(seeded_roo
     assert detailed_feedback(error.value) == feedback
 
 
-def test_terse_feedback_is_shorter_than_detailed_feedback(seeded_root) -> None:
+def test_terse_feedback_is_shorter_than_detailed_feedback(seeded_node) -> None:
     rejection = Rejection(
         "references", "unknown_entry", "entry 404 does not exist", field="id", expected="an id"
     )
     assert len(terse_feedback(rejection)) < len(detailed_feedback(rejection))
 
 
-def test_a_validator_refuses_in_the_policy_stage(seeded_root) -> None:
+def test_a_validator_refuses_in_the_policy_stage(seeded_node) -> None:
     def refuse(_node: Node, _proposal: Proposal) -> Rejection:
         return Rejection(
             "semantics", "too_many_goals", "no more goals", field="kind", expected="none"
         )
 
     profile = Profile("strict", annotated_render, detailed_feedback, (refuse,))
-    runtime = Runtime(seeded_root, clock=FakeClock(), profile=profile)
+    runtime = Runtime(seeded_node, clock=FakeClock(), profile=profile)
 
     with pytest.raises(Rejection) as error:
         runtime.apply_proposal(
@@ -228,13 +228,13 @@ def test_a_validator_refuses_in_the_policy_stage(seeded_root) -> None:
 
     assert error.value.stage == "policy"
     assert error.value.rule == "too_many_goals"
-    assert runtime.root.version == 0
-    assert runtime.root.events == []
+    assert runtime.node.version == 0
+    assert runtime.node.events == []
 
 
-def test_both_profiles_produce_the_same_state_and_log(seeded_root) -> None:
-    default = Runtime(seeded_root, clock=FakeClock())
-    lean = Runtime(seeded_root, clock=FakeClock(), profile=LEAN_PROFILE)
+def test_both_profiles_produce_the_same_state_and_log(seeded_node) -> None:
+    default = Runtime(seeded_node, clock=FakeClock())
+    lean = Runtime(seeded_node, clock=FakeClock(), profile=LEAN_PROFILE)
     proposals = [
         Proposal(
             proposal_id="p1",
@@ -260,7 +260,7 @@ def test_both_profiles_produce_the_same_state_and_log(seeded_root) -> None:
         default.apply_proposal(proposal)
         lean.apply_proposal(proposal)
 
-    assert default.root.model_dump(mode="json") == lean.root.model_dump(mode="json")
+    assert default.node.model_dump(mode="json") == lean.node.model_dump(mode="json")
     assert default.render_prompt() != lean.render_prompt()
 
 

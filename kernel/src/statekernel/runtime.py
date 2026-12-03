@@ -54,21 +54,33 @@ class Runtime:
 
     def __init__(
         self,
-        root: Node | None = None,
+        node: Node | None = None,
         *,
         clock: Clock = system_clock,
         policy: Policy | None = None,
         profile: Profile | None = None,
     ) -> None:
-        self._root = root if root is not None else Node(partition_id="root")
+        self._node = node if node is not None else Node(partition_id="root")
         self._clock = clock
         self._policy = policy if policy is not None else allow_all
         self._profile = profile if profile is not None else DEFAULT_PROFILE
 
+    @classmethod
+    def from_node(
+        cls,
+        node: Node,
+        *,
+        clock: Clock = system_clock,
+        policy: Policy | None = None,
+        profile: Profile | None = None,
+    ) -> Runtime:
+        """A runtime that holds the given node, with its ids and versions."""
+        return cls(node, clock=clock, policy=policy, profile=profile)
+
     @property
-    def root(self) -> Node:
-        """The authoritative node."""
-        return self._root
+    def node(self) -> Node:
+        """The node as it stands, as a copy: the caller cannot change the state."""
+        return self._node.model_copy(deep=True)
 
     @property
     def profile(self) -> Profile:
@@ -77,7 +89,7 @@ class Runtime:
 
     def render_prompt(self) -> str:
         """The text a model reads, under this runtime's profile."""
-        return self._profile.render(self._root)
+        return self._profile.render(self._node)
 
     def apply_proposal(self, proposal: Proposal) -> Node:
         """Apply a proposal atomically and return a copy of the updated node.
@@ -90,17 +102,17 @@ class Runtime:
         except Rejection as rejection:
             rejection.feedback = self._profile.feedback(rejection)
             raise
-        return self._root.model_copy(deep=True)
+        return self._node.model_copy(deep=True)
 
     def _apply_proposal(self, proposal: Proposal) -> None:
         """Validate, apply and commit a proposal."""
         validate_structure(proposal)
         validate_operation_types(proposal)
-        working = self._root.model_copy(deep=True)
+        working = self._node.model_copy(deep=True)
         validate_parameters(proposal, working)
         check_base_version(working, proposal)
         self._apply(proposal, working)
-        self._root = working
+        self._node = working
 
     def _apply(self, proposal: Proposal, working: Node) -> None:
         """Apply every operation of a proposal to the working copy of the node."""

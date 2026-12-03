@@ -10,7 +10,7 @@ def _entries(node: Node) -> dict[int, Entry]:
 
 
 def test_replay_matches_the_live_state_at_every_version(runtime: Runtime) -> None:
-    snapshots = {0: _entries(runtime.root)}
+    snapshots = {0: _entries(runtime.node)}
     proposals = [
         [
             Operation(
@@ -35,9 +35,9 @@ def test_replay_matches_the_live_state_at_every_version(runtime: Runtime) -> Non
 
     for index, operations in enumerate(proposals, start=1):
         runtime.apply_proposal(Proposal(proposal_id=f"p{index}", operations=operations))
-        snapshots[index] = _entries(runtime.root)
+        snapshots[index] = _entries(runtime.node)
 
-    live = runtime.root
+    live = runtime.node
     assert set(live.version_index) == {0, 1, 2, 3}
     for version, expected in snapshots.items():
         rebuilt = replay(live, version)
@@ -47,7 +47,7 @@ def test_replay_matches_the_live_state_at_every_version(runtime: Runtime) -> Non
 
 def test_replay_of_version_zero_returns_the_pre_seeded_genesis(runtime: Runtime) -> None:
     """The genesis snapshot holds the pre-seeded entries, which no event created."""
-    live = runtime.root
+    live = runtime.node
     runtime.apply_proposal(
         Proposal(
             proposal_id="p1",
@@ -60,7 +60,7 @@ def test_replay_of_version_zero_returns_the_pre_seeded_genesis(runtime: Runtime)
         )
     )
 
-    rebuilt = replay(runtime.root, 0)
+    rebuilt = replay(runtime.node, 0)
     assert rebuilt.entries == _entries(live)
     assert set(rebuilt.entries) == {1, 2, 3}
     assert state_hash(rebuilt) == live.version_index[0]
@@ -77,7 +77,7 @@ def test_replay_reproduces_a_superseded_fact(runtime: Runtime) -> None:
             ],
         )
     )
-    live = runtime.root
+    live = runtime.node
     rebuilt = replay(live, live.version)
 
     assert rebuilt.entries == _entries(live)

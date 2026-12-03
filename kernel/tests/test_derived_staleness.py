@@ -12,7 +12,7 @@ Guarantees guarded here:
 
 from __future__ import annotations
 
-from conftest import FakeClock, build_seeded_root
+from conftest import FakeClock, build_seeded_node
 from statekernel import Node, Operation, Proposal, Runtime, replay
 
 
@@ -63,17 +63,17 @@ def _mixed_proposals() -> list[Proposal]:
 
 def _runtime_with_snapshots() -> tuple[Runtime, dict[int, dict]]:
     """A node built through the mixed proposals, with the state of every version."""
-    runtime = Runtime(build_seeded_root(), clock=FakeClock())
-    snapshots: dict[int, dict] = {0: runtime.root.model_dump(mode="json")}
+    runtime = Runtime(build_seeded_node(), clock=FakeClock())
+    snapshots: dict[int, dict] = {0: runtime.node.model_dump(mode="json")}
     for proposal in _mixed_proposals():
         runtime.apply_proposal(proposal)
-        snapshots[runtime.root.version] = runtime.root.model_dump(mode="json")
+        snapshots[runtime.node.version] = runtime.node.model_dump(mode="json")
     return runtime, snapshots
 
 
 def test_replay_at_every_version_equals_the_live_node(runtime: Runtime) -> None:
     runtime, snapshots = _runtime_with_snapshots()
-    live = runtime.root
+    live = runtime.node
 
     for version, expected in snapshots.items():
         rebuilt = replay(live, version)
@@ -98,8 +98,8 @@ def test_the_stale_flag_follows_the_dependency(runtime: Runtime) -> None:
 def test_every_version_is_in_the_index(runtime: Runtime) -> None:
     runtime, snapshots = _runtime_with_snapshots()
 
-    assert sorted(runtime.root.version_index) == sorted(snapshots)
-    assert sorted(replay(runtime.root, runtime.root.version).version_index) == sorted(snapshots)
+    assert sorted(runtime.node.version_index) == sorted(snapshots)
+    assert sorted(replay(runtime.node, runtime.node.version).version_index) == sorted(snapshots)
 
 
 def test_the_node_holds_no_staleness_setting() -> None:

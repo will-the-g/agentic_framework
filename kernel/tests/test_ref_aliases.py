@@ -54,16 +54,16 @@ def test_an_alias_resolves_to_the_concrete_id_in_the_stored_event(runtime: Runti
         )
     )
 
-    goal_event, task_event = runtime.root.events
+    goal_event, task_event = runtime.node.events
     assert "ref" not in goal_event.operation["parameters"]
     assert "ref" not in task_event.operation["parameters"]
     goal_id = goal_event.operation["parameters"]["id"]
     assert task_event.operation["parameters"]["fields"]["goal_id"] == goal_id
-    assert runtime.root.entries[goal_id].kind == "goal"
+    assert runtime.node.entries[goal_id].kind == "goal"
 
 
 def test_replay_at_every_version_equals_the_live_state_after_an_alias(runtime: Runtime) -> None:
-    snapshots = {0: _entries(runtime.root)}
+    snapshots = {0: _entries(runtime.node)}
     runtime.apply_proposal(
         Proposal(
             proposal_id="p1",
@@ -80,9 +80,9 @@ def test_replay_at_every_version_equals_the_live_state_after_an_alias(runtime: R
             ],
         )
     )
-    snapshots[1] = _entries(runtime.root)
+    snapshots[1] = _entries(runtime.node)
 
-    live = runtime.root
+    live = runtime.node
     for version, expected in snapshots.items():
         rebuilt = replay(live, version)
         assert rebuilt.entries == expected
@@ -241,17 +241,17 @@ def test_an_alias_works_wherever_an_id_is_accepted(runtime: Runtime) -> None:
     )
 
     fact = next(
-        entry for entry in runtime.root.entries.values() if entry.fields.get("type") == "m"
+        entry for entry in runtime.node.entries.values() if entry.fields.get("type") == "m"
     )
     retracted = next(
-        entry for entry in runtime.root.entries.values() if entry.fields.get("type") == "n"
+        entry for entry in runtime.node.entries.values() if entry.fields.get("type") == "n"
     )
     goal = next(
-        entry for entry in runtime.root.entries.values() if entry.fields.get("description") == "A"
+        entry for entry in runtime.node.entries.values() if entry.fields.get("description") == "A"
     )
     task = next(
         entry
-        for entry in runtime.root.entries.values()
+        for entry in runtime.node.entries.values()
         if entry.kind == "task" and entry.fields.get("description") == "T"
     )
     assert retracted.validity == "retracted"

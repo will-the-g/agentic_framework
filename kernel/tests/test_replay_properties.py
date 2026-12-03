@@ -10,7 +10,7 @@ from __future__ import annotations
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from conftest import FakeClock, build_seeded_root
+from conftest import FakeClock, build_seeded_node
 from statekernel import (
     Entry,
     Node,
@@ -46,7 +46,7 @@ def _valid_entries(root: Node, kind: str) -> list[Entry]:
 
 def _proposal_for(runtime: Runtime, choice: str, index: int) -> Proposal:
     """A proposal that is valid against the state as it stands."""
-    root = runtime.root
+    root = runtime.node
     goals = _valid_entries(root, "goal")
     facts = _valid_entries(root, "fact")
     tasks = _valid_entries(root, "task")
@@ -144,7 +144,7 @@ def _entries(node: Node) -> dict[int, Entry]:
 
 
 def _runtime() -> Runtime:
-    return Runtime(build_seeded_root(), clock=FakeClock())
+    return Runtime(build_seeded_node(), clock=FakeClock())
 
 
 def _run(runtime: Runtime, program: list[str]) -> None:
@@ -156,13 +156,13 @@ def _run(runtime: Runtime, program: list[str]) -> None:
 @given(program=PROGRAMS)
 def test_replay_reproduces_the_live_state_for_any_program(program: list[str]) -> None:
     runtime = _runtime()
-    snapshots = {0: _entries(runtime.root)}
+    snapshots = {0: _entries(runtime.node)}
 
     for index, choice in enumerate(program, start=1):
         runtime.apply_proposal(_proposal_for(runtime, choice, index))
-        snapshots[index] = _entries(runtime.root)
+        snapshots[index] = _entries(runtime.node)
 
-    live = runtime.root
+    live = runtime.node
     for version, expected in snapshots.items():
         rebuilt = replay(live, version)
         assert rebuilt.entries == expected
@@ -175,7 +175,7 @@ def test_ids_stay_unique_for_any_program(program: list[str]) -> None:
     runtime = _runtime()
     _run(runtime, program)
 
-    ids = [entry.id for entry in runtime.root.entries.values()]
+    ids = [entry.id for entry in runtime.node.entries.values()]
     assert len(ids) == len(set(ids))
 
 
@@ -185,5 +185,5 @@ def test_no_event_log_mentions_an_alias(program: list[str]) -> None:
     runtime = _runtime()
     _run(runtime, program)
 
-    for event in runtime.root.events:
+    for event in runtime.node.events:
         assert "ref" not in event.operation.get("parameters", {})

@@ -12,7 +12,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from conftest import FakeClock, build_seeded_root
+from conftest import FakeClock, build_seeded_node
 from statekernel import Operation, Proposal, Rejection, Runtime
 
 
@@ -64,7 +64,7 @@ def test_a_refusal_in_the_second_operation_names_it(runtime: Runtime) -> None:
 @settings(max_examples=200, deadline=None)
 @given(good=st.integers(min_value=0, max_value=3), kind=st.sampled_from(sorted(BAD_OPERATIONS)))
 def test_every_refusal_names_the_bad_operation(good: int, kind: str) -> None:
-    runtime = Runtime(build_seeded_root(), clock=FakeClock())
+    runtime = Runtime(build_seeded_node(), clock=FakeClock())
     operations = [_good_operation(index) for index in range(good)]
     operations.append(BAD_OPERATIONS[kind])
 
@@ -77,8 +77,8 @@ def test_every_refusal_names_the_bad_operation(good: int, kind: str) -> None:
 @settings(max_examples=50, deadline=None)
 @given(good=st.integers(min_value=0, max_value=3))
 def test_a_refused_proposal_leaves_the_state_untouched(good: int) -> None:
-    runtime = Runtime(build_seeded_root(), clock=FakeClock())
-    before = runtime.root.model_dump(mode="json")
+    runtime = Runtime(build_seeded_node(), clock=FakeClock())
+    before = runtime.node.model_dump(mode="json")
 
     with pytest.raises(Rejection):
         runtime.apply_proposal(
@@ -89,4 +89,4 @@ def test_a_refused_proposal_leaves_the_state_untouched(good: int) -> None:
             )
         )
 
-    assert runtime.root.model_dump(mode="json") == before
+    assert runtime.node.model_dump(mode="json") == before
