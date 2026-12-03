@@ -195,6 +195,12 @@ class Rejection(Exception):
             f"field={self.field!r}, message={self.message!r})"
         )
 
+    def with_op_index(self, index: int) -> Rejection:
+        """The rejection, carrying the index of the operation that caused it."""
+        if self.op_index is None:
+            self.op_index = index
+        return self
+
 
 def canonical_json(data: Any) -> str:
     """Canonical JSON encoding: sorted keys, compact separators."""

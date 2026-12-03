@@ -117,7 +117,11 @@ def validate_aliases(proposal: Proposal, node: Node | None) -> None:
     """Check the aliases of a proposal: definitions are unique and never used early."""
     definitions = _definitions(proposal)
     for index, operation in enumerate(proposal.operations):
-        for alias in used_aliases(operation, node):
+        try:
+            aliases = used_aliases(operation, node)
+        except Rejection as rejection:
+            raise rejection.with_op_index(index) from None
+        for alias in aliases:
             defined_at = definitions.get(alias)
             if defined_at is not None and defined_at >= index:
                 raise Rejection(

@@ -113,10 +113,13 @@ class Runtime:
         aliases: dict[str, int] = {}
         seen: dict[tuple[int, str], Any] = {}
         for index, operation in enumerate(proposal.operations):
-            resolved = resolve_operation(operation, working, aliases)
-            check_references(working, resolved, index)
-            check_semantics(working, resolved, index, seen)
-            specs = apply_operation(context, resolved, index, self._clock)
+            try:
+                resolved = resolve_operation(operation, working, aliases)
+                check_references(working, resolved, index)
+                check_semantics(working, resolved, index, seen)
+                specs = apply_operation(context, resolved, index, self._clock)
+            except Rejection as rejection:
+                raise rejection.with_op_index(index) from None
             _remember_alias(operation, specs, aliases)
         decision = self._policy(proposal, working)
         if decision.decision == "deny":

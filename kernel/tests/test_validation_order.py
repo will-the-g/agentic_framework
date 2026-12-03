@@ -1,4 +1,7 @@
-"""Guarantee: a refusal names the stage that refused it, and the stages run in order."""
+"""Guarantee: a refusal names the stage that refused it, and the stages run in order.
+
+A refusal raised while an operation is being applied also names that operation.
+"""
 
 from __future__ import annotations
 
@@ -119,3 +122,29 @@ def test_the_earliest_stage_wins(runtime: Runtime) -> None:
             )
         )
     assert error.value.stage == "references"
+
+
+def test_a_refusal_names_the_operation_that_caused_it(runtime: Runtime) -> None:
+    """A refusal raised while an operation is applied names that operation."""
+    with pytest.raises(Rejection) as error:
+        runtime.apply_proposal(
+            Proposal(
+                proposal_id="p",
+                operations=[
+                    Operation(
+                        type="add_entry",
+                        parameters={
+                            "kind": "fact",
+                            "fields": {"type": "t", "value": "v", "source": "model"},
+                        },
+                    ),
+                    Operation(
+                        type="update_entry",
+                        parameters={"id": {"ref": "nope"}, "fields": {"value": "x"}},
+                    ),
+                ],
+            )
+        )
+
+    assert error.value.rule == "unknown_ref"
+    assert error.value.op_index == 1
