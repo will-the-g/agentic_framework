@@ -59,13 +59,11 @@ class Runtime:
         clock: Clock = system_clock,
         policy: Policy | None = None,
         profile: Profile | None = None,
-        derive_stale: bool = True,
     ) -> None:
         self._root = root if root is not None else Node(partition_id="root")
         self._clock = clock
         self._policy = policy if policy is not None else allow_all
         self._profile = profile if profile is not None else DEFAULT_PROFILE
-        self._derive_stale = derive_stale
 
     @property
     def root(self) -> Node:
@@ -108,7 +106,6 @@ class Runtime:
             version=version,
             author=proposal.author,
             proposal_id=proposal.proposal_id,
-            derive_stale=self._derive_stale,
         )
         aliases: dict[str, int] = {}
         seen: dict[tuple[int, str], Any] = {}

@@ -168,8 +168,6 @@ HANDLERS: dict[str, Callable[[Context, Operation, str], list[EventSpec]]] = {
 
 def stale_specs(ctx: Context, affected_id: int, reason: str) -> list[EventSpec]:
     """Mark the entries that depend on the changed entry, or on what it supersedes."""
-    if not ctx.derive_stale:
-        return []
     affected = _affected_ids(ctx.target, affected_id)
     specs: list[EventSpec] = []
     for entry in list(ctx.target.entries.values()):
@@ -247,7 +245,6 @@ def apply_concrete_operation(
         version=version,
         author=author,
         proposal_id=proposal_id,
-        derive_stale=True,
     )
     handler(context, operation, event_id)
 

@@ -92,7 +92,6 @@ class Context:
     version: int
     author: Author
     proposal_id: str
-    derive_stale: bool
     event_seq: int = 0
 
     def reserve_event_id(self) -> str:

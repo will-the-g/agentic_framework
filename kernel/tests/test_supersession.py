@@ -116,29 +116,6 @@ def test_retracting_an_entry_makes_its_dependents_stale(runtime: Runtime) -> Non
     assert runtime.root.entries[3].stale is True
 
 
-def test_derived_changes_can_be_switched_off(seeded_root, clock) -> None:
-    runtime = Runtime(seeded_root, clock=clock, derive_stale=False)
-    runtime.apply_proposal(
-        Proposal(
-            proposal_id="p1",
-            operations=[Operation(type="link", parameters={"id": 3, "depends_on": [2]})],
-        )
-    )
-    runtime.apply_proposal(
-        Proposal(
-            proposal_id="p2",
-            operations=[
-                Operation(
-                    type="update_entry", parameters={"id": 2, "fields": {"value": "a newer value"}}
-                )
-            ],
-        )
-    )
-
-    assert runtime.root.entries[3].stale is False
-    assert runtime.root.entries[2].validity == "superseded"
-
-
 def _build_dependent(runtime: Runtime) -> None:
     """Add a fact that depends on the seeded fact."""
     runtime.apply_proposal(
@@ -287,6 +264,46 @@ def test_replay_at_every_version_equals_the_live_state(runtime: Runtime) -> None
         rebuilt = replay(live, version)
         assert rebuilt.entries == expected
         assert state_hash(rebuilt) == live.version_index[version]
+
+
+def _stale_flags(node: Node) -> dict[int, bool]:
+    """The stale flag of every entry, by id."""
+    return {entry_id: entry.stale for entry_id, entry in node.entries.items()}
+
+
+def test_replay_at_every_version_gives_the_same_stale_flags(runtime: Runtime) -> None:
+    """Staleness is derived, so the replayed flags are the live ones."""
+    snapshots: dict[int, dict[int, bool]] = {}
+    _build_dependent(runtime)
+    snapshots[runtime.root.version] = _stale_flags(runtime.root)
+    _supersede_the_fact(runtime)
+    snapshots[runtime.root.version] = _stale_flags(runtime.root)
+    dependent = _dependent(runtime)
+    runtime.apply_proposal(
+        Proposal(
+            proposal_id="p3",
+            operations=[Operation(type="confirm_entry", parameters={"id": dependent.id})],
+        )
+    )
+    snapshots[runtime.root.version] = _stale_flags(runtime.root)
+    successor = _successor(runtime, 2)
+    runtime.apply_proposal(
+        Proposal(
+            proposal_id="p4",
+            operations=[
+                Operation(
+                    type="update_entry",
+                    parameters={"id": successor.id, "fields": {"value": "newer still"}},
+                )
+            ],
+        )
+    )
+    snapshots[runtime.root.version] = _stale_flags(runtime.root)
+
+    live = runtime.root
+    for version, expected in snapshots.items():
+        rebuilt = replay(live, version)
+        assert _stale_flags(rebuilt) == expected
 
 
 def _retract_the_fact(runtime: Runtime) -> None:
