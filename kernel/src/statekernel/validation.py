@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from .kinds import TASK
 from .models import (
     ADD_ENTRY,
     CONFIRM_ENTRY,
@@ -29,7 +28,6 @@ from .refs import validate_aliases
 from .semantics import (
     check_confirm_semantics,
     check_named_entries_valid,
-    check_new_task_semantics,
     check_update_semantics,
 )
 
@@ -126,5 +124,3 @@ def check_semantics(
         check_update_semantics(target, operation, index, seen)
     elif operation.type == CONFIRM_ENTRY:
         check_confirm_semantics(target, operation, index)
-    elif operation.type == ADD_ENTRY and operation.parameters["kind"] == TASK:
-        check_new_task_semantics(target, operation, index)

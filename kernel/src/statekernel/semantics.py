@@ -3,13 +3,15 @@
 These checks run against the node as it stands after the earlier operations of the
 same proposal, so an operation may refer to an entry that an earlier operation
 created.
+
+The kernel checks the structure of the state, not its meaning: whether a task
+belongs to a goal that is still open is the model's judgement, not the kernel's.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from .kinds import TASK
 from .models import (
     STAGE_SEMANTICS,
     Entry,
@@ -76,36 +78,9 @@ def _current_version(target: Node, entry_id: int) -> int | None:
 def check_update_semantics(
     target: Node, operation: Operation, index: int, seen: dict[tuple[int, str], Any]
 ) -> None:
-    """An update is consistent with the proposal and with its goal."""
+    """An update gives one value per field, and is consistent with the proposal."""
     entry = target.entries[operation.parameters["id"]]
     _check_contradictory(entry.id, operation.parameters["fields"], index, seen)
-    if entry.kind != TASK or operation.parameters["fields"].get("status") != "done":
-        return
-    effective = {**entry.fields, **operation.parameters["fields"]}
-    goal = target.entries.get(effective["goal_id"])
-    if goal is not None and goal.fields.get("status") == "abandoned":
-        raise Rejection(
-            STAGE_SEMANTICS,
-            "task_done_on_abandoned_goal",
-            f"task {entry.id} cannot be done while goal {goal.id} is abandoned",
-            op_index=index,
-            field="status",
-            expected="the goal to be active or completed",
-        )
-
-def check_new_task_semantics(target: Node, operation: Operation, index: int) -> None:
-    """A task is not added to a goal that is closed."""
-    goal = target.entries.get(operation.parameters["fields"]["goal_id"])
-    if goal is None or goal.fields.get("status") not in ("completed", "abandoned"):
-        return
-    raise Rejection(
-        STAGE_SEMANTICS,
-        "task_on_closed_goal",
-        f"goal {goal.id} is {goal.fields['status']} and takes no new tasks",
-        op_index=index,
-        field="goal_id",
-        expected="a goal that is active",
-    )
 
 def _check_contradictory(
     entry_id: int, fields: dict[str, Any], index: int, seen: dict[tuple[int, str], Any]
