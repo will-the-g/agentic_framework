@@ -16,9 +16,7 @@ TOOL_NAME = "update_state"
 
 TOOL_DESCRIPTION = (
     "Record what you know in the state. The state is your own record: the facts "
-    "you have learned, the work you have planned, the items you have set up. It is "
-    "not a log of the tools you called: the tools already left their trace, and "
-    "the world they read is not yours to copy.\n"
+    "you have learned, the work you have planned, the items you have set up.\n"
     "Send every operation to apply in one call, in order. Each operation has a type "
     "and its parameters; the types and the parameters each one takes are listed "
     "below. An entry id may be an integer, or an alias {\"ref\": \"<alias>\"} that "

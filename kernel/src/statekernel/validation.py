@@ -23,7 +23,14 @@ from .models import (
     Proposal,
     Rejection,
 )
-from .parameters import CALLABLE_OPERATIONS, OPERATION_PARAMETERS, check_parameter_types
+from .parameters import (
+    CALLABLE_OPERATIONS,
+    HARNESS_AUTHORS,
+    HARNESS_OPERATIONS,
+    MODEL_OPERATIONS,
+    OPERATION_PARAMETERS,
+    check_parameter_types,
+)
 from .refs import validate_aliases
 from .semantics import (
     check_confirm_semantics,
@@ -73,11 +80,20 @@ def validate_operation_types(proposal: Proposal) -> None:
                 field="type",
                 expected=f"one of {sorted(CALLABLE_OPERATIONS)}",
             )
+        if operation.type in HARNESS_OPERATIONS and proposal.author not in HARNESS_AUTHORS:
+            raise Rejection(
+                STAGE_OPERATION_TYPES,
+                "harness_operation",
+                f"{operation.type} belongs to the harness and is not offered to a model",
+                op_index=index,
+                field="type",
+                expected=f"one of {sorted(MODEL_OPERATIONS)}",
+            )
 
 def validate_parameters(proposal: Proposal, node: Node | None) -> None:
     """Every operation carries the right fields, with the right types and enums."""
     for index, operation in enumerate(proposal.operations):
-        required, optional = OPERATION_PARAMETERS[operation.type]
+        required, optional, _owner = OPERATION_PARAMETERS[operation.type]
         params = operation.parameters
         if operation.type == ADD_ENTRY and "id" in params:
             raise Rejection(

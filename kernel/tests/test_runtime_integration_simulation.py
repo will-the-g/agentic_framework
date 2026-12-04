@@ -84,6 +84,7 @@ def _proposal_one() -> Proposal:
 
 def _proposal_two() -> Proposal:
     return Proposal(
+                author="tool",
         proposal_id="proposal_2",
         operations=[
             Operation(

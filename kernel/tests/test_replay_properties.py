@@ -136,7 +136,8 @@ def _add_fact(ref: str | None = None) -> Operation:
 
 def _proposal(index: int, *operations: Operation) -> Proposal:
     """A proposal against the node, from the host."""
-    return Proposal(proposal_id=f"p{index}", operations=list(operations))
+    author = "tool" if any(op.type.startswith("record_tool_") for op in operations) else "model"
+    return Proposal(proposal_id=f"p{index}", operations=list(operations), author=author)
 
 
 def _entries(node: Node) -> dict[int, Entry]:

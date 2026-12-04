@@ -14,7 +14,7 @@ from pydantic.fields import FieldInfo
 
 from .kinds import KINDS
 from .models import Node, Proposal, Rejection
-from .parameters import OPERATION_PARAMETERS
+from .parameters import MODEL_OPERATIONS, OPERATION_PARAMETERS
 
 ALIAS_FORM = '{"ref": "<alias>"}'
 ALIAS_NOTE = (
@@ -65,7 +65,7 @@ def operation_help_block(operation: str) -> str:
     The block is the same text the full help gives for that operation, so the
     tool that refuses a proposal can show the model what the operation expects.
     """
-    required, optional = OPERATION_PARAMETERS[operation]
+    required, optional, _owner = OPERATION_PARAMETERS[operation]
     return "\n".join(
         [
             operation,
@@ -76,9 +76,9 @@ def operation_help_block(operation: str) -> str:
 
 
 def _operations_text() -> list[str]:
-    """The lines that list the operations and their parameters."""
+    """The lines that list the operations a model may propose, with their parameters."""
     lines: list[str] = []
-    for operation in sorted(OPERATION_PARAMETERS):
+    for operation in sorted(MODEL_OPERATIONS):
         lines.append(operation_help_block(operation))
         lines.append("")
     return lines

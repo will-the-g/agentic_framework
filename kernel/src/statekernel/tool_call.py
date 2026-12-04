@@ -24,7 +24,7 @@ from .models import (
     Rejection,
     ToolReply,
 )
-from .parameters import CALLABLE_OPERATIONS
+from .parameters import MODEL_OPERATIONS
 from .runtime import Runtime
 
 
@@ -182,7 +182,7 @@ def _operation_at(rejection: Rejection, proposal: Proposal | None) -> str | None
     if rejection.op_index < 0 or rejection.op_index >= len(proposal.operations):
         return None
     operation = proposal.operations[rejection.op_index].type
-    if operation not in CALLABLE_OPERATIONS:
+    if operation not in MODEL_OPERATIONS:
         return None
     return operation
 

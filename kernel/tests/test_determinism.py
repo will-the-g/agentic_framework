@@ -27,10 +27,21 @@ PROPOSALS = [
 ]
 
 
+def _author(operations: list[Operation]) -> str:
+    """The author of a proposal: the harness writes the tool calls."""
+    return "tool" if any(op.type.startswith("record_tool_") for op in operations) else "model"
+
+
 def _run() -> tuple[str, str]:
     runtime = Runtime(build_seeded_node(), clock=FakeClock())
     for index, operations in enumerate(PROPOSALS, start=1):
-        runtime.apply_proposal(Proposal(proposal_id=f"p{index}", operations=operations))
+        runtime.apply_proposal(
+            Proposal(
+                proposal_id=f"p{index}",
+                operations=operations,
+                author=_author(operations),
+            )
+        )
     return state_hash(runtime.node), render(build_view(runtime.node))
 
 
@@ -45,7 +56,13 @@ def test_two_runs_give_the_same_state_hash_and_the_same_prompt() -> None:
 def test_the_prompt_reports_the_state_it_was_built_from() -> None:
     runtime = Runtime(build_seeded_node(), clock=FakeClock())
     for index, operations in enumerate(PROPOSALS, start=1):
-        runtime.apply_proposal(Proposal(proposal_id=f"p{index}", operations=operations))
+        runtime.apply_proposal(
+            Proposal(
+                proposal_id=f"p{index}",
+                operations=operations,
+                author=_author(operations),
+            )
+        )
 
     prompt = render(build_view(runtime.node))
 

@@ -57,7 +57,8 @@ class Script:
 
 def _proposal(proposal_id: str, *operations: Operation) -> Proposal:
     """A proposal from the host."""
-    return Proposal(proposal_id=proposal_id, operations=list(operations))
+    author = "tool" if any(op.type.startswith("record_tool_") for op in operations) else "model"
+    return Proposal(proposal_id=proposal_id, operations=list(operations), author=author)
 
 
 def _add_entry(kind: str, fields: dict[str, Any], **extra: Any) -> Operation:

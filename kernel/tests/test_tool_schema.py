@@ -14,7 +14,7 @@ from __future__ import annotations
 from statekernel import build_tool_schema, operation_help
 from statekernel.help import operation_help_block
 from statekernel.ops import HANDLERS
-from statekernel.parameters import CALLABLE_OPERATIONS
+from statekernel.parameters import HARNESS_OPERATIONS, MODEL_OPERATIONS
 from statekernel.tool_schema import operation_specs
 
 INTERNAL_OPERATIONS = ("mark_stale",)
@@ -43,11 +43,11 @@ def _enum() -> list[str]:
     return list(items["properties"]["type"]["enum"])
 
 
-def test_the_enum_holds_every_operation_the_kernel_applies() -> None:
-    applicable = sorted(set(HANDLERS) - set(INTERNAL_OPERATIONS))
+def test_the_enum_holds_the_operations_a_model_may_propose() -> None:
+    applicable = sorted(set(HANDLERS) - set(INTERNAL_OPERATIONS) - set(HARNESS_OPERATIONS))
 
     assert sorted(_enum()) == applicable
-    assert sorted(_enum()) == sorted(CALLABLE_OPERATIONS)
+    assert sorted(_enum()) == sorted(MODEL_OPERATIONS)
 
 
 def test_the_enum_holds_the_operations_the_help_describes() -> None:
@@ -60,7 +60,7 @@ def test_the_required_parameters_match_what_the_kernel_enforces() -> None:
     from statekernel.parameters import OPERATION_PARAMETERS
 
     for spec in operation_specs(operation_help()):
-        required, optional = OPERATION_PARAMETERS[spec.name]
+        required, optional, _owner = OPERATION_PARAMETERS[spec.name]
         assert set(spec.required) == set(required)
         assert set(spec.optional) == set(optional)
 

@@ -58,7 +58,7 @@ def _runtime_with_results(*tool_names: str) -> Runtime:
     runtime = Runtime(build_seeded_node(), clock=FakeClock())
     for index, tool_name in enumerate(tool_names, start=1):
         runtime.apply_proposal(
-            Proposal(proposal_id=f"t{index}", operations=[_tool_result(tool_name)])
+            Proposal(proposal_id=f"t{index}", operations=[_tool_result(tool_name)], author="tool")
         )
     return runtime
 
@@ -88,7 +88,9 @@ def test_two_recorded_tool_results_render_both_ids() -> None:
 
 def test_the_rendered_id_is_the_one_the_provenance_check_accepts() -> None:
     runtime = Runtime(build_seeded_node(), clock=FakeClock(), profile=STRICT_PROFILE)
-    runtime.apply_proposal(Proposal(proposal_id="t", operations=[_tool_result("search")]))
+    runtime.apply_proposal(
+        Proposal(proposal_id="t", operations=[_tool_result("search")], author="tool")
+    )
     tool_event = _tool_event_id(runtime.render_prompt(), "search")
 
     runtime.apply_proposal(

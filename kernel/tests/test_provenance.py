@@ -28,6 +28,7 @@ from statekernel import (
 def _tool_result_proposal() -> Proposal:
     """A proposal that records the result of a tool call."""
     return Proposal(
+                author="tool",
         proposal_id="tool",
         operations=[
             Operation(
@@ -95,6 +96,7 @@ def test_a_tool_fact_naming_an_event_that_is_not_a_tool_result_is_refused(
     runtime = _strict_runtime(seeded_node, clock)
     runtime.apply_proposal(
         Proposal(
+                author="tool",
             proposal_id="request",
             operations=[
                 Operation(
@@ -129,6 +131,7 @@ def test_a_tool_result_recorded_in_the_same_proposal_is_enough(seeded_node, cloc
 
     runtime.apply_proposal(
         Proposal(
+                author="tool",
             proposal_id="both",
             operations=[
                 Operation(

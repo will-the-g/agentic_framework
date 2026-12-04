@@ -16,7 +16,7 @@ from __future__ import annotations
 from statekernel import STRICT_PROFILE, get_profile
 from statekernel.help import ALIAS_FORM, operation_help
 from statekernel.kinds import KINDS
-from statekernel.parameters import OPERATION_PARAMETERS
+from statekernel.parameters import MODEL_OPERATIONS, OPERATION_PARAMETERS
 
 
 def _block(text: str, operation: str) -> list[str]:
@@ -39,7 +39,7 @@ def _required_names(text: str, operation: str) -> set[str]:
 def test_every_operation_a_model_may_propose_appears() -> None:
     text = operation_help()
 
-    for operation in OPERATION_PARAMETERS:
+    for operation in MODEL_OPERATIONS:
         assert operation in text
 
 
@@ -59,7 +59,8 @@ def test_every_kind_appears_with_its_fields() -> None:
 def test_the_required_parameters_match_what_the_validator_enforces() -> None:
     text = operation_help()
 
-    for operation, (required, _optional) in OPERATION_PARAMETERS.items():
+    for operation in MODEL_OPERATIONS:
+        required, _optional, _owner = OPERATION_PARAMETERS[operation]
         assert _required_names(text, operation) == set(required)
 
 

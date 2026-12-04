@@ -23,20 +23,42 @@ from .models import (
 )
 from .refs import alias_name, expect_id, expect_id_list, placeholder_fields
 
-OPERATION_PARAMETERS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
-    ADD_ENTRY: (frozenset({"kind", "fields"}), frozenset({"depends_on", "ref"})),
-    UPDATE_ENTRY: (frozenset({"id", "fields"}), frozenset()),
-    RETRACT_ENTRY: (frozenset({"id", "reason"}), frozenset()),
-    LINK: (frozenset({"id", "depends_on"}), frozenset()),
-    CONFIRM_ENTRY: (frozenset({"id"}), frozenset()),
-    RECORD_TOOL_REQUEST: (frozenset({"tool_name", "parameters"}), frozenset()),
+MODEL_OWNED = "model"
+HARNESS_OWNED = "harness"
+
+# Every operation, its parameters and who may propose it. The harness owns the
+# operations that record what the harness itself did, so a model-authored proposal
+# may not contain them.
+OPERATION_PARAMETERS: dict[str, tuple[frozenset[str], frozenset[str], str]] = {
+    ADD_ENTRY: (
+        frozenset({"kind", "fields"}),
+        frozenset({"depends_on", "ref"}),
+        MODEL_OWNED,
+    ),
+    UPDATE_ENTRY: (frozenset({"id", "fields"}), frozenset(), MODEL_OWNED),
+    RETRACT_ENTRY: (frozenset({"id", "reason"}), frozenset(), MODEL_OWNED),
+    LINK: (frozenset({"id", "depends_on"}), frozenset(), MODEL_OWNED),
+    CONFIRM_ENTRY: (frozenset({"id"}), frozenset(), MODEL_OWNED),
+    RECORD_TOOL_REQUEST: (
+        frozenset({"tool_name", "parameters"}),
+        frozenset(),
+        HARNESS_OWNED,
+    ),
     RECORD_TOOL_RESULT: (
         frozenset({"tool_name", "parameters", "status"}),
         frozenset({"output", "error"}),
+        HARNESS_OWNED,
     ),
 }
 
 CALLABLE_OPERATIONS = frozenset(OPERATION_PARAMETERS)
+MODEL_OPERATIONS = frozenset(
+    name for name, (_, _, owner) in OPERATION_PARAMETERS.items() if owner == MODEL_OWNED
+)
+HARNESS_OPERATIONS = frozenset(
+    name for name, (_, _, owner) in OPERATION_PARAMETERS.items() if owner == HARNESS_OWNED
+)
+HARNESS_AUTHORS = frozenset({"tool", "system"})
 
 def check_parameter_types(operation: Operation, index: int) -> None:
     params = operation.parameters
