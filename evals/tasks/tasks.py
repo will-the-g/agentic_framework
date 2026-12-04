@@ -1,0 +1,117 @@
+"""The Inspect tasks: one per condition, over the same instances.
+
+Every condition sees the same instances, the same domain tools, the same events
+and the same limits; only the state mechanism differs.
+"""
+
+from __future__ import annotations
+
+import json
+
+from inspect_ai import Task
+from inspect_ai.dataset import MemoryDataset, Sample
+
+from conditions.builders import make_solver
+from generator.grammar import KINDS, TEMPLATES, fact_values, world_state
+from generator.instances import Instance, generate, spec_from_dict, spec_to_dict
+from scorers.grader import grader
+
+EPOCHS = 3
+MESSAGE_LIMIT = 25
+TOKEN_LIMIT = 60000
+TIME_LIMIT = 300
+SEEDS = 2
+
+
+def instance_sample(instance: Instance, condition: str) -> Sample:
+    """The sample of an instance: the question, the target and the metadata."""
+    target = {
+        "oracle": instance.oracle,
+        "stale": instance.stale,
+        "world": instance.oracle_world,
+        "tolerance": instance.spec.tolerance,
+    }
+    metadata = {
+        "template": instance.spec.template,
+        "kind": instance.spec.kind,
+        "channel": instance.channel,
+        "depth": instance.depth,
+        "condition": condition,
+        "hash": instance.hash,
+        "spec": spec_to_dict(instance.spec),
+        "oracle": instance.oracle,
+        "stale": instance.stale,
+        "world": instance.oracle_world,
+        "tolerance": instance.spec.tolerance,
+    }
+    return Sample(
+        id=f"{instance.spec.template}-{instance.spec.kind}-{condition}-{instance.hash[:8]}",
+        input=instance.question,
+        target=json.dumps(target),
+        metadata=metadata,
+    )
+
+
+def samples(
+    condition: str,
+    templates: tuple[str, ...] = TEMPLATES,
+    kinds: tuple[str, ...] = KINDS,
+    seeds: int = SEEDS,
+) -> list[Sample]:
+    """The samples of a task: one per template, kind and seed."""
+    rows: list[Sample] = []
+    for template in templates:
+        for kind in kinds:
+            for seed in range(1, seeds + 1):
+                rows.append(instance_sample(generate(template, kind, seed), condition))
+    return rows
+
+
+def make_task(
+    condition: str,
+    templates: tuple[str, ...] = TEMPLATES,
+    kinds: tuple[str, ...] = KINDS,
+    seeds: int = SEEDS,
+) -> Task:
+    """The task of a condition."""
+    return Task(
+        name=f"state-kernel-{condition}",
+        dataset=MemoryDataset(samples=samples(condition, templates, kinds, seeds)),
+        solver=make_solver(condition),
+        scorer=grader(),
+        epochs=EPOCHS,
+        message_limit=MESSAGE_LIMIT,
+        token_limit=TOKEN_LIMIT,
+        time_limit=TIME_LIMIT,
+    )
+
+
+def tasks(
+    conditions: tuple[str, ...] = ("n", "t", "k"),
+    templates: tuple[str, ...] = TEMPLATES,
+    kinds: tuple[str, ...] = KINDS,
+    seeds: int = SEEDS,
+) -> list[Task]:
+    """The tasks of the study: one per condition."""
+    return [make_task(condition, templates, kinds, seeds) for condition in conditions]
+
+
+def instance_of(sample: Sample) -> Instance:
+    """The instance a sample was built from, rebuilt from its metadata."""
+    metadata = sample.metadata or {}
+    spec = metadata.get("spec")
+    if not isinstance(spec, dict):
+        raise ValueError("the sample carries no spec")
+    target = json.loads(str(sample.target))
+    rebuilt = spec_from_dict(spec)
+    return Instance(
+        spec=rebuilt,
+        question=str(sample.input),
+        oracle=dict(target["oracle"]),
+        stale=dict(target["stale"]),
+        oracle_world=dict(target["world"]),
+        stale_world=world_state(rebuilt, fact_values(rebuilt)),
+        hash=str(metadata["hash"]),
+        depth=int(metadata["depth"]),
+        channel=str(metadata["channel"]),
+    )
