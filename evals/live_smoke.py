@@ -32,6 +32,8 @@ from tasks.tasks import make_task
 
 MAX_CALLS = 150
 MAX_CONSECUTIVE_ERRORS = 5
+MAX_CONNECTIONS = 6
+MAX_RETRIES = 2
 MALFORMED_RATE = 0.10
 TOKEN_CAP = 60000
 INSTANCES_PER_CONDITION = 2
@@ -150,6 +152,8 @@ def run(
             task.generate_config = GenerateConfig(
                 temperature=float(settings.get("temperature", 0.0)),
                 reasoning_effort=str(settings.get("reasoning_effort", "medium")),
+                max_connections=MAX_CONNECTIONS,
+                max_retries=MAX_RETRIES,
             )
             eval_set(
                 task,
@@ -184,6 +188,8 @@ def _check_variance(report: Report, provider: str, settings: dict[str, Any]) -> 
     task.generate_config = GenerateConfig(
         temperature=float(settings.get("temperature", 0.0)),
         reasoning_effort=str(settings.get("reasoning_effort", "medium")),
+        max_connections=MAX_CONNECTIONS,
+        max_retries=MAX_RETRIES,
     )
     eval_set(
         task,
@@ -350,12 +356,21 @@ def _reasoning_parts(message: Any) -> list[Any]:
     return [part for part in content if getattr(part, "type", "") == "reasoning"]
 
 
+def _reasoning_text(message: Any) -> list[str]:
+    """The text of the reasoning parts of a message."""
+    texts: list[str] = []
+    for part in _reasoning_parts(message):
+        text = getattr(part, "reasoning", None) or getattr(part, "text", None)
+        if isinstance(text, str) and text.strip():
+            texts.append(text)
+    return texts
+
+
 def _check_reasoning(report: Report, samples: list[Any]) -> None:
     """The reasoning content, its round trip and whether it leaked into the answer."""
     with_reasoning = 0
     total = 0
     leaks = 0
-    signatures = 0
     for sample in samples:
         for message in sample.messages:
             if getattr(message, "role", "") != "assistant":
@@ -363,8 +378,6 @@ def _check_reasoning(report: Report, samples: list[Any]) -> None:
             total += 1
             if _reasoning_parts(message):
                 with_reasoning += 1
-                if _reasoning_signature(message):
-                    signatures += 1
         answer = str(getattr(getattr(sample, "output", None), "completion", "") or "")
         if THINK_MARK in answer:
             leaks += 1
@@ -380,10 +393,12 @@ def _check_reasoning(report: Report, samples: list[Any]) -> None:
         leaks == 0,
         f"{leaks} of {len(samples)} answers hold {THINK_MARK}",
     )
+    carried, dropped = _signatures(samples)
     report.add(
         "thought signatures preserved",
-        True,
-        f"{signatures} of {with_reasoning} answers carry a thought signature",
+        dropped == 0,
+        f"{carried} request(s) carried a thought signature; "
+        f"{dropped} signature(s) were dropped between two requests",
     )
 
 
@@ -405,35 +420,53 @@ def _round_trip(samples: list[Any]) -> tuple[int, int]:
             if index == 0:
                 continue
             earlier = transcript[:index]
-            if not any(_reasoning_parts(message) for message in earlier):
+            texts = [text for message in earlier for text in _reasoning_text(message)]
+            if not texts:
                 continue
             eligible += 1
-            if _request_replays(event):
+            if _request_carries(event, texts[-1]):
                 replayed += 1
     return eligible, replayed
 
 
-def _request_replays(event: Any) -> bool:
-    """True when the request carries the reasoning of the last assistant turn."""
+def _request_payload(event: Any) -> str:
+    """The payload the provider received, as text."""
     request = getattr(getattr(event, "call", None), "request", None)
     if not isinstance(request, dict):
-        return False
-    messages = request.get("messages", [])
-    if not isinstance(messages, list):
-        return False
-    for message in reversed(messages):
-        if not isinstance(message, dict) or message.get("role") != "assistant":
-            continue
-        return bool(message.get("reasoning_content"))
-    return False
+        return ""
+    return json.dumps(request, default=str)
 
 
-def _reasoning_signature(message: Any) -> bool:
-    """True when the reasoning of a message carries a thought signature."""
-    for part in _reasoning_parts(message):
-        if getattr(part, "thought_signature", None) or getattr(part, "signature", None):
-            return True
-    return False
+def _request_carries(event: Any, text: str) -> bool:
+    """True when the request carries the reasoning of an earlier assistant turn.
+
+    The providers put the reasoning in their own shape, so the text itself is
+    what is looked for.
+    """
+    payload = _request_payload(event)
+    return bool(text) and text in payload
+
+
+def _signatures(samples: list[Any]) -> tuple[int, int]:
+    """The thought signatures the requests carried, and the ones that were dropped.
+
+    A provider that signs its thinking keeps the signature in the history, so the
+    number of signatures in a request cannot go down. A provider that signs
+    nothing carries none, and the check holds for it too.
+    """
+    carried = 0
+    dropped = 0
+    for sample in samples:
+        previous = 0
+        for event in _model_events(sample):
+            payload = _request_payload(event)
+            count = payload.count("thoughtSignature") + payload.count('"signature"')
+            if previous and count < previous:
+                dropped += previous - count
+            previous = count
+            if count:
+                carried += 1
+    return carried, dropped
 
 
 def _model_events(sample: Any) -> list[Any]:
