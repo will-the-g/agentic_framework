@@ -2,25 +2,51 @@
 
 N keeps nothing. T keeps a list of todos and a list of notes. K keeps a kernel
 node, written through the tool the model is offered.
+
+The tools take their payload in the shape Inspect declares: the operations of
+`update_state` are a list of objects, the answer of `submit` is an object. A model
+that hands them over as a string is still understood, and the fact is recorded.
 """
 
 from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
-from inspect_ai.tool import ToolDef
+from inspect_ai.tool import ToolDef, ToolParams
 from statekernel import Node, Runtime, build_tool_schema, handle_update_state
-
-from worlds.world import tool_parameters
 
 TODO_PARAMETER = {"type": "string", "description": "The todos, one per line."}
 NOTE_PARAMETER = {"type": "string", "description": "The line to add to the notes."}
 OPERATIONS_PARAMETER = {
-    "type": "string",
-    "description": "The operations to apply, as a JSON list.",
+    "type": "array",
+    "description": "The operations to apply, in order.",
+    "items": {
+        "type": "object",
+        "properties": {
+            "type": {"type": "string"},
+            "parameters": {"type": "object"},
+        },
+        "required": ["type", "parameters"],
+    },
 }
+
+
+@dataclass
+class Flags:
+    """What the tools saw: whether their arguments arrived as a string."""
+
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+    def note(self, tool: str, stringified: bool) -> None:
+        """Record one tool call."""
+        self.calls.append({"tool": tool, "stringified": stringified})
+
+    @property
+    def stringified(self) -> int:
+        """How many tool calls arrived as a string."""
+        return sum(1 for call in self.calls if call["stringified"])
 
 
 @dataclass
@@ -29,7 +55,7 @@ class NoState:
 
     name: str = "n"
 
-    def tools(self) -> list[ToolDef]:
+    def tools(self, flags: Flags) -> list[ToolDef]:
         """No tools of its own."""
         return []
 
@@ -46,7 +72,7 @@ class NoteState:
     todos: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
-    def tools(self) -> list[ToolDef]:
+    def tools(self, flags: Flags) -> list[ToolDef]:
         """The two tools that hold the notes."""
         return [_todos_tool(self), _notes_tool(self)]
 
@@ -64,9 +90,9 @@ class KernelState:
     name: str = "k"
     runtime: Runtime = field(default_factory=lambda: Runtime(Node(partition_id="root")))
 
-    def tools(self) -> list[ToolDef]:
+    def tools(self, flags: Flags) -> list[ToolDef]:
         """The tool that writes to the kernel."""
-        return [_update_state_tool(self)]
+        return [_update_state_tool(self, flags)]
 
     def text(self) -> str | None:
         """The rendered state of the kernel."""
@@ -78,6 +104,16 @@ CONDITION_STATES: dict[str, Any] = {
     "t": NoteState,
     "k": KernelState,
 }
+
+
+def tool_parameters(**params: dict[str, Any]) -> ToolParams:
+    """The parameter schema of a tool, in the shape Inspect expects."""
+    return ToolParams(
+        type="object",
+        properties=cast(Any, dict(params)),
+        required=list(params),
+        additionalProperties=False,
+    )
 
 
 def _todos_tool(state: NoteState) -> ToolDef:
@@ -112,31 +148,40 @@ def _notes_tool(state: NoteState) -> ToolDef:
     )
 
 
-def _update_state_tool(state: KernelState) -> ToolDef:
+def _update_state_tool(state: KernelState, flags: Flags) -> ToolDef:
     """The tool that writes to the kernel, with the schema of the kernel."""
+    schema = build_tool_schema()
 
-    async def update_state(operations: str) -> str:
+    async def update_state(operations: Any, base_version: Any = None) -> str:
         """Apply the operations to the recorded state."""
-        arguments: dict[str, Any] = {"operations": _operations(operations)}
-        reply = handle_update_state(state.runtime, arguments, f"p{state.runtime.node.version + 1}")
+        raw, stringified = _operations(operations)
+        flags.note(schema["name"], stringified)
+        arguments: dict[str, Any] = {"operations": raw}
+        if base_version is not None:
+            arguments["base_version"] = base_version
+        reply = handle_update_state(
+            state.runtime, arguments, f"p{state.runtime.node.version + 1}"
+        )
         return str(reply.text)
 
-    schema = build_tool_schema()
     return ToolDef(
         tool=update_state,
         name=schema["name"],
         description=schema["description"],
-        parameters=tool_parameters(operations=dict(OPERATIONS_PARAMETER)),
+        parameters=ToolParams.model_validate(schema["parameters"]),
     )
 
 
-def _operations(raw: str) -> list[dict[str, Any]]:
-    """The operations in the argument of the tool."""
-    try:
+def _operations(raw: Any) -> tuple[list[dict[str, Any]], bool]:
+    """The operations of the tool, and whether they arrived as a string."""
+    if isinstance(raw, str):
         parsed = json.loads(raw)
-    except json.JSONDecodeError as error:
-        raise ValueError(f"the operations are not JSON: {error}") from error
-    if not isinstance(parsed, list):
-        raise ValueError("the operations are not a list")
-    return parsed
+        return _as_operations(parsed), True
+    return _as_operations(raw), False
 
+
+def _as_operations(raw: Any) -> list[dict[str, Any]]:
+    """The operations as the kernel wants them."""
+    if not isinstance(raw, list):
+        raise ValueError("the operations are not a list")
+    return [dict(operation) for operation in raw]

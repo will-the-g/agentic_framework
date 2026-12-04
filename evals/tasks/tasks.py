@@ -17,7 +17,7 @@ from generator.instances import Instance, generate, spec_from_dict, spec_to_dict
 from scorers.grader import grader
 
 EPOCHS = 3
-MESSAGE_LIMIT = 25
+MESSAGE_LIMIT = 100
 TOKEN_LIMIT = 60000
 TIME_LIMIT = 300
 SEEDS = 2

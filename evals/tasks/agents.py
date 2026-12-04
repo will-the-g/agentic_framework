@@ -13,6 +13,7 @@ with the world before it.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import random
 from collections.abc import Callable
@@ -30,14 +31,14 @@ SUBMIT_TOOL = "submit"
 CHANGE_MARK = " is now "
 
 
-def oracle_agent(instances: list[Instance]) -> Model:
+def oracle_agent(instances: list[Instance], stringify: bool = False, delay: float = 0.0) -> Model:
     """A model that solves the task with the change taken into account."""
-    return _agent(instances, stale=False)
+    return _agent(instances, stale=False, stringify=stringify, delay=delay)
 
 
-def stale_agent(instances: list[Instance]) -> Model:
+def stale_agent(instances: list[Instance], stringify: bool = False, delay: float = 0.0) -> Model:
     """A model that ignores the change and answers with what it read first."""
-    return _agent(instances, stale=True)
+    return _agent(instances, stale=True, stringify=stringify, delay=delay)
 
 
 def random_agent(instances: list[Instance], seed: int = 7) -> Model:
@@ -54,10 +55,14 @@ def random_agent(instances: list[Instance], seed: int = 7) -> Model:
     return _model(respond)
 
 
-def _agent(instances: list[Instance], stale: bool) -> Model:
+def _agent(
+    instances: list[Instance], stale: bool, stringify: bool = False, delay: float = 0.0
+) -> Model:
     """A model that reads the world, waits for the change, and answers."""
 
-    def respond(messages: list[ChatMessage], tools: list[Tool]) -> ModelOutput:
+    async def respond(messages: list[ChatMessage], tools: list[Tool]) -> ModelOutput:
+        if delay:
+            await asyncio.sleep(delay)
         instance = _instance_of(messages, instances)
         names = [tool.name for tool in tools]
         read = _read_name(instance, names)
@@ -65,9 +70,12 @@ def _agent(instances: list[Instance], stale: bool) -> Model:
         if _accepted(messages):
             return _say("The answer is in.")
         if read is None:
-            return _call(SUBMIT_TOOL, {"answer": json.dumps({"value": 0.0, "count": 0})})
+            return _call(SUBMIT_TOOL, {"answer": {"value": 0.0, "count": 0}})
         if instance is None:
             return _call(read, {})
+        if "update_state" in names and not _called(messages, "update_state"):
+            operations = _operations(_values(messages) or {}, stringify)
+            return _call("update_state", {"operations": operations})
         if place is not None and not _called(messages, place):
             return _call(place, {"item": instance.spec.place_item})
         if _waiting(messages, instance):
@@ -80,7 +88,9 @@ def _agent(instances: list[Instance], stale: bool) -> Model:
     return _model(respond)
 
 
-def _model(respond: Callable[[list[ChatMessage], list[Tool]], ModelOutput]) -> Model:
+def _model(
+    respond: Callable[[list[ChatMessage], list[Tool]], Any],
+) -> Model:
     """The mock model that answers with the given function."""
 
     def outputs(
@@ -88,7 +98,7 @@ def _model(respond: Callable[[list[ChatMessage], list[Tool]], ModelOutput]) -> M
         tools: list[Tool],
         tool_choice: Any,
         config: Any,
-    ) -> ModelOutput:
+    ) -> Any:
         return respond(messages, tools)
 
     return get_model(MOCK_MODEL, memoize=False, custom_outputs=outputs)
@@ -103,7 +113,7 @@ def _call(name: str, arguments: dict[str, Any]) -> ModelOutput:
 
 def _submit(answer_value: dict[str, float]) -> ModelOutput:
     """A model output that hands in the answer."""
-    return _call(SUBMIT_TOOL, {"answer": json.dumps(answer_value)})
+    return _call(SUBMIT_TOOL, {"answer": dict(answer_value)})
 
 
 def _say(text: str) -> ModelOutput:
@@ -214,6 +224,25 @@ def _instance_of(messages: list[ChatMessage], instances: list[Instance]) -> Inst
 def _answer_of(instance: Instance, values: dict[str, float]) -> dict[str, float]:
     """The answer the chain gives for those values."""
     return answer(instance.spec, values)
+
+
+def _operations(values: dict[str, float], stringify: bool) -> Any:
+    """The operations that write what the agent read into the state.
+
+    A model that hands its arguments over as a string is still understood, and
+    the harness records that it did.
+    """
+    operations = [
+        {
+            "type": "add_entry",
+            "parameters": {
+                "kind": "fact",
+                "fields": {"type": name, "value": value, "source": "model"},
+            },
+        }
+        for name, value in sorted(values.items())
+    ]
+    return json.dumps(operations) if stringify else operations
 
 
 def _read_name(instance: Instance | None, names: list[str]) -> str | None:
