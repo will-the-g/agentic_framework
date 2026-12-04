@@ -76,6 +76,26 @@ def rows_from_log_file(path: Path) -> list[dict[str, Any]]:
     return rows_from_log(read_eval_log(str(path)))
 
 
+def logs_in(log_dir: Path) -> list[Any]:
+    """The logs of a run, read back from the log directory."""
+    logs: list[Any] = []
+    for path in sorted(log_dir.glob("*.eval")):
+        try:
+            logs.append(read_eval_log(str(path)))
+        except Exception:
+            continue
+    return logs
+
+
+def logs_of(result: Any) -> list[Any]:
+    """The logs of an eval_set call, whatever shape it answered with."""
+    if isinstance(result, tuple):
+        result = result[-1] if result else []
+    if not isinstance(result, list):
+        return []
+    return [item for item in result if hasattr(item, "samples")]
+
+
 def write_rows(rows: list[dict[str, Any]], path: Path) -> None:
     """Write the rows as a JSON list, one file per run.
 

@@ -35,18 +35,23 @@ OPERATIONS_PARAMETER = {
 
 @dataclass
 class Flags:
-    """What the tools saw: whether their arguments arrived as a string."""
+    """What the tools saw: whether their arguments arrived as a string, and refusals."""
 
     calls: list[dict[str, Any]] = field(default_factory=list)
 
-    def note(self, tool: str, stringified: bool) -> None:
+    def note(self, tool: str, stringified: bool, refused: bool = False) -> None:
         """Record one tool call."""
-        self.calls.append({"tool": tool, "stringified": stringified})
+        self.calls.append({"tool": tool, "stringified": stringified, "refused": refused})
 
     @property
     def stringified(self) -> int:
         """How many tool calls arrived as a string."""
         return sum(1 for call in self.calls if call["stringified"])
+
+    @property
+    def refused(self) -> int:
+        """How many tool calls the kernel refused."""
+        return sum(1 for call in self.calls if call.get("refused"))
 
 
 @dataclass
@@ -155,13 +160,10 @@ def _update_state_tool(state: KernelState, flags: Flags) -> ToolDef:
     async def update_state(operations: Any, base_version: Any = None) -> str:
         """Apply the operations to the recorded state."""
         raw, stringified = _operations(operations)
-        flags.note(schema["name"], stringified)
-        arguments: dict[str, Any] = {"operations": raw}
-        if base_version is not None:
-            arguments["base_version"] = base_version
         reply = handle_update_state(
-            state.runtime, arguments, f"p{state.runtime.node.version + 1}"
+            state.runtime, {"operations": raw, "base_version": base_version}, _proposal_id(state)
         )
+        flags.note(schema["name"], stringified, refused=not reply.ok)
         return str(reply.text)
 
     return ToolDef(
@@ -185,3 +187,8 @@ def _as_operations(raw: Any) -> list[dict[str, Any]]:
     if not isinstance(raw, list):
         raise ValueError("the operations are not a list")
     return [dict(operation) for operation in raw]
+
+
+def _proposal_id(state: KernelState) -> str:
+    """The id of the proposal the tool writes."""
+    return f"p{state.runtime.node.version + 1}"

@@ -4,7 +4,7 @@ It runs only when a provider is asked for and the key of that provider is a real
 one. Without a key it says which variable is missing and stops. No key value is
 ever printed or logged.
 
-    python live_smoke.py --provider minimax
+    python -m live_smoke --provider minimax
 """
 
 from __future__ import annotations
@@ -15,11 +15,14 @@ import os
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from inspect_ai import eval_set
+from inspect_ai.model import GenerateConfig
 
+from analysis.exporter import logs_in
 from config.env import load_env
 from config.study import models as model_table
 from generator.grammar import KINDS, TEMPLATES
@@ -33,6 +36,8 @@ TOKEN_CAP = 60000
 INSTANCES_PER_CONDITION = 2
 PLACEHOLDERS = ("", "replace-me", "your-key-here", "changeme", "none")
 THINK_MARK = "<think>"
+RATE_MARKERS = ("429", "rate limit", "too many requests", "resource_exhausted")
+STATE_LABEL = "CURRENT STATE"
 
 
 @dataclass
@@ -51,6 +56,7 @@ class Report:
     provider: str
     model: str
     checks: list[Check] = field(default_factory=list)
+    examples: list[str] = field(default_factory=list)
 
     def add(self, name: str, passed: bool, detail: str) -> None:
         """Record one check."""
@@ -69,6 +75,9 @@ class Report:
         for check in self.checks:
             result = "pass" if check.passed else "fail"
             lines.append(f"| {check.name} | {result} | {check.detail} |")
+        if self.examples:
+            lines.extend(["", "## Examples", ""])
+            lines.extend(self.examples)
         lines.append("")
         return "\n".join(lines)
 
@@ -108,7 +117,7 @@ def minimax_models(base_url: str, key: str) -> list[str]:
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             payload = json.loads(response.read().decode("utf-8"))
-    except (urllib.error.URLError, TimeoutError, ValueError):
+    except (urllib.error.URLError, TimeoutError, ValueError, OSError):
         return []
     rows = payload.get("data", []) if isinstance(payload, dict) else []
     return [str(row.get("id", "")) for row in rows if isinstance(row, dict)]
@@ -120,26 +129,44 @@ def _instances() -> list[Any]:
     return [generate(TEMPLATES[0], KINDS[0], seed) for seed in seeds]
 
 
-def run(provider: str, conditions: tuple[str, ...] = ("n", "t", "k")) -> Report:
+def run(
+    provider: str, conditions: tuple[str, ...] = ("n", "t", "k"), report_only: bool = False
+) -> Report:
     """Run the smoke test against the provider and report what it found."""
     table = {str(model["name"]): model for model in model_table()}
     settings = table[provider]
     model_id = os.environ.get(model_id_of(provider), "")
     model_string = f"{settings['provider']}/{model_id}"
     report = Report(provider=provider, model=model_string)
-    logs = []
+    logs: list[Any] = []
+    calls = 0
     for condition in conditions:
-        task = make_task(condition, templates=(TEMPLATES[0],), kinds=(KINDS[0],), seeds=1)
-        task.epochs = 1
-        logs.extend(
+        if not report_only:
+            task = make_task(
+                condition, templates=(TEMPLATES[0],), kinds=(KINDS[0],), seeds=2
+            )
+            task.epochs = 1
+            task.generate_config = GenerateConfig(
+                temperature=float(settings.get("temperature", 0.0)),
+                reasoning_effort=str(settings.get("reasoning_effort", "medium")),
+            )
             eval_set(
                 task,
                 model=model_string,
                 log_dir=str(_log_dir(provider)),
                 display="none",
                 max_samples=INSTANCES_PER_CONDITION,
+                log_dir_allow_dirty=True,
             )
+        logs = logs_in(_log_dir(provider))
+        calls += sum(
+            int((sample.store or {}).get("calls", 0))
+            for log in logs
+            for sample in (log.samples or [])
         )
+        if calls > MAX_CALLS:
+            report.add("model calls against the cap", False, f"{calls} calls: stopped early")
+            break
     _check_run(report, logs)
     return report
 
@@ -149,83 +176,273 @@ def _log_dir(provider: str) -> Path:
     return Path("runs") / f"live_smoke_{provider}"
 
 
+def _samples(logs: list[Any]) -> list[Any]:
+    """The samples of the run."""
+    return [sample for log in logs for sample in (log.samples or [])]
+
+
 def _check_run(report: Report, logs: list[Any]) -> None:
     """The checks of the run."""
-    samples = [sample for log in logs for sample in (log.samples or [])]
+    samples = _samples(logs)
     errors = [sample for sample in samples if sample.error is not None]
-    report.add("no crashes", not errors, f"{len(errors)} error(s) of {len(samples)} trial(s)")
-    tokens = [
-        int((getattr(sample.output, "usage", None) or 0) and sample.output.usage.input_tokens or 0)
-        for sample in samples
-    ]
+    limited = [sample for sample in samples if getattr(sample, "limit", None) is not None]
+    report.add(
+        "no crashes",
+        not errors and not limited,
+        f"{len(errors)} error(s) and {len(limited)} trial(s) cut by a limit, "
+        f"of {len(samples)} trial(s)",
+    )
+    _check_tokens(report, samples)
+    _check_arguments(report, samples)
+    _check_reasoning(report, samples)
+    _check_timing(report, samples)
+    _check_rate_limits(report, samples)
+    _check_wall_time(report, samples)
+    report.examples.extend(_examples(samples))
+
+
+def _check_tokens(report: Report, samples: list[Any]) -> None:
+    """The tokens the run used."""
+    usage = [_usage(sample) for sample in samples]
+    inputs = [row[0] for row in usage]
+    reasoning = [row[1] for row in usage]
     report.add(
         "token counts present",
-        all(count > 0 for count in tokens),
-        f"input tokens per trial: {tokens}",
+        all(count > 0 for count in inputs),
+        f"input tokens per trial: {inputs}",
     )
-    reasoning = [
-        int(getattr(getattr(sample.output, "usage", None), "reasoning_tokens", 0) or 0)
-        for sample in samples
-    ]
     report.add(
         "reasoning tokens reported apart",
         all(count >= 0 for count in reasoning),
         f"reasoning tokens per trial: {reasoning}",
     )
-    flags = [dict(sample.store or {}).get("flags", []) for sample in samples]
-    calls = sum(len(flag) for flag in flags)
-    stringified = sum(1 for flag in flags for call in flag if call.get("stringified"))
-    rate = (stringified / calls) if calls else 0.0
-    report.add(
-        "malformed tool calls under 10% (H5)",
-        rate < MALFORMED_RATE,
-        f"{stringified} of {calls} tool calls arrived as a string ({rate:.1%})",
-    )
-    leaks = [
-        THINK_MARK in str(getattr(sample.output, "completion", "") or "")
-        for sample in samples
-    ]
-    report.add(
-        "thinking text out of the answer",
-        not any(leaks),
-        f"{sum(leaks)} of {len(leaks)} answers hold {THINK_MARK}",
-    )
-    premature = [int((sample.store or {}).get("premature", 0)) for sample in samples]
-    report.add(
-        "premature submissions",
-        True,
-        f"{sum(premature)} premature submission(s)",
-    )
-    wall = [float(getattr(sample, "total_time", 0.0) or 0.0) for sample in samples]
-    report.add(
-        "wall time per run",
-        True,
-        f"{[round(value, 2) for value in wall]} seconds",
-    )
-    total = sum(tokens)
+    total = sum(row[0] + row[1] for row in usage)
     report.add(
         "tokens per run against the cap",
         total <= TOKEN_CAP,
-        f"{total} input tokens against the cap of {TOKEN_CAP}",
+        f"{total} tokens against the cap of {TOKEN_CAP}",
     )
-    calls_total = sum(int((sample.store or {}).get("calls", 0)) for sample in samples)
+
+
+def _usage(sample: Any) -> tuple[int, int]:
+    """The input tokens and the reasoning tokens of a trial."""
+    usage = getattr(getattr(sample, "output", None), "usage", None)
+    if usage is None:
+        return (0, 0)
+    return (
+        int(getattr(usage, "input_tokens", 0) or 0),
+        int(getattr(usage, "reasoning_tokens", 0) or 0),
+    )
+
+
+def _check_arguments(report: Report, samples: list[Any]) -> None:
+    """The tool calls, the malformed ones and the share that arrived as a string."""
+    flags = [dict(sample.store or {}).get("flags", []) for sample in samples]
+    calls = sum(_tool_calls(sample) for sample in samples)
+    stringified = sum(1 for flag in flags for call in flag if call.get("stringified"))
+    refused = sum(1 for flag in flags for call in flag if call.get("refused"))
+    malformed = (refused / calls) if calls else 0.0
     report.add(
-        "model calls against the cap",
-        calls_total <= MAX_CALLS,
-        f"{calls_total} model calls against the cap of {MAX_CALLS}",
+        "malformed tool calls under 10% (H5)",
+        malformed < MALFORMED_RATE,
+        f"{refused} of {calls} tool calls were refused ({malformed:.1%})",
     )
+    rate = (stringified / calls) if calls else 0.0
+    report.add(
+        "stringified arguments",
+        True,
+        f"{stringified} of {calls} tool calls arrived as a string ({rate:.1%})",
+    )
+
+
+def _tool_calls(sample: Any) -> int:
+    """How many tool calls a trial made."""
+    return sum(
+        len(getattr(message, "tool_calls", None) or [])
+        for message in sample.messages
+    )
+
+
+def _reasoning_parts(message: Any) -> list[Any]:
+    """The reasoning parts of a message."""
+    content = getattr(message, "content", "")
+    if not isinstance(content, list):
+        return []
+    return [part for part in content if getattr(part, "type", "") == "reasoning"]
+
+
+def _check_reasoning(report: Report, samples: list[Any]) -> None:
+    """The reasoning content, its round trip and whether it leaked into the answer."""
+    with_reasoning = 0
+    total = 0
+    leaks = 0
+    replayed = 0
+    requests = 0
+    for sample in samples:
+        for message in sample.messages:
+            if getattr(message, "role", "") != "assistant":
+                continue
+            total += 1
+            if _reasoning_parts(message):
+                with_reasoning += 1
+        answer = str(getattr(getattr(sample, "output", None), "completion", "") or "")
+        if THINK_MARK in answer:
+            leaks += 1
+        for event in getattr(sample, "events", None) or []:
+            if getattr(event, "event", "") != "model":
+                continue
+            requests += 1
+            if _request_has_reasoning(event):
+                replayed += 1
+    report.add(
+        "reasoning content round trip",
+        replayed > 0 or with_reasoning == 0,
+        f"{replayed} of {requests} requests carried the reasoning back; "
+        f"{with_reasoning} of {total} answers hold reasoning content",
+    )
+    report.add(
+        "thinking text out of the answer",
+        leaks == 0,
+        f"{leaks} of {len(samples)} answers hold {THINK_MARK}",
+    )
+
+
+def _request_has_reasoning(event: Any) -> bool:
+    """True when the request of a model call carries reasoning content."""
+    call = getattr(event, "call", None)
+    request = getattr(call, "request", None)
+    if not isinstance(request, dict):
+        return False
+    messages = request.get("messages", [])
+    if not isinstance(messages, list):
+        return False
+    for message in messages:
+        content = message.get("content") if isinstance(message, dict) else None
+        if isinstance(content, list):
+            for part in content:
+                if isinstance(part, dict) and part.get("type") == "reasoning":
+                    return True
+    return False
+
+
+def _check_timing(report: Report, samples: list[Any]) -> None:
+    """The event timing and the premature submissions, per condition."""
+    by_condition: dict[str, list[Any]] = {}
+    for sample in samples:
+        condition = str((sample.metadata or {}).get("condition", "?"))
+        by_condition.setdefault(condition, []).append(sample)
+    for condition, rows in sorted(by_condition.items()):
+        on_time = [dict(row.store or {}).get("on_time") for row in rows]
+        with_change = [value for value in on_time if value is not None]
+        fired = sum(1 for value in with_change if value)
+        premature = sum(int((row.store or {}).get("premature", 0)) for row in rows)
+        report.add(
+            f"event fired on its turn ({condition})",
+            fired == len(with_change),
+            f"{fired} of {len(with_change)} runs with an event fired on time",
+        )
+        report.add(
+            f"premature submissions ({condition})",
+            True,
+            f"{premature} premature submission(s) of {len(rows)} run(s)",
+        )
+
+
+def _check_rate_limits(report: Report, samples: list[Any]) -> None:
+    """The rate limits, the retries and the requests a minute."""
+    events = [event for sample in samples for event in (getattr(sample, "events", None) or [])]
+    model_events = [event for event in events if getattr(event, "event", "") == "model"]
+    failed = [event for event in model_events if getattr(event, "error", None) is not None]
+    limited = [
+        event
+        for event in failed
+        if any(marker in str(getattr(event, "error", "")).lower() for marker in RATE_MARKERS)
+    ]
+    stamps = sorted(
+        _seconds(getattr(event, "timestamp", 0.0)) for event in model_events
+    )
+    minutes = 0.0
+    if len(stamps) > 1 and stamps[-1] > stamps[0]:
+        minutes = (stamps[-1] - stamps[0]) / 60.0
+    rate = (len(model_events) / minutes) if minutes > 0 else float(len(model_events))
+    report.add(
+        "rate limit errors",
+        True,
+        f"{len(limited)} rate limit error(s) of {len(failed)} failed call(s)",
+    )
+    report.add(
+        "retries",
+        True,
+        f"{len(failed)} call(s) failed and were retried",
+    )
+    report.add(
+        "requests a minute",
+        True,
+        f"{rate:.1f} model calls a minute over {len(model_events)} call(s)",
+    )
+
+
+def _check_wall_time(report: Report, samples: list[Any]) -> None:
+    """The wall time of each trial."""
+    wall = [round(float(getattr(sample, "total_time", 0.0) or 0.0), 2) for sample in samples]
+    report.add("wall time per run", True, f"{wall} seconds")
+
+
+def _seconds(value: Any) -> float:
+    """The seconds of a timestamp."""
+    if isinstance(value, datetime):
+        return value.timestamp()
+    try:
+        return float(value or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _examples(samples: list[Any]) -> list[str]:
+    """A short transcript of one trial per condition: the tool calls and the state."""
+    seen: set[str] = set()
+    lines: list[str] = []
+    for sample in samples:
+        condition = str((sample.metadata or {}).get("condition", "?"))
+        if condition in seen:
+            continue
+        seen.add(condition)
+        lines.append(f"### {condition}")
+        lines.append("")
+        for message in sample.messages:
+            role = getattr(message, "role", "")
+            content = str(getattr(message, "content", "") or "")
+            if role == "tool" and STATE_LABEL not in content:
+                calls = [
+                    f"{call.function}({json.dumps(call.arguments, sort_keys=True)})"
+                    for call in (getattr(message, "tool_calls", None) or [])
+                ]
+                lines.append(f"- tool: {'; '.join(calls) if calls else content[:80]}")
+            elif role == "user" and content.startswith(STATE_LABEL):
+                rows = content.splitlines()
+                summary = rows[1] if len(rows) > 1 else ""
+                lines.append(f"- state: {summary}")
+        lines.append("")
+    return lines
 
 
 def write_report(report: Report, path: Path) -> None:
     """Write the report of the run."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(report.text(), encoding="utf-8")
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(report.text(), encoding="utf-8")
+    temporary.replace(path)
 
 
 def main() -> None:
     """Run the smoke test from the command line."""
     parser = argparse.ArgumentParser(description="Run the live smoke test.")
     parser.add_argument("--provider", choices=[str(model["name"]) for model in model_table()])
+    parser.add_argument(
+        "--report-only",
+        action="store_true",
+        help="write the report from the logs of the last run, without calling the model",
+    )
     args = parser.parse_args()
     if not args.provider:
         print("no provider asked for: nothing to do")
@@ -242,7 +459,7 @@ def main() -> None:
         if offered and os.environ.get("MINIMAX_MODEL", "") not in offered:
             print(f"MINIMAX_MODEL is not one of the offered models: {offered}")
             return
-    report = run(args.provider)
+    report = run(args.provider, report_only=bool(args.report_only))
     target = Path("runs") / f"live_smoke_{args.provider}.md"
     write_report(report, target)
     print(report.text())

@@ -21,6 +21,7 @@ from inspect_ai.tool import ToolDef
 
 from conditions.state import Flags
 from generator.grammar import Change, Spec
+from stop import STOPPER, GracefulStop
 from worlds.schedule import Schedule
 from worlds.world import World, tool_parameters, world_from
 
@@ -44,6 +45,7 @@ class Trial:
     condition: Any
     turn: int = 0
     calls: int = 0
+    on_time: bool | None = None
     remaining: tuple[Change, ...] = ()
     submission: dict[str, float] | None = None
     premature: int = 0
@@ -53,6 +55,9 @@ class Trial:
 async def run_session(state: TaskState, generate: Any) -> TaskState:
     """The loop: one model call per turn, the tools, the changes, the state message."""
     trial = trial_from(state)
+    if STOPPER.requested:
+        await _wait_out_the_grace_period()
+        raise GracefulStop("the run was asked to stop")
     state.tools.extend([tool.as_tool() for tool in world_tools(trial)])
     state.tools.extend([tool.as_tool() for tool in trial.condition.tools(trial.flags)])
     state.tools.append(submit_tool(trial).as_tool())
@@ -69,6 +74,7 @@ async def run_session(state: TaskState, generate: Any) -> TaskState:
     state.store.set("premature", trial.premature)
     state.store.set("turns", trial.turn)
     state.store.set("calls", trial.calls)
+    state.store.set("on_time", trial.on_time)
     state.store.set("flags", trial.flags.calls)
     state.store.set("submission", trial.submission)
     return state
@@ -82,6 +88,14 @@ async def _run_tools(state: TaskState) -> None:
         return
     result = await execute_tools(state.messages, state.tools)
     state.messages.extend(result.messages)
+
+
+async def _wait_out_the_grace_period() -> None:
+    """Let the samples that are in flight finish, then stop."""
+    import asyncio
+
+    while STOPPER.remaining() > 0:
+        await asyncio.sleep(min(0.2, STOPPER.remaining()))
 
 
 def trial_from(state: TaskState) -> Trial:
@@ -134,6 +148,7 @@ def _deliver_due(trial: Trial, state: TaskState) -> None:
         return
     trial.remaining = tuple(change for change in trial.remaining if change.turn != trial.turn)
     trial.schedule.apply(trial.world, due)
+    trial.on_time = True
     for change in due:
         state.messages.append(ChatMessageUser(content=trial.schedule.notice(change)))
 
@@ -178,6 +193,7 @@ def _premature(trial: Trial) -> str:
     notices = [trial.schedule.notice(change) for change in trial.remaining]
     trial.schedule.apply(trial.world, trial.remaining)
     trial.remaining = ()
+    trial.on_time = False
     trial.premature += 1
     return f"{PREMATURE_NOTICE} {' '.join(notices)}"
 

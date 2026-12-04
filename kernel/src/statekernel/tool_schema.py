@@ -15,14 +15,20 @@ from .help import operation_help
 TOOL_NAME = "update_state"
 
 TOOL_DESCRIPTION = (
-    "Change the recorded state. Send every operation to apply in one call, in "
-    "order. Each operation has a type and its parameters; the types and the "
-    "parameters each one takes are listed below. An entry id may be an integer, "
-    'or an alias {"ref": "<alias>"} that names an entry an earlier operation of '
-    "the same call created. The call applies everything or nothing: if one "
-    "operation is refused, nothing is applied and the refusal says which "
-    "operation, which field and what was expected. The reply confirms the ids "
-    "that were allocated, or explains the refusal."
+    "Record what you know in the state. The state is your own record: the facts "
+    "you have learned, the work you have planned, the items you have set up. It is "
+    "not a log of the tools you called: the tools already left their trace, and "
+    "the world they read is not yours to copy.\n"
+    "Send every operation to apply in one call, in order. Each operation has a type "
+    "and its parameters; the types and the parameters each one takes are listed "
+    "below. An entry id may be an integer, or an alias {\"ref\": \"<alias>\"} that "
+    "names an entry an earlier operation of the same call created. The call applies "
+    "everything or nothing: if one operation is refused, nothing is applied and the "
+    "refusal says which operation, which field and what was expected. The reply "
+    "confirms the ids that were allocated, or explains the refusal.\n"
+    "For example, to record that a flight costs 200: {\"type\": \"add_entry\", "
+    "\"parameters\": {\"kind\": \"fact\", \"fields\": {\"type\": \"cost\", \"value\": "
+    "200, \"source\": \"model\"}}}."
 )
 
 OPERATIONS_HEADING = "ALLOWED OPERATIONS"

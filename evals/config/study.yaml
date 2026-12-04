@@ -30,6 +30,7 @@ study:
     message_limit: 25
     token_limit: 60000
     time_limit: 300
+  grace_seconds: 60
   tolerance: 0.01
   prompts:
     n:

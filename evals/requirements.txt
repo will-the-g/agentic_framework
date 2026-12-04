@@ -1,5 +1,6 @@
 # The dependencies of the eval harness. The kernel comes from the repository.
 inspect-ai>=0.3.294
+openai>=1.60
 python-dotenv>=1.0
 pyyaml>=6.0
 hypothesis>=6.100
