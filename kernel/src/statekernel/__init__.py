@@ -39,7 +39,7 @@ from .replay import replay, verify
 from .retry import GaveUp, RetryPolicy, propose_with_retries
 from .runtime import Runtime, make_entry
 from .tool_call import handle_update_state
-from .tool_schema import build_tool_schema
+from .tool_schema import build_tool_schema, build_tool_schemas
 
 __all__ = [
     "DEFAULT_PROFILE",
@@ -66,6 +66,7 @@ __all__ = [
     "VersionSummary",
     "annotated_render",
     "build_tool_schema",
+    "build_tool_schemas",
     "build_view",
     "compact_render",
     "detailed_feedback",

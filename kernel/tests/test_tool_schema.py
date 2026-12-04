@@ -60,9 +60,9 @@ def test_the_required_parameters_match_what_the_kernel_enforces() -> None:
     from statekernel.parameters import OPERATION_PARAMETERS
 
     for spec in operation_specs(operation_help()):
-        required, optional, _owner = OPERATION_PARAMETERS[spec.name]
-        assert set(spec.required) == set(required)
-        assert set(spec.optional) == set(optional)
+        definition = OPERATION_PARAMETERS[spec.name]
+        assert set(spec.required) == set(definition.required)
+        assert set(spec.optional) == set(definition.optional)
 
 
 def test_the_description_names_the_parameters_of_every_operation() -> None:

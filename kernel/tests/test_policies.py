@@ -60,7 +60,8 @@ ALLOWED_IMPORTS = {
     "replay": {"models", "ops"},
     "persistence": {"models", "replay"},
     "retry": {"models", "runtime"},
-    "tool_schema": {"help"},
+    "tool_schema": {"help", "kinds", "models", "parameters", "tool_parameters"},
+    "tool_parameters": {"kinds", "parameters"},
     "tool_call": {"models", "help", "parameters", "runtime"},
     "probe": {"models", "kinds", "policies", "render", "runtime", "scenarios"},
 }

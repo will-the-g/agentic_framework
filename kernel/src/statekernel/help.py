@@ -73,12 +73,12 @@ def operation_help_block(operation: str) -> str:
     The block is the same text the full help gives for that operation, so the
     tool that refuses a proposal can show the model what the operation expects.
     """
-    required, optional, _owner = OPERATION_PARAMETERS[operation]
+    spec = OPERATION_PARAMETERS[operation]
     return "\n".join(
         [
             operation,
-            f"  required: {_names(required)}",
-            f"  optional: {_names(optional)}",
+            f"  required: {_names(spec.required)}",
+            f"  optional: {_names(spec.optional)}",
         ]
     )
 

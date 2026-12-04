@@ -28,8 +28,8 @@ def _enum() -> list[str]:
 
 
 def test_every_operation_says_who_may_propose_it() -> None:
-    for name, (_required, _optional, owner) in OPERATION_PARAMETERS.items():
-        assert owner in ("model", "harness"), name
+    for name, definition in OPERATION_PARAMETERS.items():
+        assert definition.owner in ("model", "harness"), name
 
 
 def test_the_schema_offers_only_the_operations_a_model_may_propose() -> None:

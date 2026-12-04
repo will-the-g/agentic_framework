@@ -60,8 +60,8 @@ def test_the_required_parameters_match_what_the_validator_enforces() -> None:
     text = operation_help()
 
     for operation in MODEL_OPERATIONS:
-        required, _optional, _owner = OPERATION_PARAMETERS[operation]
-        assert _required_names(text, operation) == set(required)
+        definition = OPERATION_PARAMETERS[operation]
+        assert _required_names(text, operation) == set(definition.required)
 
 
 def test_the_text_is_the_same_on_every_call() -> None:

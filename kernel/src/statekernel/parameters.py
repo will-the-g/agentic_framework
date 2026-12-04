@@ -1,9 +1,13 @@
-"""The parameters stage: what an operation's own fields must look like.
+"""The parameters of the operations, and who may propose them.
 
-The checks here read the proposal only. They never look at the state."""
+Every operation, the parameters it takes, the type of each parameter and the
+owner of the operation are in one place, so the schema the model is offered and
+the checks the kernel makes cannot drift apart.
+"""
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from typing import Any
 
 from pydantic import ValidationError
@@ -26,41 +30,100 @@ from .refs import alias_name, expect_id, expect_id_list, placeholder_fields
 MODEL_OWNED = "model"
 HARNESS_OWNED = "harness"
 
-# Every operation, its parameters and who may propose it. The harness owns the
-# operations that record what the harness itself did, so a model-authored proposal
-# may not contain them.
-OPERATION_PARAMETERS: dict[str, tuple[frozenset[str], frozenset[str], str]] = {
-    ADD_ENTRY: (
-        frozenset({"kind", "fields"}),
-        frozenset({"depends_on", "ref"}),
-        MODEL_OWNED,
+STRING = "string"
+INTEGER = "integer"
+OBJECT = "object"
+ARRAY = "array"
+ANY = "any"
+
+
+@dataclass(frozen=True)
+class OperationDefinition:
+    """One operation: the parameters it takes, their types, and who may propose it.
+
+    The types say what the kernel enforces. The enums say the values a parameter
+    may take, and the items say the type of the members of an array parameter.
+    """
+
+    required: frozenset[str]
+    optional: frozenset[str]
+    owner: str
+    types: dict[str, str] = field(default_factory=dict)
+    enums: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    items: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def allowed(self) -> frozenset[str]:
+        """Every parameter the operation takes."""
+        return self.required | self.optional
+
+
+OPERATION_PARAMETERS: dict[str, OperationDefinition] = {
+    ADD_ENTRY: OperationDefinition(
+        required=frozenset({"kind", "fields"}),
+        optional=frozenset({"depends_on", "ref"}),
+        owner=MODEL_OWNED,
+        types={"kind": STRING, "fields": OBJECT, "depends_on": ARRAY, "ref": STRING},
+        enums={"kind": tuple(sorted(KINDS))},
+        items={"depends_on": INTEGER},
     ),
-    UPDATE_ENTRY: (frozenset({"id", "fields"}), frozenset(), MODEL_OWNED),
-    RETRACT_ENTRY: (frozenset({"id", "reason"}), frozenset(), MODEL_OWNED),
-    LINK: (frozenset({"id", "depends_on"}), frozenset(), MODEL_OWNED),
-    CONFIRM_ENTRY: (frozenset({"id"}), frozenset(), MODEL_OWNED),
-    RECORD_TOOL_REQUEST: (
-        frozenset({"tool_name", "parameters"}),
-        frozenset(),
-        HARNESS_OWNED,
+    UPDATE_ENTRY: OperationDefinition(
+        required=frozenset({"id", "fields"}),
+        optional=frozenset(),
+        owner=MODEL_OWNED,
+        types={"id": INTEGER, "fields": OBJECT},
     ),
-    RECORD_TOOL_RESULT: (
-        frozenset({"tool_name", "parameters", "status"}),
-        frozenset({"output", "error"}),
-        HARNESS_OWNED,
+    RETRACT_ENTRY: OperationDefinition(
+        required=frozenset({"id", "reason"}),
+        optional=frozenset(),
+        owner=MODEL_OWNED,
+        types={"id": INTEGER, "reason": STRING},
+    ),
+    LINK: OperationDefinition(
+        required=frozenset({"id", "depends_on"}),
+        optional=frozenset(),
+        owner=MODEL_OWNED,
+        types={"id": INTEGER, "depends_on": ARRAY},
+        items={"depends_on": INTEGER},
+    ),
+    CONFIRM_ENTRY: OperationDefinition(
+        required=frozenset({"id"}),
+        optional=frozenset(),
+        owner=MODEL_OWNED,
+        types={"id": INTEGER},
+    ),
+    RECORD_TOOL_REQUEST: OperationDefinition(
+        required=frozenset({"tool_name", "parameters"}),
+        optional=frozenset(),
+        owner=HARNESS_OWNED,
+        types={"tool_name": STRING, "parameters": OBJECT},
+    ),
+    RECORD_TOOL_RESULT: OperationDefinition(
+        required=frozenset({"tool_name", "parameters", "status"}),
+        optional=frozenset({"output", "error"}),
+        owner=HARNESS_OWNED,
+        types={
+            "tool_name": STRING,
+            "parameters": OBJECT,
+            "status": STRING,
+            "output": ANY,
+            "error": STRING,
+        },
     ),
 }
 
 CALLABLE_OPERATIONS = frozenset(OPERATION_PARAMETERS)
 MODEL_OPERATIONS = frozenset(
-    name for name, (_, _, owner) in OPERATION_PARAMETERS.items() if owner == MODEL_OWNED
+    name for name, spec in OPERATION_PARAMETERS.items() if spec.owner == MODEL_OWNED
 )
 HARNESS_OPERATIONS = frozenset(
-    name for name, (_, _, owner) in OPERATION_PARAMETERS.items() if owner == HARNESS_OWNED
+    name for name, spec in OPERATION_PARAMETERS.items() if spec.owner == HARNESS_OWNED
 )
 HARNESS_AUTHORS = frozenset({"tool", "system"})
 
+
 def check_parameter_types(operation: Operation, index: int) -> None:
+    """The parameters of an operation have the types its definition gives."""
     params = operation.parameters
     if operation.type == ADD_ENTRY:
         _check_add_entry_params(operation, index)
@@ -83,6 +146,7 @@ def check_parameter_types(operation: Operation, index: int) -> None:
         if "error" in params and params["error"] is not None:
             _expect_str(params["error"], "error", index)
 
+
 def _check_status(status: Any, index: int, allowed: tuple[str, ...], field: str) -> None:
     value = _expect_str(status, field, index)
     if value not in allowed:
@@ -94,6 +158,7 @@ def _check_status(status: Any, index: int, allowed: tuple[str, ...], field: str)
             field=field,
             expected="|".join(allowed),
         )
+
 
 def _check_add_entry_params(operation: Operation, index: int) -> None:
     params = operation.parameters
@@ -113,10 +178,12 @@ def _check_add_entry_params(operation: Operation, index: int) -> None:
     if "ref" in params:
         alias_name(params["ref"], index)
 
+
 def _check_tool_params(operation: Operation, index: int) -> None:
     params = operation.parameters
     _expect_str(params["tool_name"], "tool_name", index)
     _expect_dict(params["parameters"], "parameters", index)
+
 
 def check_kind_fields(kind: str, fields: Any, index: int, stage: str) -> None:
     """The fields must satisfy the schema of their kind."""
@@ -141,6 +208,7 @@ def check_kind_fields(kind: str, fields: Any, index: int, stage: str) -> None:
             expected=f"the schema of kind {kind}",
         ) from error
 
+
 def _expect_str(value: Any, field: str, index: int) -> str:
     if not isinstance(value, str) or not value.strip():
         raise Rejection(
@@ -152,6 +220,7 @@ def _expect_str(value: Any, field: str, index: int) -> str:
             expected="non-empty string",
         )
     return value
+
 
 def _expect_dict(value: Any, field: str, index: int) -> dict[str, Any]:
     if not isinstance(value, dict):

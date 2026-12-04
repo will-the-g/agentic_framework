@@ -93,7 +93,9 @@ def validate_operation_types(proposal: Proposal) -> None:
 def validate_parameters(proposal: Proposal, node: Node | None) -> None:
     """Every operation carries the right fields, with the right types and enums."""
     for index, operation in enumerate(proposal.operations):
-        required, optional, _owner = OPERATION_PARAMETERS[operation.type]
+        definition = OPERATION_PARAMETERS[operation.type]
+        required = definition.required
+        optional = definition.optional
         params = operation.parameters
         if operation.type == ADD_ENTRY and "id" in params:
             raise Rejection(
