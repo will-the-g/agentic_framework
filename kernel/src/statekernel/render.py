@@ -26,7 +26,7 @@ from .models import (
 RECENT_LIMIT = 5
 TOOL_RESULT_LIMIT = 10
 
-LineBuilder = Callable[[Entry, dict[int, str]], str]
+LineBuilder = Callable[[Entry, PromptView], str]
 
 
 @dataclass(frozen=True)
@@ -82,17 +82,10 @@ def render(view: PromptView) -> str:
 
 def render_view(view: PromptView, format: RenderFormat) -> str:
     """Render a prompt view in one style."""
-    validities = view.entry_validities
     lines: list[str] = ["SYSTEM STATE", f"Current Version: {view.current_version}", ""]
-    lines.extend(
-        _section("ACTIVE GOALS", _lines(format.goal, view.active_goals, validities))
-    )
-    lines.extend(
-        _section("RELEVANT FACTS", _lines(format.fact, view.relevant_facts, validities))
-    )
-    lines.extend(
-        _section("QUEUED TASKS", _lines(format.task, view.queued_tasks, validities))
-    )
+    lines.extend(_section("ACTIVE GOALS", _lines(format.goal, view.active_goals, view)))
+    lines.extend(_section("RELEVANT FACTS", _lines(format.fact, view.relevant_facts, view)))
+    lines.extend(_section("QUEUED TASKS", _lines(format.task, view.queued_tasks, view)))
     if view.tool_results:
         lines.extend(
             _section(
@@ -109,9 +102,9 @@ def render_view(view: PromptView, format: RenderFormat) -> str:
     return "\n".join(lines).strip()
 
 
-def _lines(builder: LineBuilder, entries: list[Entry], validities: dict[int, str]) -> list[str]:
+def _lines(builder: LineBuilder, entries: list[Entry], view: PromptView) -> list[str]:
     """The lines of one section."""
-    return [builder(entry, validities) for entry in entries]
+    return [builder(entry, view) for entry in entries]
 
 
 def version_summary(node: Node, version_id: int) -> VersionSummary:
@@ -162,26 +155,28 @@ def _section(title: str, items: list[str]) -> list[str]:
     return [title, *(items or ["(none)"]), ""]
 
 
-def _goal_line(entry: Entry, validities: dict[int, str]) -> str:
+def _goal_line(entry: Entry, view: PromptView) -> str:
     return (
         f"Goal (ID: {entry.id}, Priority: {entry.fields.get('priority', '')}): "
-        f"{entry.fields.get('description', '')}{stale_marker(entry, validities)}"
+        f"{entry.fields.get('description', '')}"
+        f"{stale_marker(entry, view.entry_validities, view.show_stale)}"
     )
 
 
-def _fact_line(entry: Entry, validities: dict[int, str]) -> str:
+def _fact_line(entry: Entry, view: PromptView) -> str:
     return (
         f"Fact (ID: {entry.id}, source: {entry.fields.get('source', '')}): "
-        f"{value_text(entry.fields.get('value'))}{stale_marker(entry, validities)}"
+        f"{value_text(entry.fields.get('value'))}"
+        f"{stale_marker(entry, view.entry_validities, view.show_stale)}"
     )
 
 
-def _task_line(entry: Entry, validities: dict[int, str]) -> str:
+def _task_line(entry: Entry, view: PromptView) -> str:
     return (
         f"Task (ID: {entry.id}, Goal ID: {entry.fields.get('goal_id', '')}, "
         f"assigned to {entry.fields.get('assigned_to', '')}, "
         f"status: {entry.fields.get('status', '')}): {entry.fields.get('description', '')}"
-        f"{stale_marker(entry, validities)}"
+        f"{stale_marker(entry, view.entry_validities, view.show_stale)}"
     )
 
 
@@ -194,9 +189,13 @@ def _tool_result_line(result: ToolResult) -> str:
     return f"{result.event_id} {result.tool_name} {result.status}"
 
 
-def stale_marker(entry: Entry, validities: dict[int, str]) -> str:
-    """The marker naming the dependencies of a stale entry that have changed."""
-    if not entry.stale:
+def stale_marker(entry: Entry, validities: dict[int, str], show_stale: bool = True) -> str:
+    """The marker naming the dependencies of a stale entry that have changed.
+
+    The markers can be left out, for the condition that shows the state without
+    them.
+    """
+    if not entry.stale or not show_stale:
         return ""
     changed = [
         f"ID {dependency} ({validities[dependency]})"

@@ -1,11 +1,13 @@
 """The state each condition keeps.
 
-N keeps nothing. T keeps a list of todos and a list of notes. K keeps a kernel
-node, written through the tool the model is offered.
+N keeps nothing. T keeps a list of todos and a list of notes. P keeps the notes
+and asks for the discipline of the kernel. K keeps a kernel node, written through
+the tool the model is offered, and K- keeps the same node but shows it without the
+stale markers. S keeps the same shape of state, written by a short
+reimplementation that does not validate, does not refuse and does not explain.
 
-The tools take their payload in the shape Inspect declares: the operations of
-`update_state` are a list of objects, the answer of `submit` is an object. A model
-that hands them over as a string is still understood, and the fact is recorded.
+Every condition but N shows the state as one message right before the model's
+turn, labelled the same way and replaced each turn.
 """
 
 from __future__ import annotations
@@ -15,7 +17,16 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 
 from inspect_ai.tool import ToolDef, ToolParams
-from statekernel import Node, Operation, Proposal, Runtime, build_tool_schema, handle_update_state
+from statekernel import (
+    Entry,
+    Node,
+    Operation,
+    Proposal,
+    Runtime,
+    build_tool_schema,
+    handle_update_state,
+)
+from statekernel.render import build_view, render
 
 TODO_PARAMETER = {"type": "string", "description": "The todos, one per line."}
 NOTE_PARAMETER = {"type": "string", "description": "The line to add to the notes."}
@@ -101,11 +112,23 @@ class NoteState:
 
 
 @dataclass
+class PromptedState(NoteState):
+    """Condition P: the tools of T, and the discipline of the kernel.
+
+    The difference is in the instruction block: the model is asked to track what
+    each value depends on and to update the dependents when a value changes.
+    """
+
+    name: str = "p"
+
+
+@dataclass
 class KernelState:
-    """Condition K: a kernel node, written through the update_state tool."""
+    """Condition K: a kernel node, written through the tool the model is offered."""
 
     name: str = "k"
     runtime: Runtime = field(default_factory=lambda: Runtime(Node(partition_id="root")))
+    show_stale: bool = True
 
     def tools(self, flags: Flags) -> list[ToolDef]:
         """The tool that writes to the kernel."""
@@ -113,7 +136,9 @@ class KernelState:
 
     def text(self) -> str | None:
         """The rendered state of the kernel."""
-        return str(self.runtime.render_prompt())
+        view = build_view(self.runtime.node)
+        view.show_stale = self.show_stale
+        return str(render(view))
 
     def record_tool_call(self, name: str, arguments: dict[str, Any], ok: bool) -> None:
         """The harness records the call in the kernel, so the model can cite it.
@@ -144,11 +169,94 @@ class KernelState:
         )
 
 
-CONDITION_STATES: dict[str, Any] = {
-    "n": NoState,
-    "t": NoteState,
-    "k": KernelState,
-}
+@dataclass
+class PlainState:
+    """Condition S: the same shape of state, written without the kernel.
+
+    The operations are applied as far as they fit: what does not fit is ignored,
+    and the reply says what was written, never what was refused. The staleness of
+    an entry follows the same rule as in the kernel: an entry is stale when a
+    dependency it names has moved on.
+    """
+
+    name: str = "s"
+    entries: dict[int, Entry] = field(default_factory=dict)
+    next_id: int = 1
+    version: int = 0
+
+    def tools(self, flags: Flags) -> list[ToolDef]:
+        """The tool that writes the state."""
+        return [_plain_tool(self, flags)]
+
+    def text(self) -> str | None:
+        """The state, rendered the way the kernel renders it."""
+        node = Node(partition_id="s", entries=dict(self.entries))
+        return str(render(build_view(node)))
+
+    def record_tool_call(self, name: str, arguments: dict[str, Any], ok: bool) -> None:
+        """Condition S keeps no record of the calls."""
+        return None
+
+    def apply(self, operations: list[Any]) -> str:
+        """The operations, applied as far as they fit."""
+        written: list[str] = []
+        for operation in operations:
+            if not isinstance(operation, dict):
+                continue
+            if operation.get("type") == "add_entry":
+                written.extend(self._add(operation.get("parameters", {})))
+            elif operation.get("type") == "update_entry":
+                self._update(operation.get("parameters", {}))
+        self.version += 1
+        return f"Wrote {len(written)} entry(ies): {', '.join(written) or 'none'}."
+
+    def _add(self, parameters: Any) -> list[str]:
+        """An entry, when the operation fits."""
+        if not isinstance(parameters, dict):
+            return []
+        kind = parameters.get("kind")
+        fields = parameters.get("fields")
+        if not isinstance(kind, str) or not isinstance(fields, dict):
+            return []
+        entry = Entry(
+            id=self.next_id,
+            kind=kind,
+            fields=fields,
+            depends_on=_ids(parameters.get("depends_on")),
+            author="model",
+            created_event="s",
+        )
+        self.entries[entry.id] = entry
+        self.next_id += 1
+        return [f"{kind}#{entry.id}"]
+
+    def _update(self, parameters: Any) -> None:
+        """An entry is updated in place, and its dependents go stale."""
+        if not isinstance(parameters, dict):
+            return
+        entry = self.entries.get(int_or_none(parameters.get("id")))
+        if entry is None:
+            return
+        fields = parameters.get("fields")
+        if isinstance(fields, dict):
+            entry.fields = {**entry.fields, **fields}
+        for other in self.entries.values():
+            if entry.id in other.depends_on:
+                other.stale = True
+
+
+def int_or_none(value: Any) -> int:
+    """The value as an id, or zero when it is not one."""
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    return 0
+
+
+def _ids(value: Any) -> list[int]:
+    """The ids of a list of references."""
+    if not isinstance(value, list):
+        return []
+    return [item for item in value if isinstance(item, int) and not isinstance(item, bool)]
 
 
 def tool_parameters(**params: dict[str, Any]) -> ToolParams:
@@ -219,19 +327,39 @@ def _update_state_tool(state: KernelState, flags: Flags) -> ToolDef:
     )
 
 
-def _operations(raw: Any) -> tuple[list[dict[str, Any]], bool]:
+def _plain_tool(state: PlainState, flags: Flags) -> ToolDef:
+    """The tool that writes the state without the kernel."""
+
+    async def update_state(operations: Any, base_version: Any = None) -> str:
+        """Apply the operations to the state, as far as they fit."""
+        raw, stringified = _operations(operations)
+        flags.note("update_state", stringified)
+        return state.apply(raw)
+
+    return ToolDef(
+        tool=update_state,
+        name="update_state",
+        description=(
+            "Write what you know to the state. Send every operation to apply in one "
+            "call, in order."
+        ),
+        parameters=ToolParams.model_validate(build_tool_schema()["parameters"]),
+    )
+
+
+def _operations(raw: Any) -> tuple[list[Any], bool]:
     """The operations of the tool, and whether they arrived as a string."""
     if isinstance(raw, str):
         parsed = json.loads(raw)
-        return _as_operations(parsed), True
-    return _as_operations(raw), False
+        return _as_list(parsed), True
+    return _as_list(raw), False
 
 
-def _as_operations(raw: Any) -> list[dict[str, Any]]:
-    """The operations as the kernel wants them."""
+def _as_list(raw: Any) -> list[Any]:
+    """The operations as a list."""
     if not isinstance(raw, list):
-        raise ValueError("the operations are not a list")
-    return [dict(operation) for operation in raw]
+        return []
+    return list(raw)
 
 
 def _proposal_id(state: KernelState) -> str:
@@ -244,3 +372,18 @@ def _rule_of(text: str) -> str:
     if "rule=" not in text:
         return ""
     return text.split("rule=", 1)[1].split()[0].strip()
+
+
+def kernel_without_markers() -> KernelState:
+    """Condition K-: the kernel, shown without the stale markers."""
+    return KernelState(show_stale=False)
+
+
+CONDITION_STATES: dict[str, Any] = {
+    "n": NoState,
+    "t": NoteState,
+    "p": PromptedState,
+    "k": KernelState,
+    "k-": kernel_without_markers,
+    "s": PlainState,
+}

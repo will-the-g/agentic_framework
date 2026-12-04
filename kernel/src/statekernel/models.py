@@ -181,6 +181,7 @@ class PromptView(StrictModel):
     recent_operations: list[VersionSummary]
     tool_results: list[ToolResult] = Field(default_factory=list)
     entry_validities: dict[int, str] = Field(default_factory=dict)
+    show_stale: bool = True
 
 
 class Rejection(Exception):

@@ -24,6 +24,7 @@ from .models import (
     Entry,
     Node,
     Operation,
+    PromptView,
     Proposal,
     Rejection,
 )
@@ -67,25 +68,28 @@ def compact_render(node: Node) -> str:
     return render_view(build_view(node), COMPACT)
 
 
-def _compact_goal(entry: Entry, validities: dict[int, str]) -> str:
+def _compact_goal(entry: Entry, view: PromptView) -> str:
     return (
         f"Goal#{entry.id} {entry.fields.get('priority', '')}: "
-        f"{entry.fields.get('description', '')}{stale_marker(entry, validities)}"
+        f"{entry.fields.get('description', '')}"
+        f"{stale_marker(entry, view.entry_validities, view.show_stale)}"
     )
 
 
-def _compact_fact(entry: Entry, validities: dict[int, str]) -> str:
+def _compact_fact(entry: Entry, view: PromptView) -> str:
     return (
         f"Fact#{entry.id} {entry.fields.get('source', '')}: "
-        f"{value_text(entry.fields.get('value'))}{stale_marker(entry, validities)}"
+        f"{value_text(entry.fields.get('value'))}"
+        f"{stale_marker(entry, view.entry_validities, view.show_stale)}"
     )
 
 
-def _compact_task(entry: Entry, validities: dict[int, str]) -> str:
+def _compact_task(entry: Entry, view: PromptView) -> str:
     return (
         f"Task#{entry.id} goal#{entry.fields.get('goal_id', '')} "
         f"{entry.fields.get('assigned_to', '')} {entry.fields.get('status', '')}: "
-        f"{entry.fields.get('description', '')}{stale_marker(entry, validities)}"
+        f"{entry.fields.get('description', '')}"
+        f"{stale_marker(entry, view.entry_validities, view.show_stale)}"
     )
 
 

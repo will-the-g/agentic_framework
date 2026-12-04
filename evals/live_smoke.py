@@ -24,7 +24,8 @@ from inspect_ai.model import GenerateConfig
 
 from analysis.exporter import logs_in
 from config.env import load_env
-from config.study import load_study, models as model_table
+from config.study import load_study
+from config.study import models as model_table
 from generator.grammar import KINDS, TEMPLATES
 from generator.instances import generate
 from tasks.tasks import make_task

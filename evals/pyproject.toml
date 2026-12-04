@@ -17,7 +17,7 @@ src = [".", "tests"]
 select = ["E", "F", "I", "B", "UP"]
 
 [[tool.mypy.overrides]]
-module = ["statekernel", "yaml"]
+module = ["statekernel.*", "yaml"]
 ignore_missing_imports = true
 
 [tool.mypy]

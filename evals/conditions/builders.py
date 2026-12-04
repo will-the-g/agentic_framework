@@ -15,7 +15,7 @@ from inspect_ai.solver import TaskState, solver
 from conditions.loop import run_session
 
 PROMPT_DIR = Path(__file__).resolve().parents[1] / "config" / "prompts"
-CONDITIONS = ("n", "t", "k")
+CONDITIONS = ("n", "t", "p", "k", "k-", "s")
 
 
 def prompt_block(condition: str) -> str:
