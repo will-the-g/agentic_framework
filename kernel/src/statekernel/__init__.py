@@ -38,6 +38,8 @@ from .render import build_view, recent_versions, render, version_summary
 from .replay import replay, verify
 from .retry import GaveUp, RetryPolicy, propose_with_retries
 from .runtime import Runtime, make_entry
+from .tool_call import handle_update_state
+from .tool_schema import build_tool_schema
 
 __all__ = [
     "DEFAULT_PROFILE",
@@ -59,13 +61,16 @@ __all__ = [
     "SCHEMA_VERSION",
     "STRICT_PROFILE",
     "TASK",
+    "ToolReply",
     "ToolResult",
     "VersionSummary",
     "annotated_render",
+    "build_tool_schema",
     "build_view",
     "compact_render",
     "detailed_feedback",
     "get_profile",
+    "handle_update_state",
     "load_node",
     "make_entry",
     "operation_help",

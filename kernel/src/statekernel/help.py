@@ -59,14 +59,27 @@ def operation_help(profile: RuleProfile | None = None) -> str:
     return "\n".join(lines).strip()
 
 
+def operation_help_block(operation: str) -> str:
+    """The help of one operation: the parameters it takes.
+
+    The block is the same text the full help gives for that operation, so the
+    tool that refuses a proposal can show the model what the operation expects.
+    """
+    required, optional = OPERATION_PARAMETERS[operation]
+    return "\n".join(
+        [
+            operation,
+            f"  required: {_names(required)}",
+            f"  optional: {_names(optional)}",
+        ]
+    )
+
+
 def _operations_text() -> list[str]:
     """The lines that list the operations and their parameters."""
     lines: list[str] = []
     for operation in sorted(OPERATION_PARAMETERS):
-        required, optional = OPERATION_PARAMETERS[operation]
-        lines.append(operation)
-        lines.append(f"  required: {_names(required)}")
-        lines.append(f"  optional: {_names(optional)}")
+        lines.append(operation_help_block(operation))
         lines.append("")
     return lines
 

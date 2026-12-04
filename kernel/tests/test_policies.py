@@ -60,6 +60,8 @@ ALLOWED_IMPORTS = {
     "replay": {"models", "ops"},
     "persistence": {"models", "replay"},
     "retry": {"models", "runtime"},
+    "tool_schema": {"help"},
+    "tool_call": {"models", "help", "parameters", "runtime"},
     "probe": {"models", "kinds", "policies", "render", "runtime", "scenarios"},
 }
 
@@ -285,9 +287,9 @@ def test_the_kernel_core_does_not_depend_on_policies() -> None:
 
 
 def test_only_the_entry_points_import_the_runtime() -> None:
-    """Only the package entry points, the retry loop and the probe may reach the runtime."""
+    """Only the entry points, the retry loop, the tool and the probe reach the runtime."""
     edges = _internal_imports()
     for module, imports in edges.items():
-        if module in ("__init__", "probe", "scenarios", "retry"):
+        if module in ("__init__", "probe", "scenarios", "retry", "tool_call"):
             continue
         assert "runtime" not in imports, f"{module} imports runtime"

@@ -163,6 +163,13 @@ class ToolResult(StrictModel):
     status: str
 
 
+class ToolReply(StrictModel):
+    """What the state tool answers: whether it worked, and the text for the model."""
+
+    ok: bool
+    text: str
+
+
 class PromptView(StrictModel):
     """The render-ready projection of a node."""
 
