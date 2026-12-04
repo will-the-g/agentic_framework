@@ -23,9 +23,13 @@ COLUMNS = (
     "over_invalidation",
     "partial",
     "input_tokens",
+    "cached_input_tokens",
     "output_tokens",
+    "reasoning_tokens",
     "total_tokens",
+    "calls",
     "turns",
+    "stringified_args",
     "wall_time",
     "outcome",
 )
@@ -38,7 +42,8 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
         score = _score(sample)
         metadata = sample.metadata or {}
         store = sample.store or {}
-        input_tokens, output_tokens, total_tokens = _usage(sample)
+        usage = _usage(sample)
+        flags = list(store.get("flags", []) or [])
         rows.append(
             {
                 "instance": str(sample.id),
@@ -51,10 +56,14 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
                 "stale_use": int(score.get(STALE_USE, 0)),
                 "over_invalidation": int(score.get(OVER_INVALIDATION, 0)),
                 "partial": float(score.get(PARTIAL, 0.0)),
-                "input_tokens": input_tokens,
-                "output_tokens": output_tokens,
-                "total_tokens": total_tokens,
+                "input_tokens": usage[0],
+                "cached_input_tokens": usage[1],
+                "output_tokens": usage[2],
+                "reasoning_tokens": usage[3],
+                "total_tokens": usage[4],
+                "calls": _calls(sample, store),
                 "turns": int(store.get("turns", 0)),
+                "stringified_args": _stringified(flags),
                 "wall_time": float(getattr(sample, "total_time", 0.0) or 0.0),
                 "outcome": _outcome(score),
             }
@@ -89,17 +98,33 @@ def _score(sample: Any) -> dict[str, Any]:
     return {}
 
 
-def _usage(sample: Any) -> tuple[int, int, int]:
-    """The tokens one trial used."""
+def _usage(sample: Any) -> tuple[int, int, int, int, int]:
+    """The tokens one trial used: input, cached input, output, reasoning, total."""
     output = getattr(sample, "output", None)
     usage = getattr(output, "usage", None)
     if usage is None:
-        return (0, 0, 0)
+        return (0, 0, 0, 0, 0)
     return (
         int(getattr(usage, "input_tokens", 0) or 0),
+        int(getattr(usage, "input_tokens_cached", 0) or 0),
         int(getattr(usage, "output_tokens", 0) or 0),
+        int(getattr(usage, "reasoning_tokens", 0) or 0),
         int(getattr(usage, "total_tokens", 0) or 0),
     )
+
+
+def _calls(sample: Any, store: dict[str, Any]) -> int:
+    """How many model calls the trial made, retries included."""
+    events = getattr(sample, "events", None) or []
+    calls = sum(1 for event in events if getattr(event, "event", "") == "model")
+    return calls or int(store.get("calls", 0))
+
+
+def _stringified(flags: list[dict[str, Any]]) -> float:
+    """The share of tool calls whose arguments arrived as a string."""
+    if not flags:
+        return 0.0
+    return sum(1 for call in flags if call.get("stringified")) / len(flags)
 
 
 def _outcome(score: dict[str, Any]) -> str:

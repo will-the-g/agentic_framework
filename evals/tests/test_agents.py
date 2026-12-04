@@ -12,7 +12,6 @@ Guarantees guarded here:
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
@@ -146,7 +145,7 @@ def _early_submitter() -> Any:
         return ModelOutput.for_tool_call(
             model=MOCK_MODEL,
             tool_name="submit",
-            tool_arguments={"answer": json.dumps({"value": 1.0, "count": 1.0})},
+            tool_arguments={"answer": {"value": 1.0, "count": 1.0}},
         )
 
     return _model_of(respond)

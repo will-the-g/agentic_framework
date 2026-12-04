@@ -104,6 +104,8 @@ def _submission(state: TaskState) -> dict[str, float] | None:
             raw = arguments.get("answer") if isinstance(arguments, dict) else None
             if isinstance(raw, str):
                 return _numbers(json.loads(raw))
+            if isinstance(raw, dict):
+                return _numbers(raw)
     return None
 
 
