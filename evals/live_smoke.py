@@ -168,7 +168,55 @@ def run(
             report.add("model calls against the cap", False, f"{calls} calls: stopped early")
             break
     _check_run(report, logs)
+    if not report_only:
+        _check_variance(report, provider, settings)
     return report
+
+
+def _check_variance(report: Report, provider: str, settings: dict[str, Any]) -> None:
+    """Three epochs of one instance under K: do the trajectories differ?"""
+    task = make_task("k", templates=(TEMPLATES[0],), kinds=(KINDS[0],), seeds=1)
+    task.epochs = 3
+    task.generate_config = GenerateConfig(
+        temperature=float(settings.get("temperature", 0.0)),
+        reasoning_effort=str(settings.get("reasoning_effort", "medium")),
+    )
+    eval_set(
+        task,
+        model=f"{settings['provider']}/{os.environ.get(model_id_of(provider), '')}",
+        log_dir=str(_log_dir(provider) / "variance"),
+        display="none",
+        max_samples=1,
+        log_dir_allow_dirty=True,
+    )
+    logs = logs_in(_log_dir(provider) / "variance")
+    trajectories = [_trajectory(sample) for log in logs for sample in (log.samples or [])]
+    answers = [_answer(sample) for log in logs for sample in (log.samples or [])]
+    differ = len({tuple(trajectory) for trajectory in trajectories})
+    report.add(
+        "variance over three epochs (K)",
+        differ > 1 or len(set(answers)) > 1,
+        f"{differ} distinct tool call sequences and {len(set(answers))} distinct answers "
+        f"of {len(trajectories)} epoch(s)",
+    )
+
+
+def _trajectory(sample: Any) -> list[str]:
+    """The tool call sequence of a trial."""
+    return [
+        f"{call.function}({json.dumps(call.arguments, sort_keys=True)})"
+        for message in sample.messages
+        for call in (getattr(message, "tool_calls", None) or [])
+    ]
+
+
+def _answer(sample: Any) -> str:
+    """The answer a trial handed in."""
+    for message in reversed(sample.messages):
+        for call in getattr(message, "tool_calls", None) or []:
+            if call.function == "submit":
+                return json.dumps(call.arguments, sort_keys=True)
+    return ""
 
 
 def _log_dir(provider: str) -> Path:
@@ -217,6 +265,11 @@ def _check_tokens(report: Report, samples: list[Any]) -> None:
         "cached input counted apart",
         all(count >= 0 for count in cached),
         f"cached input tokens per trial: {cached}",
+    )
+    report.add(
+        "output tokens present",
+        all(count > 0 for count in outputs),
+        f"output tokens per trial: {outputs}",
     )
     report.add(
         "reasoning tokens reported apart",
@@ -327,7 +380,11 @@ def _request_has_reasoning(event: Any) -> bool:
     if not isinstance(messages, list):
         return False
     for message in messages:
-        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(message, dict):
+            continue
+        if message.get("reasoning_content"):
+            return True
+        content = message.get("content")
         if isinstance(content, list):
             for part in content:
                 if isinstance(part, dict) and part.get("type") == "reasoning":
