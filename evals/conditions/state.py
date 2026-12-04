@@ -23,10 +23,12 @@ from statekernel import (
     Operation,
     Proposal,
     Runtime,
-    build_tool_schema,
+    build_tool_schemas,
     handle_update_state,
 )
 from statekernel.render import build_view, render
+
+from config.study import tool_shape
 
 TODO_PARAMETER = {"type": "string", "description": "The todos, one per line."}
 NOTE_PARAMETER = {"type": "string", "description": "The line to add to the notes."}
@@ -131,8 +133,8 @@ class KernelState:
     show_stale: bool = True
 
     def tools(self, flags: Flags) -> list[ToolDef]:
-        """The tool that writes to the kernel."""
-        return [_update_state_tool(self, flags)]
+        """The tools that write to the kernel, in the shape of the study."""
+        return [_kernel_tool(self, flags, schema) for schema in build_tool_schemas(tool_shape())]
 
     def text(self) -> str | None:
         """The rendered state of the kernel."""
@@ -185,8 +187,8 @@ class PlainState:
     version: int = 0
 
     def tools(self, flags: Flags) -> list[ToolDef]:
-        """The tool that writes the state."""
-        return [_plain_tool(self, flags)]
+        """The tools that write the state, in the shape of the study."""
+        return [_plain_tool(self, flags, schema) for schema in build_tool_schemas(tool_shape())]
 
     def text(self) -> str | None:
         """The state, rendered the way the kernel renders it."""
@@ -301,50 +303,58 @@ def _notes_tool(state: NoteState) -> ToolDef:
     )
 
 
-def _update_state_tool(state: KernelState, flags: Flags) -> ToolDef:
-    """The tool that writes to the kernel, with the schema of the kernel."""
-    schema = build_tool_schema()
+def _kernel_tool(state: KernelState, flags: Flags, schema: dict[str, Any]) -> ToolDef:
+    """One tool that writes to the kernel, with the schema of the kernel."""
 
-    async def update_state(operations: Any, base_version: Any = None) -> str:
+    async def write(**arguments: Any) -> str:
         """Apply the operations to the recorded state."""
-        raw, stringified = _operations(operations)
-        reply = handle_update_state(
-            state.runtime, {"operations": raw, "base_version": base_version}, _proposal_id(state)
-        )
+        operations = _as_operations(arguments, schema["name"])
+        reply = handle_update_state(state.runtime, operations, _proposal_id(state))
         flags.note(
             schema["name"],
-            stringified,
+            bool(operations["stringified"]),
             refused=not reply.ok,
             rule=_rule_of(str(reply.text)),
         )
         return str(reply.text)
 
     return ToolDef(
-        tool=update_state,
+        tool=write,
         name=schema["name"],
         description=schema["description"],
         parameters=ToolParams.model_validate(schema["parameters"]),
     )
 
 
-def _plain_tool(state: PlainState, flags: Flags) -> ToolDef:
-    """The tool that writes the state without the kernel."""
+def _plain_tool(state: PlainState, flags: Flags, schema: dict[str, Any]) -> ToolDef:
+    """One tool that writes the state without the kernel."""
 
-    async def update_state(operations: Any, base_version: Any = None) -> str:
+    async def write(**arguments: Any) -> str:
         """Apply the operations to the state, as far as they fit."""
-        raw, stringified = _operations(operations)
-        flags.note("update_state", stringified)
-        return state.apply(raw)
+        operations = _as_operations(arguments, schema["name"])
+        flags.note(schema["name"], bool(operations["stringified"]))
+        return state.apply(operations["operations"])
 
     return ToolDef(
-        tool=update_state,
-        name="update_state",
-        description=(
-            "Write what you know to the state. Send every operation to apply in one "
-            "call, in order."
-        ),
-        parameters=ToolParams.model_validate(build_tool_schema()["parameters"]),
+        tool=write,
+        name=schema["name"],
+        description=schema.get("description", "Write what you know to the state."),
+        parameters=ToolParams.model_validate(schema["parameters"]),
     )
+
+
+def _as_operations(arguments: dict[str, Any], tool_name: str) -> dict[str, Any]:
+    """The arguments of a state tool, as the kernel wants them."""
+    if "operations" in arguments:
+        raw, stringified = _operations(arguments["operations"])
+        base = arguments.get("base_version")
+        return {"operations": raw, "stringified": stringified, "base_version": base}
+    parameters = {key: value for key, value in arguments.items() if key != "base_version"}
+    return {
+        "operations": [{"type": tool_name, "parameters": parameters}],
+        "stringified": False,
+        "base_version": arguments.get("base_version"),
+    }
 
 
 def _operations(raw: Any) -> tuple[list[Any], bool]:

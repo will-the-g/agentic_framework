@@ -94,7 +94,7 @@ def test_native_arguments_are_not_flagged_as_stringified() -> None:
 
 def _run_tool(tool: Any, operations: Any) -> str:
     """Call the tool with the given operations."""
-    return str(asyncio.run(tool.tool(operations)))
+    return str(asyncio.run(tool.tool(operations=operations)))
 
 
 def test_the_flag_is_recorded_in_the_sample(tmp_path: Path) -> None:

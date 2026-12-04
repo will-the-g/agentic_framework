@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +41,18 @@ def prompt_sizes(study: dict[str, Any]) -> dict[str, dict[str, int]]:
             "recorded_chars": int(dict(row).get("chars", 0)),
         }
     return sizes
+
+
+def tool_shape() -> str:
+    """The shape of the state tool the model is offered.
+
+    The environment wins over the settings, so a run can try a shape without
+    changing the study.
+    """
+    chosen = os.environ.get("STATEKERNEL_TOOL_SHAPE")
+    if chosen:
+        return chosen
+    return str(load_study().get("study", {}).get("tool_shape", "flat"))
 
 
 def models() -> list[dict[str, Any]]:
