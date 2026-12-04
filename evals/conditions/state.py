@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 
 from inspect_ai.tool import ToolDef, ToolParams
-from statekernel import Node, Runtime, build_tool_schema, handle_update_state
+from statekernel import Node, Operation, Proposal, Runtime, build_tool_schema, handle_update_state
 
 TODO_PARAMETER = {"type": "string", "description": "The todos, one per line."}
 NOTE_PARAMETER = {"type": "string", "description": "The line to add to the notes."}
@@ -68,6 +68,10 @@ class NoState:
         """Nothing is shown to the model."""
         return None
 
+    def record_tool_call(self, name: str, arguments: dict[str, Any], ok: bool) -> None:
+        """Condition N keeps no record of the calls."""
+        return None
+
 
 @dataclass
 class NoteState:
@@ -87,6 +91,10 @@ class NoteState:
         notes = "\n".join(self.notes) or "(none)"
         return f"TODOS:\n{todos}\n\nNOTES:\n{notes}"
 
+    def record_tool_call(self, name: str, arguments: dict[str, Any], ok: bool) -> None:
+        """Condition T keeps no record of the calls; the notes are the model's."""
+        return None
+
 
 @dataclass
 class KernelState:
@@ -102,6 +110,34 @@ class KernelState:
     def text(self) -> str | None:
         """The rendered state of the kernel."""
         return str(self.runtime.render_prompt())
+
+    def record_tool_call(self, name: str, arguments: dict[str, Any], ok: bool) -> None:
+        """The harness records the call in the kernel, so the model can cite it.
+
+        The recording is the harness's own work, so it is written with the
+        harness author and it carries the tool name and the status only: the
+        output of the tool is not the state's business.
+        """
+        self.runtime.apply_proposal(
+            Proposal(
+                proposal_id=f"call-{self.runtime.node.version + 1}-{name}",
+                operations=[
+                    Operation(
+                        type="record_tool_request",
+                        parameters={"tool_name": name, "parameters": arguments},
+                    ),
+                    Operation(
+                        type="record_tool_result",
+                        parameters={
+                            "tool_name": name,
+                            "parameters": arguments,
+                            "status": "completed" if ok else "failed",
+                        },
+                    ),
+                ],
+                author="tool",
+            )
+        )
 
 
 CONDITION_STATES: dict[str, Any] = {

@@ -205,18 +205,25 @@ def _check_tokens(report: Report, samples: list[Any]) -> None:
     """The tokens the run used."""
     usage = [_usage(sample) for sample in samples]
     inputs = [row[0] for row in usage]
-    reasoning = [row[1] for row in usage]
+    cached = [row[1] for row in usage]
+    outputs = [row[2] for row in usage]
+    reasoning = [row[3] for row in usage]
     report.add(
         "token counts present",
         all(count > 0 for count in inputs),
         f"input tokens per trial: {inputs}",
     )
     report.add(
+        "cached input counted apart",
+        all(count >= 0 for count in cached),
+        f"cached input tokens per trial: {cached}",
+    )
+    report.add(
         "reasoning tokens reported apart",
         all(count >= 0 for count in reasoning),
         f"reasoning tokens per trial: {reasoning}",
     )
-    total = sum(row[0] + row[1] for row in usage)
+    total = sum(row[0] + row[1] + row[2] + row[3] for row in usage)
     report.add(
         "tokens per run against the cap",
         total <= TOKEN_CAP,
@@ -224,13 +231,16 @@ def _check_tokens(report: Report, samples: list[Any]) -> None:
     )
 
 
-def _usage(sample: Any) -> tuple[int, int]:
-    """The input tokens and the reasoning tokens of a trial."""
+def _usage(sample: Any) -> tuple[int, int, int, int]:
+    """The input, cached input, output and reasoning tokens of a trial."""
     usage = getattr(getattr(sample, "output", None), "usage", None)
     if usage is None:
-        return (0, 0)
+        return (0, 0, 0, 0)
     return (
         int(getattr(usage, "input_tokens", 0) or 0),
+        int(getattr(usage, "input_tokens_cache_read", 0) or 0)
+        + int(getattr(usage, "input_tokens_cache_write", 0) or 0),
+        int(getattr(usage, "output_tokens", 0) or 0),
         int(getattr(usage, "reasoning_tokens", 0) or 0),
     )
 

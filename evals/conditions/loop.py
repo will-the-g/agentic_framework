@@ -67,7 +67,7 @@ async def run_session(state: TaskState, generate: Any) -> TaskState:
         _show_state(state, trial)
         state = await generate(state, tool_calls="none")
         trial.calls += 1
-        await _run_tools(state)
+        await _run_tools(state, trial)
         if trial.submission is not None:
             break
     state.store.set("world", trial.world.snapshot())
@@ -80,14 +80,30 @@ async def run_session(state: TaskState, generate: Any) -> TaskState:
     return state
 
 
-async def _run_tools(state: TaskState) -> None:
+async def _run_tools(state: TaskState, trial: Trial) -> None:
     """The tool calls of the last model call are executed here, not by Inspect."""
     if not state.messages or state.messages[-1].role != "assistant":
         return
-    if not getattr(state.messages[-1], "tool_calls", None):
+    calls = list(getattr(state.messages[-1], "tool_calls", None) or [])
+    if not calls:
         return
     result = await execute_tools(state.messages, state.tools)
     state.messages.extend(result.messages)
+    _record_calls(trial, calls, result.messages)
+
+
+def _record_calls(trial: Trial, calls: list[Any], results: list[Any]) -> None:
+    """The harness records the domain calls, so the model can cite them."""
+    errors = {
+        str(getattr(message, "tool_call_id", "")): getattr(message, "error", None)
+        for message in results
+    }
+    for call in calls:
+        if call.function == "submit":
+            continue
+        trial.condition.record_tool_call(
+            call.function, dict(call.arguments), errors.get(str(call.id)) is None
+        )
 
 
 async def _wait_out_the_grace_period() -> None:

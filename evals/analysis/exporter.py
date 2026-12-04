@@ -22,11 +22,11 @@ COLUMNS = (
     "stale_use",
     "over_invalidation",
     "partial",
-    "input_tokens",
-    "cached_input_tokens",
-    "output_tokens",
-    "reasoning_tokens",
-    "total_tokens",
+    "input",
+    "cached_input",
+    "output",
+    "reasoning",
+    "total",
     "calls",
     "turns",
     "stringified_args",
@@ -56,11 +56,11 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
                 "stale_use": int(score.get(STALE_USE, 0)),
                 "over_invalidation": int(score.get(OVER_INVALIDATION, 0)),
                 "partial": float(score.get(PARTIAL, 0.0)),
-                "input_tokens": usage[0],
-                "cached_input_tokens": usage[1],
-                "output_tokens": usage[2],
-                "reasoning_tokens": usage[3],
-                "total_tokens": usage[4],
+                "input": usage[0],
+                "cached_input": usage[1],
+                "output": usage[2],
+                "reasoning": usage[3],
+                "total": usage[4],
                 "calls": _calls(sample, store),
                 "turns": int(store.get("turns", 0)),
                 "stringified_args": _stringified(flags),
@@ -119,18 +119,22 @@ def _score(sample: Any) -> dict[str, Any]:
 
 
 def _usage(sample: Any) -> tuple[int, int, int, int, int]:
-    """The tokens one trial used: input, cached input, output, reasoning, total."""
-    output = getattr(sample, "output", None)
-    usage = getattr(output, "usage", None)
+    """The tokens of a trial: input, cached input, output, reasoning and their sum.
+
+    Inspect counts the input tokens that were charged at the full rate: the tokens
+    that came from the cache are counted apart, so the true input is the two
+    together. The total is the sum of the columns, so nothing is counted twice.
+    """
+    usage = getattr(getattr(sample, "output", None), "usage", None)
     if usage is None:
         return (0, 0, 0, 0, 0)
-    return (
-        int(getattr(usage, "input_tokens", 0) or 0),
-        int(getattr(usage, "input_tokens_cached", 0) or 0),
-        int(getattr(usage, "output_tokens", 0) or 0),
-        int(getattr(usage, "reasoning_tokens", 0) or 0),
-        int(getattr(usage, "total_tokens", 0) or 0),
+    input_tokens = int(getattr(usage, "input_tokens", 0) or 0)
+    cached = int(getattr(usage, "input_tokens_cache_read", 0) or 0) + int(
+        getattr(usage, "input_tokens_cache_write", 0) or 0
     )
+    output = int(getattr(usage, "output_tokens", 0) or 0)
+    reasoning = int(getattr(usage, "reasoning_tokens", 0) or 0)
+    return (input_tokens, cached, output, reasoning, input_tokens + cached + output + reasoning)
 
 
 def _calls(sample: Any, store: dict[str, Any]) -> int:

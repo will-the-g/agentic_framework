@@ -103,8 +103,8 @@ def test_the_row_carries_the_tokens_the_calls_and_the_turns(tmp_path: Path) -> N
 
     assert rows
     for row in rows:
-        assert row["input_tokens"] > 0
-        assert row["output_tokens"] > 0
+        assert row["input"] > 0
+        assert row["output"] > 0
         assert row["calls"] == row["turns"]
         assert row["calls"] >= 1
         assert 0.0 <= row["stringified_args"] <= 1.0
