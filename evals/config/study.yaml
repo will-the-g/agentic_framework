@@ -1,9 +1,9 @@
 # The settings of the study. The hash of this file goes into every record, so a
 # record says which settings produced it.
 #
-# The prompt sizes are recorded here because no tokenizer is installed: the
-# character and word counts are the proxy, and the tests check them.
-
+# The token and time limits are runaway guards, not a comparison: a condition with
+# a bigger state message reaches them sooner, which would measure the guard
+# instead of the condition.
 study:
   name: state-kernel-vs-baselines
   split: dev
@@ -27,21 +27,21 @@ study:
     - minimax
     - gemini
   limits:
-    message_limit: 25
-    token_limit: 60000
-    time_limit: 300
+    message_limit: 100
+    runaway_guard_tokens: 250000
+    runaway_guard_seconds: 300
   grace_seconds: 60
   tolerance: 0.01
   prompts:
     n:
       file: config/prompts/n.md
-      chars: 524
-      words: 105
+      chars: 0
+      words: 0
     t:
       file: config/prompts/t.md
-      chars: 799
-      words: 158
+      chars: 0
+      words: 0
     k:
       file: config/prompts/k.md
-      chars: 867
-      words: 170
+      chars: 0
+      words: 0

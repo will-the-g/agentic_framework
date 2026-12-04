@@ -30,6 +30,7 @@ COLUMNS = (
     "calls",
     "turns",
     "stringified_args",
+    "hit_guard",
     "wall_time",
     "outcome",
 )
@@ -64,6 +65,7 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
                 "calls": _calls(sample, store),
                 "turns": int(store.get("turns", 0)),
                 "stringified_args": _stringified(flags),
+                "hit_guard": _hit_guard(sample),
                 "wall_time": float(getattr(sample, "total_time", 0.0) or 0.0),
                 "outcome": _outcome(score),
             }
@@ -123,18 +125,52 @@ def _usage(sample: Any) -> tuple[int, int, int, int, int]:
 
     Inspect counts the input tokens that were charged at the full rate: the tokens
     that came from the cache are counted apart, so the true input is the two
-    together. The total is the sum of the columns, so nothing is counted twice.
+    together. The counts are the ones of the whole trial, summed over its model
+    calls, because that is what the runaway guard of a sample counts; the last
+    call alone would hide the growth of a prompt.
     """
-    usage = getattr(getattr(sample, "output", None), "usage", None)
-    if usage is None:
-        return (0, 0, 0, 0, 0)
-    input_tokens = int(getattr(usage, "input_tokens", 0) or 0)
-    cached = int(getattr(usage, "input_tokens_cache_read", 0) or 0) + int(
-        getattr(usage, "input_tokens_cache_write", 0) or 0
-    )
-    output = int(getattr(usage, "output_tokens", 0) or 0)
-    reasoning = int(getattr(usage, "reasoning_tokens", 0) or 0)
+    rows = [_call_usage(event) for event in _model_events(sample)]
+    if not rows:
+        rows = [_sample_usage(sample)]
+    input_tokens = sum(row[0] for row in rows)
+    cached = sum(row[1] for row in rows)
+    output = sum(row[2] for row in rows)
+    reasoning = sum(row[3] for row in rows)
     return (input_tokens, cached, output, reasoning, input_tokens + cached + output + reasoning)
+
+
+def _model_events(sample: Any) -> list[Any]:
+    """The model calls of a trial."""
+    return [
+        event
+        for event in (getattr(sample, "events", None) or [])
+        if getattr(event, "event", "") == "model"
+    ]
+
+
+def _call_usage(event: Any) -> tuple[int, int, int, int]:
+    """The tokens of one model call."""
+    usage = getattr(getattr(event, "output", None), "usage", None)
+    return _usage_of(usage)
+
+
+def _sample_usage(sample: Any) -> tuple[int, int, int, int]:
+    """The tokens of the last model call of a trial."""
+    usage = getattr(getattr(sample, "output", None), "usage", None)
+    return _usage_of(usage)
+
+
+def _usage_of(usage: Any) -> tuple[int, int, int, int]:
+    """The input, cached input, output and reasoning tokens of a usage."""
+    if usage is None:
+        return (0, 0, 0, 0)
+    return (
+        int(getattr(usage, "input_tokens", 0) or 0),
+        int(getattr(usage, "input_tokens_cache_read", 0) or 0)
+        + int(getattr(usage, "input_tokens_cache_write", 0) or 0),
+        int(getattr(usage, "output_tokens", 0) or 0),
+        int(getattr(usage, "reasoning_tokens", 0) or 0),
+    )
 
 
 def _calls(sample: Any, store: dict[str, Any]) -> int:
@@ -149,6 +185,14 @@ def _stringified(flags: list[dict[str, Any]]) -> float:
     if not flags:
         return 0.0
     return sum(1 for call in flags if call.get("stringified")) / len(flags)
+
+
+def _hit_guard(sample: Any) -> str:
+    """Which runaway guard the trial hit, if any."""
+    limit = getattr(sample, "limit", None)
+    if limit is None:
+        return ""
+    return str(getattr(limit, "type", "guard"))
 
 
 def _outcome(score: dict[str, Any]) -> str:

@@ -12,15 +12,31 @@ from inspect_ai import Task
 from inspect_ai.dataset import MemoryDataset, Sample
 
 from conditions.builders import make_solver
+from config.study import load_study
 from generator.grammar import KINDS, TEMPLATES, fact_values, world_state
 from generator.instances import Instance, generate, spec_from_dict, spec_to_dict
 from scorers.grader import grader
 
 EPOCHS = 3
-MESSAGE_LIMIT = 100
-TOKEN_LIMIT = 60000
-TIME_LIMIT = 300
+MESSAGE_LIMIT = 25
+RUNAWAY_GUARD_TOKENS = 250000
+RUNAWAY_GUARD_SECONDS = 300
 SEEDS = 2
+
+
+def limits() -> dict[str, int]:
+    """The limits of a sample, from the settings of the study."""
+    study = load_study().get("study", {})
+    configured = dict(study.get("limits", {}))
+    return {
+        "message_limit": int(configured.get("message_limit", MESSAGE_LIMIT)),
+        "runaway_guard_tokens": int(
+            configured.get("runaway_guard_tokens", RUNAWAY_GUARD_TOKENS)
+        ),
+        "runaway_guard_seconds": int(
+            configured.get("runaway_guard_seconds", RUNAWAY_GUARD_SECONDS)
+        ),
+    }
 
 
 def instance_sample(instance: Instance, condition: str) -> Sample:
@@ -74,15 +90,16 @@ def make_task(
     seeds: int = SEEDS,
 ) -> Task:
     """The task of a condition."""
+    configured = limits()
     return Task(
         name=f"state-kernel-{condition}",
         dataset=MemoryDataset(samples=samples(condition, templates, kinds, seeds)),
         solver=make_solver(condition),
         scorer=grader(),
         epochs=EPOCHS,
-        message_limit=MESSAGE_LIMIT,
-        token_limit=TOKEN_LIMIT,
-        time_limit=TIME_LIMIT,
+        message_limit=configured["message_limit"],
+        token_limit=configured["runaway_guard_tokens"],
+        time_limit=configured["runaway_guard_seconds"],
     )
 
 

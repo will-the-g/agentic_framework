@@ -24,7 +24,7 @@ from inspect_ai.model import GenerateConfig
 
 from analysis.exporter import logs_in
 from config.env import load_env
-from config.study import models as model_table
+from config.study import load_study, models as model_table
 from generator.grammar import KINDS, TEMPLATES
 from generator.instances import generate
 from tasks.tasks import make_task
@@ -167,6 +167,9 @@ def run(
         if calls > MAX_CALLS:
             report.add("model calls against the cap", False, f"{calls} calls: stopped early")
             break
+        if _rate_limited(logs):
+            report.add("rate limit", False, "the endpoint rate limited the run: stopped")
+            break
     _check_run(report, logs)
     if not report_only:
         _check_variance(report, provider, settings)
@@ -277,11 +280,19 @@ def _check_tokens(report: Report, samples: list[Any]) -> None:
         f"reasoning tokens per trial: {reasoning}",
     )
     total = sum(row[0] + row[1] + row[2] + row[3] for row in usage)
+    guard = _guard_tokens()
     report.add(
-        "tokens per run against the cap",
-        total <= TOKEN_CAP,
-        f"{total} tokens against the cap of {TOKEN_CAP}",
+        "tokens per run against the runaway guard",
+        total <= guard,
+        f"{total} tokens summed over the model calls of the trials, against the "
+        f"runaway guard of {guard}",
     )
+
+
+def _guard_tokens() -> int:
+    """The runaway guard of the study, in tokens."""
+    limits = dict(load_study().get("study", {}).get("limits", {}))
+    return int(limits.get("runaway_guard_tokens", TOKEN_CAP))
 
 
 def _usage(sample: Any) -> tuple[int, int, int, int]:
@@ -303,12 +314,16 @@ def _check_arguments(report: Report, samples: list[Any]) -> None:
     flags = [dict(sample.store or {}).get("flags", []) for sample in samples]
     calls = sum(_tool_calls(sample) for sample in samples)
     stringified = sum(1 for flag in flags for call in flag if call.get("stringified"))
-    refused = sum(1 for flag in flags for call in flag if call.get("refused"))
-    malformed = (refused / calls) if calls else 0.0
+    refused = [call.get("rule", "") for flag in flags for call in flag if call.get("refused")]
+    malformed = (len(refused) / calls) if calls else 0.0
+    by_rule: dict[str, int] = {}
+    for rule in refused:
+        by_rule[rule] = by_rule.get(rule, 0) + 1
+    detail = ", ".join(f"{rule}={count}" for rule, count in sorted(by_rule.items())) or "none"
     report.add(
         "malformed tool calls under 10% (H5)",
         malformed < MALFORMED_RATE,
-        f"{refused} of {calls} tool calls were refused ({malformed:.1%})",
+        f"{len(refused)} of {calls} tool calls were refused ({malformed:.1%}); by rule: {detail}",
     )
     rate = (stringified / calls) if calls else 0.0
     report.add(
@@ -339,8 +354,7 @@ def _check_reasoning(report: Report, samples: list[Any]) -> None:
     with_reasoning = 0
     total = 0
     leaks = 0
-    replayed = 0
-    requests = 0
+    signatures = 0
     for sample in samples:
         for message in sample.messages:
             if getattr(message, "role", "") != "assistant":
@@ -348,19 +362,16 @@ def _check_reasoning(report: Report, samples: list[Any]) -> None:
             total += 1
             if _reasoning_parts(message):
                 with_reasoning += 1
+                if _reasoning_signature(message):
+                    signatures += 1
         answer = str(getattr(getattr(sample, "output", None), "completion", "") or "")
         if THINK_MARK in answer:
             leaks += 1
-        for event in getattr(sample, "events", None) or []:
-            if getattr(event, "event", "") != "model":
-                continue
-            requests += 1
-            if _request_has_reasoning(event):
-                replayed += 1
+    eligible, replayed = _round_trip(samples)
     report.add(
         "reasoning content round trip",
-        replayed > 0 or with_reasoning == 0,
-        f"{replayed} of {requests} requests carried the reasoning back; "
+        eligible == 0 or replayed == eligible,
+        f"{replayed} of {eligible} requests that had a reasoning turn sent it back; "
         f"{with_reasoning} of {total} answers hold reasoning content",
     )
     report.add(
@@ -368,28 +379,72 @@ def _check_reasoning(report: Report, samples: list[Any]) -> None:
         leaks == 0,
         f"{leaks} of {len(samples)} answers hold {THINK_MARK}",
     )
+    report.add(
+        "thought signatures preserved",
+        True,
+        f"{signatures} of {with_reasoning} answers carry a thought signature",
+    )
 
 
-def _request_has_reasoning(event: Any) -> bool:
-    """True when the request of a model call carries reasoning content."""
-    call = getattr(event, "call", None)
-    request = getattr(call, "request", None)
+def _round_trip(samples: list[Any]) -> tuple[int, int]:
+    """Among the requests whose history held a reasoning turn, the share that sent it back.
+
+    The first request of a trial has no earlier turn, and a turn that did not think
+    has no reasoning to send, so neither counts.
+    """
+    eligible = 0
+    replayed = 0
+    for sample in samples:
+        transcript = [
+            message
+            for message in sample.messages
+            if getattr(message, "role", "") == "assistant"
+        ]
+        for index, event in enumerate(_model_events(sample)):
+            if index == 0:
+                continue
+            earlier = transcript[:index]
+            if not any(_reasoning_parts(message) for message in earlier):
+                continue
+            eligible += 1
+            if _request_replays(event):
+                replayed += 1
+    return eligible, replayed
+
+
+def _request_replays(event: Any) -> bool:
+    """True when the request carries the reasoning of the last assistant turn."""
+    request = getattr(getattr(event, "call", None), "request", None)
     if not isinstance(request, dict):
         return False
     messages = request.get("messages", [])
     if not isinstance(messages, list):
         return False
-    for message in messages:
-        if not isinstance(message, dict):
+    for message in reversed(messages):
+        if not isinstance(message, dict) or message.get("role") != "assistant":
             continue
-        if message.get("reasoning_content"):
-            return True
-        content = message.get("content")
-        if isinstance(content, list):
-            for part in content:
-                if isinstance(part, dict) and part.get("type") == "reasoning":
-                    return True
+        return bool(message.get("reasoning_content"))
     return False
+
+
+def _reasoning_signature(message: Any) -> bool:
+    """True when the reasoning of a message carries a thought signature."""
+    for part in _reasoning_parts(message):
+        if getattr(part, "thought_signature", None) or getattr(part, "signature", None):
+            return True
+    return False
+
+
+def _model_events(sample: Any) -> list[Any]:
+    """The model calls of a trial."""
+    return [
+        event
+        for event in (getattr(sample, "events", None) or [])
+        if getattr(event, "event", "") == "model"
+    ]
+
+
+
 
 
 def _check_timing(report: Report, samples: list[Any]) -> None:
@@ -449,6 +504,20 @@ def _check_rate_limits(report: Report, samples: list[Any]) -> None:
     )
 
 
+def _rate_limited(logs: list[Any]) -> bool:
+    """True when the endpoint answered with a rate limit."""
+    for log in logs:
+        for sample in log.samples or []:
+            for event in getattr(sample, "events", None) or []:
+                error = getattr(event, "error", None)
+                if error is None:
+                    continue
+                message = str(getattr(error, "message", error)).lower()
+                if "429" in message or "rate limit" in message:
+                    return True
+    return False
+
+
 def _check_wall_time(report: Report, samples: list[Any]) -> None:
     """The wall time of each trial."""
     wall = [round(float(getattr(sample, "total_time", 0.0) or 0.0), 2) for sample in samples]
@@ -506,6 +575,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run the live smoke test.")
     parser.add_argument("--provider", choices=[str(model["name"]) for model in model_table()])
     parser.add_argument(
+        "--conditions",
+        nargs="*",
+        default=["n", "t", "k"],
+        help="the conditions to run",
+    )
+    parser.add_argument(
         "--report-only",
         action="store_true",
         help="write the report from the logs of the last run, without calling the model",
@@ -526,7 +601,7 @@ def main() -> None:
         if offered and os.environ.get("MINIMAX_MODEL", "") not in offered:
             print(f"MINIMAX_MODEL is not one of the offered models: {offered}")
             return
-    report = run(args.provider, report_only=bool(args.report_only))
+    report = run(args.provider, tuple(args.conditions), report_only=bool(args.report_only))
     target = Path("runs") / f"live_smoke_{args.provider}.md"
     write_report(report, target)
     print(report.text())

@@ -39,9 +39,13 @@ class Flags:
 
     calls: list[dict[str, Any]] = field(default_factory=list)
 
-    def note(self, tool: str, stringified: bool, refused: bool = False) -> None:
+    def note(
+        self, tool: str, stringified: bool, refused: bool = False, rule: str = ""
+    ) -> None:
         """Record one tool call."""
-        self.calls.append({"tool": tool, "stringified": stringified, "refused": refused})
+        self.calls.append(
+            {"tool": tool, "stringified": stringified, "refused": refused, "rule": rule}
+        )
 
     @property
     def stringified(self) -> int:
@@ -199,7 +203,12 @@ def _update_state_tool(state: KernelState, flags: Flags) -> ToolDef:
         reply = handle_update_state(
             state.runtime, {"operations": raw, "base_version": base_version}, _proposal_id(state)
         )
-        flags.note(schema["name"], stringified, refused=not reply.ok)
+        flags.note(
+            schema["name"],
+            stringified,
+            refused=not reply.ok,
+            rule=_rule_of(str(reply.text)),
+        )
         return str(reply.text)
 
     return ToolDef(
@@ -228,3 +237,10 @@ def _as_operations(raw: Any) -> list[dict[str, Any]]:
 def _proposal_id(state: KernelState) -> str:
     """The id of the proposal the tool writes."""
     return f"p{state.runtime.node.version + 1}"
+
+
+def _rule_of(text: str) -> str:
+    """The rule of a refusal, read from the text the kernel wrote."""
+    if "rule=" not in text:
+        return ""
+    return text.split("rule=", 1)[1].split()[0].strip()

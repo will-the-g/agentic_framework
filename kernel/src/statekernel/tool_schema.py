@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .help import operation_help
+from .help import kinds_help, operation_help
 
 TOOL_NAME = "update_state"
 
@@ -161,7 +161,8 @@ def operation_description(spec: OperationSpec) -> str:
 
 
 def _description(specs: list[OperationSpec]) -> str:
-    """The tool description: what the tool does, and what each operation takes."""
+    """The tool description: what the tool does, what each operation takes and the kinds."""
     lines = [TOOL_DESCRIPTION, "", "Operations:"]
     lines.extend(f"- {operation_description(spec)}" for spec in specs)
+    lines.extend(["", kinds_help()])
     return "\n".join(lines)

@@ -17,6 +17,7 @@ from .models import Node, Proposal, Rejection
 from .parameters import MODEL_OPERATIONS, OPERATION_PARAMETERS
 
 ALIAS_FORM = '{"ref": "<alias>"}'
+KINDS_HEADING = "KINDS"
 ALIAS_NOTE = (
     "An entry id may be given as an integer, or as "
     f'{ALIAS_FORM}, where the alias names an entry an earlier operation of the same '
@@ -56,6 +57,13 @@ def operation_help(profile: RuleProfile | None = None) -> str:
     if profile is not None:
         lines.append("")
         lines.extend(_profile_text(profile))
+    return "\n".join(lines).strip()
+
+
+def kinds_help() -> str:
+    """The kinds an entry may have, with their fields, types, enums and defaults."""
+    lines = [KINDS_HEADING, ""]
+    lines.extend(_kinds_text())
     return "\n".join(lines).strip()
 
 
