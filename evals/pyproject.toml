@@ -1,0 +1,35 @@
+# The tooling of the eval harness. The dependencies live in requirements.txt.
+#
+# The harness runs with this directory on the path: the packages below are
+# imported as `generator`, `worlds` and so on. The tests are run from here,
+# because the repository root holds a `logging` package that shadows the
+# standard library one.
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = [".", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[[tool.mypy.overrides]]
+module = ["statekernel", "yaml"]
+ignore_missing_imports = true
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "."
+packages = [
+    "analysis",
+    "conditions",
+    "config",
+    "generator",
+    "scorers",
+    "tasks",
+    "worlds",
+]

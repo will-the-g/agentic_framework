@@ -1,0 +1,26 @@
+# The models the study runs against.
+#
+# Inspect reaches an OpenAI-compatible endpoint as `openai-api/<service>/<model>`
+# and reads `<SERVICE>_API_KEY` and `<SERVICE>_BASE_URL` from the environment;
+# Gemini is `google/<model>` and reads `GOOGLE_API_KEY`. The model id comes from
+# the environment, so the owner fills it in without touching this file.
+#
+# The Inspect model string is `provider` + "/" + the value of `model_env`.
+
+models:
+  - name: minimax
+    provider: openai-api/minimax
+    model_env: MINIMAX_MODEL
+    api_key_env: MINIMAX_API_KEY
+    base_url_env: MINIMAX_BASE_URL
+    reasoning_effort: medium
+    temperature: 0.0
+    max_output_tokens: 4096
+
+  - name: gemini
+    provider: google
+    model_env: GEMINI_MODEL
+    api_key_env: GOOGLE_API_KEY
+    reasoning_effort: medium
+    temperature: 0.0
+    max_output_tokens: 4096

@@ -1,0 +1,46 @@
+# The settings of the study. The hash of this file goes into every record, so a
+# record says which settings produced it.
+#
+# The prompt sizes are recorded here because no tokenizer is installed: the
+# character and word counts are the proxy, and the tests check them.
+
+study:
+  name: state-kernel-vs-baselines
+  split: dev
+  templates:
+    - trip_budget
+    - meeting_schedule
+    - shipping_cost
+  kinds:
+    - A
+    - B
+    - C
+    - D
+    - E
+  seeds: 2
+  epochs: 3
+  conditions:
+    - n
+    - t
+    - k
+  models:
+    - minimax
+    - gemini
+  limits:
+    message_limit: 25
+    token_limit: 60000
+    time_limit: 300
+  tolerance: 0.01
+  prompts:
+    n:
+      file: config/prompts/n.md
+      chars: 524
+      words: 105
+    t:
+      file: config/prompts/t.md
+      chars: 799
+      words: 158
+    k:
+      file: config/prompts/k.md
+      chars: 867
+      words: 170

@@ -1,5 +1,7 @@
 # Secrets
 .env
+.env.example
+.env.local
 
 # Runtime outputs
 test_data/
@@ -21,3 +23,4 @@ dist/
 
 # Handoff notes
 notes/
+
