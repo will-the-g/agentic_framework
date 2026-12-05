@@ -89,8 +89,9 @@ def condition_table(rows: list[dict[str, Any]]) -> str:
     """The outcome of every condition of the run."""
     lines = [
         "| condition | trials | success | stale use (A-C) | over-invalidation (E) | malformed "
-        "| tokens per run | calls per run | guard hits | wall time | event on time | premature |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| world refusals | tokens per run | calls per run | guard hits | wall time "
+        "| event on time | premature |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for condition in conditions_of(rows):
         own = _of(rows, condition)
@@ -100,14 +101,15 @@ def condition_table(rows: list[dict[str, Any]]) -> str:
         irrelevant = [row for row in own if str(row.get("kind", "")) == "E"]
         lines.append(
             "| {name} | {trials} | {success:.1%} | {stale:.1%} | {over:.1%} "
-            "| {malformed:.1%} | {tokens:.0f} | {calls:.1f} | {guard} | {wall:.1f} "
-            "| {on_time} | {premature} |".format(
+            "| {malformed:.1%} | {world} | {tokens:.0f} | {calls:.1f} | {guard} "
+            "| {wall:.1f} | {on_time} | {premature} |".format(
                 name=condition,
                 trials=len(own),
                 success=_mean(own, "success"),
                 stale=_mean(changed, "stale_use"),
                 over=_mean(irrelevant, "over_invalidation"),
                 malformed=refused / calls if calls else 0.0,
+                world=sum(int(row.get("world_refusals", 0)) for row in own),
                 tokens=_mean(own, "total"),
                 calls=_mean(own, "calls"),
                 guard=sum(1 for row in own if row.get("hit_guard")),

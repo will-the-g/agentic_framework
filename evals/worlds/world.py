@@ -85,11 +85,20 @@ def _read_tool(world: World, name: str, description: str) -> ToolDef:
     return ToolDef(tool=read_facts, name=name, description=description)
 
 
+REFUSED = "Refused:"
+ITEM_TYPE_REFUSAL = (
+    f"{REFUSED} rule=invalid_parameter_type field=item. The item must be a string, "
+    "not a list. Place it as it is named, for example \"leg_1\"."
+)
+
+
 def _place_tool(world: World, name: str, description: str) -> ToolDef:
     """The tool that changes the world."""
 
     async def place(item: str) -> str:
         """Place the item, and say what the world holds now."""
+        if not isinstance(item, str):
+            return ITEM_TYPE_REFUSAL
         if item not in world.placed:
             world.placed.append(item)
         return json.dumps({"placed": list(world.placed)})

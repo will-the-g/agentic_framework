@@ -404,7 +404,7 @@ def _kernel_tool(state: KernelState, flags: Flags, schema: dict[str, Any]) -> To
             schema["name"],
             bool(operations["stringified"]),
             refused=not reply.ok,
-            rule=_rule_of(str(reply.text)),
+            rule=rule_of(str(reply.text)),
         )
         return str(reply.text)
 
@@ -467,7 +467,7 @@ def _proposal_id(state: KernelState) -> str:
     return f"p{state.runtime.node.version + 1}"
 
 
-def _rule_of(text: str) -> str:
+def rule_of(text: str) -> str:
     """The rule of a refusal, read from the text the kernel wrote."""
     if "rule=" not in text:
         return ""

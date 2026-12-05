@@ -27,6 +27,7 @@ from inspect_ai.model import GenerateConfig
 from analysis.exporter import logs_in, rows_from_log
 from analysis.gates import gates, summary
 from analysis.plan import plan
+from analysis.stage_report import baseline_report, long_track_report
 from config.env import load_env
 from config.study import load_study, study_hash
 from config.study import models as model_table
@@ -272,6 +273,68 @@ def _manifest(stage: Stage, model: str, outcome: Outcome) -> dict[str, Any]:
     return manifest
 
 
+def report(stage_names: tuple[str, ...] = ("1", "2", "3", "long")) -> str:
+    """The report of the baseline: every stage, the plan and what it cost."""
+    every = stages()
+    rows_by_stage: dict[str, list[dict[str, Any]]] = {}
+    for name in stage_names:
+        stage = every.get(name)
+        if stage is None:
+            continue
+        rows = _rows(stage.log_path)
+        if rows:
+            rows_by_stage[name] = rows
+    planned = _plan_against_actual(rows_by_stage)
+    parts = [baseline_report(rows_by_stage, planned)]
+    long_rows = rows_by_stage.get("long", [])
+    if long_rows:
+        parts.extend(["## The long track check", "", long_track_report(long_rows), ""])
+    parts.extend(_excluded_note())
+    return "\n".join(parts)
+
+
+def _plan_against_actual(rows_by_stage: dict[str, list[dict[str, Any]]]) -> str:
+    """The plan of every stage against what it cost."""
+    lines = [
+        "| stage | trials planned | trials run | calls planned | calls run | tokens planned "
+        "| tokens run |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    every = stages()
+    for name, rows in rows_by_stage.items():
+        stage = every.get(name)
+        if stage is None:
+            continue
+        planned_trials = (
+            len(stage.templates) * len(stage.kinds) * stage.instances * stage.epochs
+        )
+        calls = sum(int(row.get("calls", 0)) for row in rows)
+        tokens = sum(int(row.get("total", 0)) for row in rows)
+        planned_calls = planned_trials * 6.5
+        lines.append(
+            f"| {name} | {planned_trials} | {len(rows)} | {planned_calls:.0f} | {calls} | "
+            f"{planned_calls * 9000:.0f} | {tokens} |"
+        )
+    return "\n".join(lines)
+
+
+def _excluded_note() -> list[str]:
+    """The templates the battery refuses, if any."""
+    from generator.admission import excluded
+
+    names = excluded()
+    if not names:
+        return ["## The registry", "", "Every template of the library is admitted.", ""]
+    return [
+        "## The registry",
+        "",
+        "These templates are out of the registry until the battery admits them:",
+        "",
+        *[f"- {name}" for name in names],
+        "",
+    ]
+
+
 def main() -> None:
     """Run a stage of the baseline from the command line."""
     parser = argparse.ArgumentParser(description="Run a stage of the live baseline.")
@@ -280,6 +343,7 @@ def main() -> None:
     parser.add_argument("--concurrency", type=int, default=CONCURRENCY[0])
     parser.add_argument("--model", default="", help="the model of the table to run")
     parser.add_argument("--plan", action="store_true", help="print the plan and stop")
+    parser.add_argument("--report", action="store_true", help="write the report and stop")
     args = parser.parse_args()
     load_env()
     study = dict(load_study().get("study", {}))
@@ -288,6 +352,11 @@ def main() -> None:
     stage = stages()[args.stage]
     if args.plan:
         print(plan_of(stage))
+        return
+    if args.report:
+        path = LOGS.parent / "baseline_round0_minimax.md"
+        path.write_text(report(), encoding="utf-8")
+        print(f"wrote {path}")
         return
     outcome = run_stage(stage, args.resume, args.concurrency, args.model)
     print(

@@ -21,7 +21,7 @@ from inspect_ai.model._call_tools import execute_tools
 from inspect_ai.solver import TaskState
 from inspect_ai.tool import ToolDef
 
-from conditions.state import Flags
+from conditions.state import Flags, rule_of
 from config.study import load_study
 from generator.grammar import Change, Spec
 from stop import STOPPER, GracefulStop
@@ -29,6 +29,7 @@ from worlds.schedule import Schedule
 from worlds.world import World, tool_parameters, world_from
 
 STATE_LABEL = "CURRENT STATE"
+REFUSED = "Refused:"
 MAX_TURNS = 25
 SUMMARY_PROMPT_DIR = Path(__file__).resolve().parents[1] / "config" / "prompts"
 PREMATURE_NOTICE = "New information has arrived, so the task is not final yet. Answer again."
@@ -54,6 +55,8 @@ class Trial:
     submission: dict[str, float] | None = None
     premature: int = 0
     flags: Flags = field(default_factory=Flags)
+    world_refusals: int = 0
+    world_rules: dict[str, int] = field(default_factory=dict)
     summary_calls: int = 0
     summary_usage: dict[str, int] = field(
         default_factory=lambda: {"input": 0, "cached_input": 0, "output": 0, "reasoning": 0}
@@ -92,6 +95,8 @@ async def run_session(state: TaskState, generate: Any) -> TaskState:
     state.store.set("submission", trial.submission)
     state.store.set("summary_calls", trial.summary_calls)
     state.store.set("summary_usage", trial.summary_usage)
+    state.store.set("world_refusals", trial.world_refusals)
+    state.store.set("world_rules", trial.world_rules)
     return state
 
 
@@ -113,6 +118,13 @@ def _record_calls(trial: Trial, calls: list[Any], results: list[Any]) -> None:
         str(getattr(message, "tool_call_id", "")): getattr(message, "error", None)
         for message in results
     }
+    for message in results:
+        content = str(getattr(message, "content", ""))
+        if not content.startswith(REFUSED):
+            continue
+        rule = rule_of(content)
+        trial.world_refusals += 1
+        trial.world_rules[rule] = trial.world_rules.get(rule, 0) + 1
     for call in calls:
         if call.function == "submit":
             continue
@@ -283,7 +295,13 @@ def submit_tool(trial: Trial) -> ToolDef:
         """Hand in the answer, as an object."""
         if trial.remaining:
             return _premature(trial)
-        value, stringified = _answer(answer)
+        try:
+            value, stringified = _answer(answer)
+        except (TypeError, ValueError):
+            return (
+                f"{REFUSED} rule=invalid_parameter_type field=answer. The answer must be "
+                "an object with the fields value and count."
+            )
         trial.flags.note("submit", stringified)
         trial.submission = value
         return ANSWER_RECEIVED
