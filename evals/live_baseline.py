@@ -273,6 +273,25 @@ def _manifest(stage: Stage, model: str, outcome: Outcome) -> dict[str, Any]:
     return manifest
 
 
+def stage_one_gate(rows: list[dict[str, Any]]) -> tuple[bool, str]:
+    """The gate of stage 1: the baseline must not sit at 0% or at 100%.
+
+    A baseline that never gets it right means the tasks are broken; a baseline
+    that always gets it right means they are saturated and the conditions have
+    nothing to be different.
+    """
+    own = [
+        row
+        for row in rows
+        if str(row.get("condition", "")) == "n" and str(row.get("kind", "")) in ("A", "B", "C")
+    ]
+    if not own:
+        return True, "the run holds no baseline trials"
+    success = sum(int(row.get("success", 0)) for row in own) / len(own)
+    passed = 0.0 < success < 1.0
+    return passed, f"N scored {success:.1%} on the kinds A to C, over {len(own)} trial(s)"
+
+
 def report(stage_names: tuple[str, ...] = ("1", "2", "3", "long")) -> str:
     """The report of the baseline: every stage, the plan and what it cost."""
     every = stages()
@@ -286,6 +305,17 @@ def report(stage_names: tuple[str, ...] = ("1", "2", "3", "long")) -> str:
             rows_by_stage[name] = rows
     planned = _plan_against_actual(rows_by_stage)
     parts = [baseline_report(rows_by_stage, planned)]
+    if rows_by_stage.get("1"):
+        passed, detail = stage_one_gate(rows_by_stage["1"])
+        parts.extend(
+            [
+                "## The gate of stage 1",
+                "",
+                f"{'pass' if passed else 'fail'}: {detail}. The stage stops here when the "
+                "gate fails: the tasks are broken or saturated.",
+                "",
+            ]
+        )
     long_rows = rows_by_stage.get("long", [])
     if long_rows:
         parts.extend(["## The long track check", "", long_track_report(long_rows), ""])

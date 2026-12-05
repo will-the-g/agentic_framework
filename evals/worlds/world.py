@@ -13,15 +13,20 @@ from typing import Any, cast
 from inspect_ai.tool import ToolDef, ToolParams
 
 from generator.grammar import Spec
-from generator.library import library, place_tool, read_tool
+from generator.library import library, place_item, place_tool, read_tool
 
 READ_TOOLS: dict[str, tuple[str, str]] = {name: read_tool(name) for name in library()}
 PLACE_TOOLS: dict[str, tuple[str, str]] = {name: place_tool(name) for name in library()}
 
-ITEM_PARAMETER = {
-    "type": "string",
-    "description": "The item to place: a leg, the slot, or the shipment.",
-}
+def item_parameter(item: str) -> dict[str, Any]:
+    """The parameter of the place tool: the item of this template, by name.
+
+    The item is named in the question and in the tool, so the model has one
+    name to pass and not a shape to guess. The tool checks what it is given:
+    a name, or a list with one name in it, which is how a model tends to send
+    a single value.
+    """
+    return {"description": f"The item to place: {item}. A single name."}
 
 
 def tool_parameters(**params: dict[str, Any]) -> ToolParams:
@@ -42,6 +47,21 @@ class World:
     values: dict[str, float] = field(default_factory=dict)
     labels: dict[str, str] = field(default_factory=dict)
     placed: list[str] = field(default_factory=list)
+
+    @property
+    def item(self) -> str:
+        """The item the task asks to place, by name."""
+        return place_item(self.template)
+
+    def item_of(self, placement: str) -> str | None:
+        """The item a placement names, or nothing when it names another one.
+
+        A model that places "slot: start hour 4" has placed the slot; a model
+        that places "leg" has not placed "leg_1".
+        """
+        if self.item in placement:
+            return self.item
+        return None
 
     def snapshot(self) -> dict[str, Any]:
         """The world as the grader reads it."""
@@ -87,25 +107,34 @@ def _read_tool(world: World, name: str, description: str) -> ToolDef:
 
 REFUSED = "Refused:"
 ITEM_TYPE_REFUSAL = (
-    f"{REFUSED} rule=invalid_parameter_type field=item. The item must be a string, "
-    "not a list. Place it as it is named, for example \"leg_1\"."
+    f"{REFUSED} rule=invalid_parameter_type field=item. The item must be a name, "
+    "not a number and not a list of names."
+)
+ITEM_REFUSAL = (
+    f"{REFUSED} rule=unknown_item field=item. That is not the item the task asks to "
+    "place. Place the item as it is named."
 )
 
 
 def _place_tool(world: World, name: str, description: str) -> ToolDef:
     """The tool that changes the world."""
 
-    async def place(item: str) -> str:
+    async def place(item: Any) -> str:
         """Place the item, and say what the world holds now."""
+        if isinstance(item, list) and len(item) == 1 and isinstance(item[0], str):
+            item = item[0]
         if not isinstance(item, str):
             return ITEM_TYPE_REFUSAL
-        if item not in world.placed:
-            world.placed.append(item)
+        placed = world.item_of(item)
+        if placed is None:
+            return ITEM_REFUSAL
+        if placed not in world.placed:
+            world.placed.append(placed)
         return json.dumps({"placed": list(world.placed)})
 
     return ToolDef(
         tool=place,
         name=name,
         description=description,
-        parameters=tool_parameters(item=dict(ITEM_PARAMETER)),
+        parameters=tool_parameters(item=item_parameter(world.item)),
     )

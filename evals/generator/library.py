@@ -184,6 +184,11 @@ def read_tool(name: str) -> tuple[str, str]:
     return definition.read_tool, definition.read_description
 
 
+def place_item(name: str) -> str:
+    """The item a template asks to place, by name."""
+    return library()[name].place_item
+
+
 def place_tool(name: str) -> tuple[str, str]:
     """The tool that changes the world of a template, and what it says."""
     definition = library()[name]
