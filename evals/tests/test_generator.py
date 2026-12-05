@@ -10,9 +10,17 @@ Guarantees guarded here:
 from __future__ import annotations
 
 from conditions.builders import CONDITIONS, prompt_block
-from generator.grammar import KIND_IRRELEVANT, KIND_NONE, KINDS, TEMPLATES
-from generator.instances import generate, spec_to_dict
+from config.study import load_study
+from generator.grammar import KIND_IRRELEVANT, KIND_NONE, KINDS
+from generator.instances import TEMPLATES, generate, spec_to_dict
+from generator.library import split_names
 from worlds.world import PLACE_TOOLS, READ_TOOLS
+
+
+def test_the_study_runs_the_dev_split_of_the_library() -> None:
+    study = load_study().get("study", {})
+
+    assert tuple(study.get("templates", [])) == split_names("dev")
 
 
 def test_two_generations_are_identical() -> None:

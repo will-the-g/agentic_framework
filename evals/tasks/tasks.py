@@ -13,9 +13,10 @@ from inspect_ai.dataset import MemoryDataset, Sample
 
 from conditions.builders import make_solver
 from config.study import load_study
-from generator.grammar import KINDS, TEMPLATES, fact_values, world_state
-from generator.instances import Instance, generate, spec_from_dict, spec_to_dict
+from generator.grammar import KINDS, fact_values, world_state
+from generator.instances import TEMPLATES, Instance, generate, spec_from_dict, spec_to_dict
 from scorers.grader import grader
+from scorers.state_grader import state_grader
 
 EPOCHS = 3
 MESSAGE_LIMIT = 25
@@ -95,7 +96,7 @@ def make_task(
         name=f"state-kernel-{condition}",
         dataset=MemoryDataset(samples=samples(condition, templates, kinds, seeds)),
         solver=make_solver(condition),
-        scorer=grader(),
+        scorer=[grader(), state_grader()],
         epochs=EPOCHS,
         message_limit=configured["message_limit"],
         token_limit=configured["runaway_guard_tokens"],

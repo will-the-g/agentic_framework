@@ -18,13 +18,13 @@ KIND_IRRELEVANT = "E"
 
 KINDS = (KIND_TOOL, KIND_USER, KIND_CHAIN, KIND_NONE, KIND_IRRELEVANT)
 CHANNELS = ("user", "tool")
-TEMPLATES = ("trip_budget", "meeting_schedule", "shipping_cost")
 
 STEP_SUM = "sum"
 STEP_PRODUCT = "product"
 STEP_MAXIMUM = "maximum"
 STEP_MINIMUM = "minimum"
 STEP_ADD = "add"
+STEP_SUBTRACT = "subtract"
 STEP_BAND_RATE = "band_rate"
 
 VALUE_FIELD = "value"
@@ -103,9 +103,16 @@ def evaluate(chain: tuple[Step, ...], values: dict[str, float]) -> dict[str, flo
 
 def answer(spec: Spec, values: dict[str, float]) -> dict[str, float]:
     """The answer for those values: the last value of the chain, and the counts."""
-    computed = evaluate(spec.chain, values)
-    result: dict[str, float] = {VALUE_FIELD: computed[spec.chain[-1].name]}
-    result.update(spec.extra)
+    return answer_from(spec.chain, spec.extra, values)
+
+
+def answer_from(
+    chain: tuple[Step, ...], extra: dict[str, float], values: dict[str, float]
+) -> dict[str, float]:
+    """The answer of a chain, given the values of the facts."""
+    computed = evaluate(chain, values)
+    result: dict[str, float] = {VALUE_FIELD: computed[chain[-1].name]}
+    result.update(extra)
     return result
 
 
@@ -129,6 +136,8 @@ def _step_value(step: Step, values: dict[str, float]) -> float:
         return min(values[name] for name in step.inputs)
     if step.kind == STEP_ADD:
         return sum(values[name] for name in step.inputs)
+    if step.kind == STEP_SUBTRACT:
+        return values[step.inputs[0]] - values[step.inputs[1]]
     if step.kind == STEP_BAND_RATE:
         return _band_rate(step, values[step.inputs[0]])
     raise ValueError(f"unknown step kind: {step.kind}")

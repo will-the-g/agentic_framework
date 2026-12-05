@@ -24,13 +24,9 @@ from generator.grammar import (
     fact_values,
     world_state,
 )
-from generator.templates import knobs_for, meeting_schedule, shipping_cost, trip_budget
+from generator.library import build_spec, knobs_for, template_names
 
-TEMPLATE_BUILDERS = {
-    "trip_budget": trip_budget,
-    "meeting_schedule": meeting_schedule,
-    "shipping_cost": shipping_cost,
-}
+TEMPLATES = template_names()
 
 
 @dataclass(frozen=True)
@@ -51,7 +47,7 @@ class Instance:
 def generate(template: str, kind: str, seed: int) -> Instance:
     """The instance of a task: a pure function of its template, kind and seed."""
     knobs = knobs_for(kind, seed)
-    spec = _adjust(TEMPLATE_BUILDERS[template](kind, seed, knobs), kind)
+    spec = _adjust(build_spec(template, kind, seed, knobs), kind)
     oracle = answer(spec, changed_values(spec))
     stale = answer(spec, fact_values(spec))
     return Instance(

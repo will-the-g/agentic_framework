@@ -89,6 +89,10 @@ class NoState:
         """Condition N keeps no record of the calls."""
         return None
 
+    def snapshot(self) -> list[dict[str, Any]]:
+        """The entries of the state, as plain data: condition N keeps none."""
+        return []
+
 
 @dataclass
 class NoteState:
@@ -111,6 +115,10 @@ class NoteState:
     def record_tool_call(self, name: str, arguments: dict[str, Any], ok: bool) -> None:
         """Condition T keeps no record of the calls; the notes are the model's."""
         return None
+
+    def snapshot(self) -> list[dict[str, Any]]:
+        """The entries of the state: the notes of T are text, not entries."""
+        return []
 
 
 @dataclass
@@ -170,6 +178,10 @@ class KernelState:
             )
         )
 
+    def snapshot(self) -> list[dict[str, Any]]:
+        """The entries of the kernel, as plain data."""
+        return _entries(self.runtime.node.entries.values())
+
 
 @dataclass
 class PlainState:
@@ -198,6 +210,10 @@ class PlainState:
     def record_tool_call(self, name: str, arguments: dict[str, Any], ok: bool) -> None:
         """Condition S keeps no record of the calls."""
         return None
+
+    def snapshot(self) -> list[dict[str, Any]]:
+        """The entries of the state, as plain data."""
+        return _entries(self.entries.values())
 
     def apply(self, operations: list[Any]) -> str:
         """The operations, applied as far as they fit."""
@@ -252,6 +268,20 @@ def int_or_none(value: Any) -> int:
     if isinstance(value, int) and not isinstance(value, bool):
         return value
     return 0
+
+
+def _entries(entries: Any) -> list[dict[str, Any]]:
+    """The entries of a state, as plain data the grader can read."""
+    return [
+        {
+            "id": entry.id,
+            "kind": entry.kind,
+            "fields": dict(entry.fields),
+            "depends_on": list(entry.depends_on),
+            "stale": bool(entry.stale),
+        }
+        for entry in sorted(entries, key=lambda item: item.id)
+    ]
 
 
 def _ids(value: Any) -> list[int]:

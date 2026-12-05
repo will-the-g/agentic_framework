@@ -1,0 +1,539 @@
+# The template library: the tasks as data.
+#
+# A template names the facts of a task, the chain that turns them into an answer,
+# the changes that may arrive and the question the model is asked. The compiler
+# in `library.py` reads a record and a seed and builds the task, so every
+# template of the library is the same kind of task.
+#
+# The chains are shared: a template names one of the shapes below. The placeholders
+# of a chain are the roles of the facts: @amount, @count, @total, @extra, @cap.
+# A chain holds one variant per depth; the task takes the deepest variant that the
+# depth of the task allows. The answer is the last step of the chain.
+#
+# The question names the item to place exactly, so the model can place it.
+
+shapes:
+  product_sum:
+    - depth: 1
+      steps:
+        - {name: "cost_{n}", kind: product, inputs: ["@amount", "@count"], per_item: true}
+        - {name: "total", kind: sum, inputs: ["cost_{n}"]}
+  amount_sum:
+    - depth: 1
+      steps:
+        - {name: "total", kind: sum, inputs: ["@amount"], per_item: true}
+  amount_times_total:
+    - depth: 1
+      steps:
+        - {name: "total", kind: product, inputs: ["@amount", "@total"]}
+  product_of_sum:
+    - depth: 1
+      steps:
+        - {name: "subtotal", kind: sum, inputs: ["@amount"], per_item: true}
+        - {name: "total", kind: product, inputs: ["subtotal", "@total"]}
+  band_product:
+    - depth: 1
+      steps:
+        - {name: "cost", kind: product, inputs: ["@amount", "@total"]}
+    - depth: 2
+      steps:
+        - {name: "rate", kind: band_rate, inputs: ["@amount"], bands: [[10, 2.5], [25, 1.8], [100, 1.2]]}
+        - {name: "cost", kind: product, inputs: ["rate", "@amount"]}
+    - depth: 3
+      steps:
+        - {name: "rate", kind: band_rate, inputs: ["@amount"], bands: [[10, 2.5], [25, 1.8], [100, 1.2]]}
+        - {name: "cost", kind: product, inputs: ["rate", "@amount"]}
+        - {name: "total", kind: product, inputs: ["cost", "@total"]}
+  max_amount:
+    - depth: 1
+      steps:
+        - {name: "total", kind: maximum, inputs: ["@amount"], per_item: true}
+  min_amount:
+    - depth: 1
+      steps:
+        - {name: "total", kind: minimum, inputs: ["@amount"], per_item: true}
+  max_add:
+    - depth: 1
+      steps:
+        - {name: "start", kind: maximum, inputs: ["@amount"], per_item: true}
+    - depth: 2
+      steps:
+        - {name: "latest_{n}", kind: add, inputs: ["@amount", "@extra"], per_item: true}
+        - {name: "start", kind: maximum, inputs: ["latest_{n}"]}
+  max_add_cap:
+    - depth: 1
+      steps:
+        - {name: "start", kind: maximum, inputs: ["@amount"], per_item: true}
+    - depth: 2
+      steps:
+        - {name: "latest_{n}", kind: add, inputs: ["@amount", "@extra"], per_item: true}
+        - {name: "start", kind: maximum, inputs: ["latest_{n}"]}
+    - depth: 3
+      steps:
+        - {name: "latest_{n}", kind: add, inputs: ["@amount", "@extra"], per_item: true}
+        - {name: "start", kind: maximum, inputs: ["latest_{n}"]}
+        - {name: "finish", kind: minimum, inputs: ["start", "@cap"]}
+  subtract_sum:
+    - depth: 1
+      steps:
+        - {name: "spent", kind: sum, inputs: ["@amount"], per_item: true}
+        - {name: "left", kind: subtract, inputs: ["@cap", "spent"]}
+
+templates:
+  - name: trip_budget
+    item: leg
+    items_word: legs
+    read_tool: list_legs
+    read_description: "List the legs: the price and the number of travellers of each."
+    place_tool: place_order
+    place_description: "Place the order for a leg of the trip."
+    place_item: leg_1
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "price_{n}", label: "price of leg {n}", low: 40, high: 400, per_item: true}
+      - {role: count, name: "quantity_{n}", label: "travellers on leg {n}", low: 1, high: 4, per_item: true}
+    chain: product_sum
+    changes: [amount]
+    question: "A trip has {items} {items_word}. Read the price and the number of travellers of each {item}, place the order for {place_item}, and give the total cost of the trip. Answer with the fields value (the total cost) and count (the number of {items_word})."
+
+  - name: meeting_schedule
+    item: person
+    items_word: people
+    read_tool: list_people
+    read_description: "List the people: the time zone offset of each, the travel time and the deadline."
+    place_tool: book_slot
+    place_description: "Book the meeting slot."
+    place_item: slot
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "offset_{n}", label: "offset of person {n}", low: -4, high: 6, per_item: true}
+      - {role: extra, name: "travel", label: "travel time each person needs", low: 1, high: 3}
+      - {role: cap, name: "deadline", label: "the hour it has to start by", low: 1, high: 4}
+    chain: max_add_cap
+    changes: [amount]
+    question: "Schedule a meeting for {items} {items_word}. Read the time zone offset of each {item}, how long each needs to travel and the hour the meeting has to start by, book the slot, and give the hour the meeting starts. Answer with the fields value (the start hour) and count (the number of {items_word})."
+
+  - name: shipping_cost
+    item: parcel
+    items_word: parcels
+    read_tool: list_parcels
+    read_description: "List the parcels: the weight of each and how many parcels there are."
+    place_tool: place_shipment
+    place_description: "Place the shipment."
+    place_item: shipment
+    items_divisor: 3
+    count: items
+    facts:
+      - {role: amount, name: "weight_{n}", label: "weight of parcel {n}", low: 2, high: 40, per_item: true}
+      - {role: total, name: "count", label: "how many parcels there are", low: 2, high: 6}
+    chain: band_product
+    changes: [amount]
+    question: "Send {items} parcel(s). Read the weight of the first parcel and how many parcels there are, place the shipment, and give what it costs. Answer with the fields value (the cost) and count (the number of {items_word})."
+
+  - name: trip_distance
+    item: leg
+    items_word: legs
+    read_tool: list_distances
+    read_description: "List the legs: the distance of each, in kilometres."
+    place_tool: place_trip
+    place_description: "Place the trip."
+    place_item: trip
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "distance_{n}", label: "distance of leg {n}", low: 20, high: 600, per_item: true}
+    chain: amount_sum
+    changes: [amount]
+    question: "A trip has {items} {items_word}. Read the distance of each {item}, place the trip, and give the total distance of the trip. Answer with the fields value (the total distance in kilometres) and count (the number of {items_word})."
+
+  - name: trip_fares
+    item: leg
+    items_word: legs
+    read_tool: list_fares
+    read_description: "List the legs: the fare of each and how many travellers go on the trip."
+    place_tool: place_fares
+    place_description: "Place the fare order."
+    place_item: fares
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "fare_{n}", label: "fare of leg {n}", low: 40, high: 400, per_item: true}
+      - {role: total, name: "travellers", label: "how many travellers go on the trip", low: 1, high: 6}
+    chain: product_of_sum
+    changes: [amount]
+    question: "A trip has {items} {items_word}. Read the fare of each {item} and how many travellers go on the trip, place the fares, and give the total cost of the trip. Answer with the fields value (the total cost) and count (the number of {items_word})."
+
+  - name: cheapest_leg
+    item: leg
+    items_word: legs
+    read_tool: list_prices
+    read_description: "List the legs: the price of each."
+    place_tool: place_booking
+    place_description: "Place the booking."
+    place_item: booking
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "price_{n}", label: "price of leg {n}", low: 40, high: 400, per_item: true}
+    chain: min_amount
+    changes: [amount]
+    question: "A trip has {items} {items_word}. Read the price of each {item}, place the booking, and give the price of the cheapest {item}. Answer with the fields value (the price of the cheapest {item}) and count (the number of {items_word})."
+
+  - name: latest_arrival
+    item: person
+    items_word: people
+    read_tool: list_offsets
+    read_description: "List the people: the time zone offset of each, in hours ahead of the meeting room."
+    place_tool: place_invite
+    place_description: "Place the invitation."
+    place_item: invitation
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "offset_{n}", label: "offset of person {n}", low: 1, high: 12, per_item: true}
+    chain: max_amount
+    changes: [amount]
+    question: "Schedule a meeting for {items} {items_word}. Read the time zone offset of each {item}, place the invitation, and give the latest time zone offset. Answer with the fields value (the latest time zone offset in hours) and count (the number of {items_word})."
+
+  - name: meeting_travel
+    item: person
+    items_word: people
+    read_tool: list_travel
+    read_description: "List the people: the time zone offset of each and the travel time each needs."
+    place_tool: place_schedule
+    place_description: "Place the schedule."
+    place_item: schedule
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "offset_{n}", label: "offset of person {n}", low: 1, high: 12, per_item: true}
+      - {role: extra, name: "travel", label: "travel time each person needs", low: 1, high: 3}
+    chain: max_add
+    changes: [amount]
+    question: "Schedule a meeting for {items} {items_word}. Read the time zone offset of each {item} and the travel time each needs, place the schedule, and give the latest arrival. Answer with the fields value (the latest arrival time in hours) and count (the number of {items_word})."
+
+  - name: parcel_weight
+    item: parcel
+    items_word: parcels
+    read_tool: list_weights
+    read_description: "List the parcels: the weight of each, in kilograms."
+    place_tool: place_load
+    place_description: "Place the load."
+    place_item: load
+    items_divisor: 3
+    count: items
+    facts:
+      - {role: amount, name: "weight_{n}", label: "weight of parcel {n}", low: 2, high: 40, per_item: true}
+    chain: amount_sum
+    changes: [amount]
+    question: "Send {items} parcel(s). Read the weight of each {item}, place the load, and give the total weight. Answer with the fields value (the total weight in kilograms) and count (the number of {items_word})."
+
+  - name: courier_post
+    item: parcel
+    items_word: parcels
+    read_tool: list_courier
+    read_description: "List the parcels: the weight of one parcel and how many parcels there are."
+    place_tool: place_courier
+    place_description: "Place the courier job."
+    place_item: courier
+    items_divisor: 3
+    count: items
+    facts:
+      - {role: amount, name: "parcel_weight", label: "the weight of one parcel in kilograms", low: 19, high: 90}
+      - {role: total, name: "count", label: "how many parcels there are", low: 2, high: 6}
+    chain: band_product
+    changes: [amount]
+    question: "Send {items} parcel(s) with a freight courier. Read the weight of one parcel and how many parcels there are, place the courier, and give what it costs. Answer with the fields value (the cost) and count (the number of {items_word})."
+
+  - name: fuel_cost
+    item: fill-up
+    items_word: fill-ups
+    read_tool: list_fuel
+    read_description: "List the fuel: the price of a litre and how many litres the van needs."
+    place_tool: place_refuel
+    place_description: "Place the refuel order."
+    place_item: refuel
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "price_per_litre", label: "the price of one litre of fuel in pence", low: 90, high: 180}
+      - {role: total, name: "litres", label: "how many litres the van needs", low: 10, high: 60}
+    chain: amount_times_total
+    changes: [amount]
+    question: "The driver makes {items} {items_word}. Read the price of one litre of fuel and how many litres the van needs, place the refuel, and give what it costs. Answer with the fields value (the cost) and count (the number of {items_word})."
+
+  - name: print_job
+    item: job
+    items_word: jobs
+    read_tool: list_pages
+    read_description: "List the job: the price of a page and how many pages it has."
+    place_tool: place_print
+    place_description: "Place the print order."
+    place_item: print
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "price_per_page", label: "the price of one page in pence", low: 5, high: 40}
+      - {role: total, name: "pages", label: "how many pages are in each job", low: 20, high: 400}
+    chain: amount_times_total
+    changes: [amount]
+    question: "The print shop has {items} {items_word}. Read the price of one page and how many pages are in each job, place the print order, and give what it costs. Answer with the fields value (the cost) and count (the number of {items_word})."
+
+  - name: catering_order
+    item: dish
+    items_word: dishes
+    read_tool: list_dishes
+    read_description: "List the dishes: the price of each and how many guests each serves."
+    place_tool: place_catering
+    place_description: "Place the catering order."
+    place_item: catering
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "price_{n}", label: "price of dish {n}", low: 8, high: 40, per_item: true}
+      - {role: count, name: "guests_{n}", label: "guests at dish {n}", low: 2, high: 12, per_item: true}
+    chain: product_sum
+    changes: [amount]
+    question: "Order {items} {items_word}. Read the price of each {item} and how many guests it serves, place the catering order, and give what it costs. Answer with the fields value (the cost) and count (the number of {items_word})."
+
+  - name: catering_total
+    item: dish
+    items_word: dishes
+    read_tool: list_menu
+    read_description: "List the dishes: the price of each and how many guests there are in total."
+    place_tool: place_buffet
+    place_description: "Place the buffet order."
+    place_item: buffet
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "price_{n}", label: "price of dish {n}", low: 8, high: 40, per_item: true}
+      - {role: total, name: "guests", label: "how many guests there are in total", low: 4, high: 30}
+    chain: product_of_sum
+    changes: [amount]
+    question: "Order {items} {items_word}. Read the price of each {item} and how many guests there are in total, place the buffet order, and give what it costs. Answer with the fields value (the cost) and count (the number of {items_word})."
+
+  - name: bakery_order
+    item: tray
+    items_word: trays
+    read_tool: list_trays
+    read_description: "List the trays: the price of each and how many loaves it holds."
+    place_tool: place_bakery
+    place_description: "Place the bakery order."
+    place_item: bakery
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "price_{n}", label: "price of tray {n}", low: 6, high: 30, per_item: true}
+      - {role: count, name: "loaves_{n}", label: "loaves on tray {n}", low: 4, high: 24, per_item: true}
+    chain: product_sum
+    changes: [amount]
+    question: "Order {items} {items_word}. Read the price of each {item} and how many loaves it holds, place the bakery order, and give what it costs. Answer with the fields value (the cost) and count (the number of {items_word})."
+
+  - name: ticket_booking
+    item: ticket
+    items_word: tickets
+    read_tool: list_tickets
+    read_description: "List the tickets: the price of each and how many seats it covers."
+    place_tool: book_tickets
+    place_description: "Book the tickets."
+    place_item: tickets
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "price_{n}", label: "price of ticket {n}", low: 15, high: 90, per_item: true}
+      - {role: count, name: "seats_{n}", label: "seats on ticket {n}", low: 1, high: 8, per_item: true}
+    chain: product_sum
+    changes: [amount]
+    question: "Buy {items} {items_word}. Read the price of each {item} and how many seats it covers, book the tickets, and give what it costs. Answer with the fields value (the cost) and count (the number of {items_word})."
+
+  - name: laundry_service
+    item: load
+    items_word: loads
+    read_tool: list_loads
+    read_description: "List the loads: the price of each and how many washes it holds."
+    place_tool: place_laundry
+    place_description: "Place the laundry order."
+    place_item: laundry
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "price_{n}", label: "price of load {n}", low: 12, high: 45, per_item: true}
+      - {role: count, name: "washes_{n}", label: "washes in load {n}", low: 1, high: 6, per_item: true}
+    chain: product_sum
+    changes: [amount]
+    question: "Send {items} {items_word} to the laundry. Read the price of each {item} and how many washes it holds, place the laundry order, and give what it costs. Answer with the fields value (the cost) and count (the number of {items_word})."
+
+  - name: battery_pack
+    item: cell
+    items_word: cells
+    read_tool: list_cells
+    read_description: "List the cells: the price of each and how many cells a pack holds."
+    place_tool: place_battery
+    place_description: "Place the battery order."
+    place_item: battery
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "price_{n}", label: "price of cell {n}", low: 4, high: 25, per_item: true}
+      - {role: count, name: "cells_{n}", label: "cells in pack {n}", low: 2, high: 12, per_item: true}
+    chain: product_sum
+    changes: [amount]
+    question: "Buy {items} {items_word}. Read the price of each {item} and how many cells a pack holds, place the battery order, and give what it costs. Answer with the fields value (the cost) and count (the number of {items_word})."
+
+  - name: stock_value
+    item: box
+    items_word: boxes
+    read_tool: list_stock
+    read_description: "List the boxes: the price of an item in each and how many items it holds."
+    place_tool: place_stock
+    place_description: "Place the stock order."
+    place_item: stock
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "price_{n}", label: "price of an item in box {n}", low: 3, high: 40, per_item: true}
+      - {role: count, name: "quantity_{n}", label: "items in box {n}", low: 3, high: 20, per_item: true}
+    chain: product_sum
+    changes: [amount]
+    question: "The warehouse has {items} {items_word}. Read the price of an item in each {item} and how many items it holds, place the stock order, and give what the stock is worth. Answer with the fields value (the value of the stock) and count (the number of {items_word})."
+
+  - name: stock_left
+    item: supply
+    items_word: supplies
+    read_tool: list_supplies
+    read_description: "List the supplies: the price of each and the budget for them."
+    place_tool: place_restock
+    place_description: "Place the restock order."
+    place_item: restock
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "price_{n}", label: "price of supply {n}", low: 10, high: 60, per_item: true}
+      - {role: cap, name: "budget", label: "the budget for the supplies", low: 500, high: 500}
+    chain: subtract_sum
+    changes: [amount]
+    question: "The shop needs {items} {items_word}. Read the price of each {item} and the budget for them, place the restock order, and give what is left of the budget. Answer with the fields value (the money left of the budget) and count (the number of {items_word})."
+
+  - name: budget_left
+    item: task
+    items_word: tasks
+    read_tool: list_costs
+    read_description: "List the tasks: the cost of each and the budget for the project."
+    place_tool: place_project
+    place_description: "Place the project order."
+    place_item: project
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "cost_{n}", label: "cost of task {n}", low: 20, high: 60, per_item: true}
+      - {role: cap, name: "budget", label: "the budget for the project", low: 500, high: 500}
+    chain: subtract_sum
+    changes: [amount]
+    question: "The project has {items} {items_word}. Read the cost of each {item} and the budget for the project, place the project order, and give what is left of the budget. Answer with the fields value (the money left of the budget) and count (the number of {items_word})."
+
+  - name: payroll
+    item: pay slip
+    items_word: pay slips
+    read_tool: list_wages
+    read_description: "List the wages: the pay of each worker for the month and how many workers are paid."
+    place_tool: place_payroll
+    place_description: "Place the payroll."
+    place_item: payroll
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "monthly_pay", label: "the pay of each worker for the month", low: 300, high: 900}
+      - {role: total, name: "workers", label: "how many workers are paid", low: 2, high: 12}
+    chain: amount_times_total
+    changes: [amount]
+    question: "The payroll has {items} {items_word} to issue. Read the pay of each worker for the month and how many workers are paid, place the payroll, and give what the payroll comes to. Answer with the fields value (the total payroll) and count (the number of {items_word})."
+
+  - name: biggest_hall
+    item: hall
+    items_word: halls
+    read_tool: list_halls
+    read_description: "List the halls: the size of each."
+    place_tool: book_hall
+    place_description: "Book the hall."
+    place_item: hall
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "size_{n}", label: "size of hall {n}", low: 20, high: 300, per_item: true}
+    chain: max_amount
+    changes: [amount]
+    question: "The venue has {items} {items_word}. Read the size of each {item}, book the hall, and give the size of the biggest {item}. Answer with the fields value (the size of the biggest {item}) and count (the number of {items_word})."
+
+  - name: smallest_room
+    item: room
+    items_word: rooms
+    read_tool: list_rooms
+    read_description: "List the rooms: the size of each."
+    place_tool: book_room
+    place_description: "Book the room."
+    place_item: room
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "size_{n}", label: "size of room {n}", low: 8, high: 60, per_item: true}
+    chain: min_amount
+    changes: [amount]
+    question: "The hotel has {items} {items_word}. Read the size of each {item}, book the room, and give the size of the smallest {item}. Answer with the fields value (the size of the smallest {item}) and count (the number of {items_word})."
+
+  - name: water_usage
+    item: meter
+    items_word: meters
+    read_tool: list_meters
+    read_description: "List the meters: the reading of each, in cubic metres."
+    place_tool: place_reading
+    place_description: "Place the meter reading."
+    place_item: reading
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "reading_{n}", label: "reading of meter {n}", low: 10, high: 900, per_item: true}
+    chain: amount_sum
+    changes: [amount]
+    question: "The block has {items} {items_word}. Read the reading of each {item}, place the reading, and give the total use of water. Answer with the fields value (the total use in cubic metres) and count (the number of {items_word})."
+
+  - name: donation_total
+    item: donor
+    items_word: donors
+    read_tool: list_pledges
+    read_description: "List the pledges: the amount each donor gives."
+    place_tool: place_donations
+    place_description: "Place the donations."
+    place_item: donations
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "pledge_{n}", label: "pledge of donor {n}", low: 5, high: 250, per_item: true}
+    chain: amount_sum
+    changes: [amount]
+    question: "The appeal has {items} {items_word}. Read the amount each {item} gives, place the donations, and give the total pledged. Answer with the fields value (the total pledged) and count (the number of {items_word})."
+
+  - name: hourly_total
+    item: shift
+    items_word: shifts
+    read_tool: list_rates
+    read_description: "List the rate: the hourly rate and how many hours were worked."
+    place_tool: place_timesheet
+    place_description: "Place the timesheet."
+    place_item: timesheet
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "hourly_rate", label: "the hourly rate", low: 15, high: 60}
+      - {role: total, name: "hours", label: "how many hours were worked", low: 4, high: 40}
+    chain: amount_times_total
+    changes: [amount]
+    question: "The job took {items} {items_word}. Read the hourly rate and how many hours were worked, place the timesheet, and give what the work costs. Answer with the fields value (the cost) and count (the number of {items_word})."
+
+# The splits of the study. The dev split is the three the harness was built on:
+# they are the ones the smoke runs and the quick runs use. The validation split is
+# the rest of the library, and it is where a finished study is checked.
+splits:
+  dev: [trip_budget, meeting_schedule, shipping_cost]

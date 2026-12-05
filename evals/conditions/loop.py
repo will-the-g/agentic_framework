@@ -71,6 +71,7 @@ async def run_session(state: TaskState, generate: Any) -> TaskState:
         if trial.submission is not None:
             break
     state.store.set("world", trial.world.snapshot())
+    state.store.set("entries", trial.condition.snapshot())
     state.store.set("premature", trial.premature)
     state.store.set("turns", trial.turn)
     state.store.set("calls", trial.calls)

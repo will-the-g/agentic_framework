@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from generator.grammar import KINDS, TEMPLATES
-from generator.instances import Instance, generate
+from generator.grammar import KINDS
+from generator.instances import TEMPLATES, Instance, generate
 
 
 @pytest.fixture(scope="session")

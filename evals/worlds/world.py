@@ -13,27 +13,10 @@ from typing import Any, cast
 from inspect_ai.tool import ToolDef, ToolParams
 
 from generator.grammar import Spec
+from generator.library import library, place_tool, read_tool
 
-READ_TOOLS: dict[str, tuple[str, str]] = {
-    "trip_budget": (
-        "list_legs",
-        "List the legs of the trip: the price and the number of travellers of each.",
-    ),
-    "meeting_schedule": (
-        "list_people",
-        "List the people: the time zone offset of each, the travel time and the deadline.",
-    ),
-    "shipping_cost": (
-        "list_parcels",
-        "List the parcels: the weight of each and how many parcels there are.",
-    ),
-}
-
-PLACE_TOOLS: dict[str, tuple[str, str]] = {
-    "trip_budget": ("place_order", "Place the order for a leg of the trip."),
-    "meeting_schedule": ("book_slot", "Book the meeting slot."),
-    "shipping_cost": ("place_shipment", "Place the shipment."),
-}
+READ_TOOLS: dict[str, tuple[str, str]] = {name: read_tool(name) for name in library()}
+PLACE_TOOLS: dict[str, tuple[str, str]] = {name: place_tool(name) for name in library()}
 
 ITEM_PARAMETER = {
     "type": "string",
