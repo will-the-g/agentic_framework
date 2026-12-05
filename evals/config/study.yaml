@@ -17,6 +17,7 @@ study:
     - C
     - D
     - E
+    - F
   seeds: 2
   epochs: 3
   conditions:
@@ -30,9 +31,21 @@ study:
     message_limit: 100
     runaway_guard_tokens: 250000
     runaway_guard_seconds: 900
+    truncation_window: 0
   tool_shape: shared
   grace_seconds: 60
   tolerance: 0.01
+  # The long track: the history is cut to a window and the change arrives late,
+  # so the state has to stay fresh over a long stretch of work.
+  long_track:
+    truncation_window: 12
+    kinds:
+      - F
+    conditions:
+      - n
+      - t
+      - k
+      - c
   prompts:
     n:
       file: config/prompts/n.md

@@ -11,6 +11,7 @@ limits and the events are the same.
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -20,6 +21,7 @@ from inspect_ai.solver import TaskState
 from inspect_ai.tool import ToolDef
 
 from conditions.state import Flags
+from config.study import load_study
 from generator.grammar import Change, Spec
 from stop import STOPPER, GracefulStop
 from worlds.schedule import Schedule
@@ -65,6 +67,7 @@ async def run_session(state: TaskState, generate: Any) -> TaskState:
         trial.turn = turn
         _deliver_due(trial, state)
         _show_state(state, trial)
+        _truncate(state)
         state = await generate(state, tool_calls="none")
         trial.calls += 1
         await _run_tools(state, trial)
@@ -177,6 +180,33 @@ def _show_state(state: TaskState, trial: Trial) -> None:
         return
     state.messages = [message for message in state.messages if not _is_state_message(message)]
     state.messages.append(ChatMessageUser(content=f"{STATE_LABEL}\n{text}"))
+
+
+def _truncate(state: TaskState) -> None:
+    """The history is cut to the window the study gives.
+
+    A long session does not fit in the context of a model, so the harness keeps
+    the last few messages and the system prompt. The state message is the last
+    one, so the state of a condition survives the cut; the history does not.
+    """
+    window = truncation_window()
+    if window <= 0 or len(state.messages) <= window + 1:
+        return
+    state.messages = [state.messages[0], *state.messages[-window:]]
+
+
+def truncation_window() -> int:
+    """How many messages of the history the harness keeps, or zero for all of them.
+
+    The environment wins over the settings, so a run can set the window without
+    changing the study.
+    """
+    chosen = os.environ.get("STATEKERNEL_WINDOW", "")
+    if chosen:
+        return int(chosen)
+    study = load_study().get("study", {})
+    limits = dict(study.get("limits", {}))
+    return int(limits.get("truncation_window", 0))
 
 
 def _is_state_message(message: Any) -> bool:

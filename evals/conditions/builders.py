@@ -1,7 +1,8 @@
-"""The three conditions, and the instruction block of each.
+"""The conditions, and the instruction block of each.
 
 The conditions differ only in the state mechanism: the same domain tools, the same
-events and the same limits. N has no state, T keeps notes, K keeps a kernel node.
+events and the same limits. N has no state, T keeps notes, K keeps a kernel node
+and C keeps the same node shown as a summary.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from inspect_ai.solver import TaskState, solver
 from conditions.loop import run_session
 
 PROMPT_DIR = Path(__file__).resolve().parents[1] / "config" / "prompts"
-CONDITIONS = ("n", "t", "p", "k", "k-", "s")
+CONDITIONS = ("n", "t", "p", "k", "k-", "s", "c")
 
 
 def prompt_block(condition: str) -> str:

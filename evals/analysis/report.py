@@ -21,6 +21,9 @@ PAIRS = (
     ("k", "t"),
     ("k", "k-"),
     ("k", "s"),
+    ("k", "c"),
+    ("c", "n"),
+    ("c", "t"),
     ("s", "n"),
     ("s", "t"),
     ("p", "t"),
@@ -49,10 +52,12 @@ def report(rows: list[dict[str, Any]]) -> str:
 
 def power_section(rows: list[dict[str, Any]]) -> str:
     """The power of a study of the size of this one, for the main comparison."""
-    left = [row for row in rows if str(row.get("condition", "")) == "k"]
-    right = [row for row in rows if str(row.get("condition", "")) == "n"]
-    if not left or not right:
+    present = conditions_of(rows)
+    state = next((name for name in ("k", "c") if name in present), "")
+    if not state or "n" not in present:
         return ""
+    left = [row for row in rows if str(row.get("condition", "")) == state]
+    right = [row for row in rows if str(row.get("condition", "")) == "n"]
     needed = needed_instances(left, right, 0.10)
     return "\n".join(
         [

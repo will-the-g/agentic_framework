@@ -19,6 +19,7 @@ import yaml
 
 from generator.grammar import (
     KIND_IRRELEVANT,
+    KIND_LATE,
     KIND_NONE,
     KIND_TOOL,
     KIND_USER,
@@ -36,6 +37,7 @@ LIBRARY_PATH = Path(__file__).resolve().parent / "library.yaml"
 ROLE_PREFIX = "@"
 ROLES = ("amount", "count", "total", "extra", "cap")
 VALUES_PER_TARGET = 8
+LATE_TURN = (12, 18)
 
 
 @dataclass(frozen=True)
@@ -112,10 +114,22 @@ def knobs_for(kind: str, seed: int) -> Knobs:
         facts=rng.randint(KNOB_FACTS[0], KNOB_FACTS[1]),
         depth=depth,
         changes=changes,
-        timing=rng.randint(depth + 2, depth + 4),
+        timing=_timing_for(kind, depth, rng),
         channel=channel,
         distractors=rng.randint(0, 3),
     )
+
+
+def _timing_for(kind: str, depth: int, rng: random.Random) -> int:
+    """The turn a change arrives on.
+
+    A late change arrives after the model has read the world and worked for a
+    while: the state has to stay fresh over a long stretch, not only at the
+    start of the work.
+    """
+    if kind == KIND_LATE:
+        return rng.randint(LATE_TURN[0], LATE_TURN[1])
+    return rng.randint(depth + 2, depth + 4)
 
 
 def _channel_for(kind: str, rng: random.Random) -> str:

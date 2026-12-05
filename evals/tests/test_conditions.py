@@ -128,6 +128,15 @@ def test_the_instruction_blocks_of_p_s_and_k_are_of_the_same_length() -> None:
         assert abs(length - lengths["k"]) <= 0.1 * lengths["k"], (name, lengths)
 
 
+def test_the_instruction_block_of_c_is_of_the_same_length_as_the_one_of_k() -> None:
+    from conditions.builders import prompt_block
+
+    lengths = {name: len(prompt_block(name)) for name in ("c", "k")}
+
+    for name, length in lengths.items():
+        assert abs(length - lengths["k"]) <= 0.1 * lengths["k"], (name, lengths)
+
+
 def test_the_conditions_of_the_kinds_without_a_change_agree(tmp_path: Path) -> None:
     for condition in ("n", "t", "k"):
         log = _run(condition, oracle_agent, tmp_path, (KIND_NONE,))

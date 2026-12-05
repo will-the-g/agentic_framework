@@ -26,7 +26,8 @@ from statekernel import (
     build_tool_schemas,
     handle_update_state,
 )
-from statekernel.render import build_view, render
+from statekernel.policies import COMPACT
+from statekernel.render import build_view, render, render_view
 
 from config.study import tool_shape
 
@@ -181,6 +182,24 @@ class KernelState:
     def snapshot(self) -> list[dict[str, Any]]:
         """The entries of the kernel, as plain data."""
         return _entries(self.runtime.node.entries.values())
+
+
+@dataclass
+class SummaryState(KernelState):
+    """Condition C: the kernel's state, shown as a summary.
+
+    The state is the same and the tool is the same; only the rendering is
+    shorter. On a long track, where the state grows, the summary is what fits
+    in the window the model is given.
+    """
+
+    name: str = "c"
+
+    def text(self) -> str | None:
+        """The state of the kernel, in the shorter rendering."""
+        view = build_view(self.runtime.node)
+        view.show_stale = self.show_stale
+        return str(render_view(view, COMPACT))
 
 
 @dataclass
@@ -426,4 +445,5 @@ CONDITION_STATES: dict[str, Any] = {
     "k": KernelState,
     "k-": kernel_without_markers,
     "s": PlainState,
+    "c": SummaryState,
 }

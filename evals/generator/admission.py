@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from generator.grammar import (
     KIND_IRRELEVANT,
     KIND_NONE,
+    KINDS,
     Spec,
 )
 from generator.instances import Instance, generate
@@ -62,7 +63,7 @@ def library_failures(seeds: tuple[int, ...] = SEEDS) -> list[tuple[str, str, int
     """Every check of the library that does not pass, over every kind and seed."""
     found: list[tuple[str, str, int, str]] = []
     for template in library():
-        for kind in ("A", "B", "C", "D", "E"):
+        for kind in KINDS:
             for seed in seeds:
                 for name in failures(template, kind, seed):
                     found.append((template, kind, seed, name))
@@ -73,7 +74,7 @@ def report(seeds: tuple[int, ...] = SEEDS) -> str:
     """The library as a table: every template, its chain and whether it is admitted."""
     lines = ["| template | chain | admitted |", "|---|---|---|"]
     for name, definition in library().items():
-        ok = all(admitted(name, kind, seed) for kind in ("A", "B", "C", "D", "E") for seed in seeds)
+        ok = all(admitted(name, kind, seed) for kind in KINDS for seed in seeds)
         lines.append(f"| {name} | {definition.shape} | {'yes' if ok else 'no'} |")
     return "\n".join(lines)
 

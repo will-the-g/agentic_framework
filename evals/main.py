@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,7 @@ def run(
     seeds: int | None = None,
     templates: tuple[str, ...] | None = None,
     kinds: tuple[str, ...] | None = None,
+    window: int | None = None,
 ) -> list[EvalLog]:
     """Run the conditions of the study and write the rows of every log."""
     study = load_study()
@@ -49,6 +51,9 @@ def run(
         settings["templates"] = list(templates)
     if kinds is not None:
         settings["kinds"] = list(kinds)
+    if window is not None:
+        settings["limits"] = {**dict(settings.get("limits", {})), "truncation_window": window}
+        os.environ["STATEKERNEL_WINDOW"] = str(window)
     built = tasks(
         conditions,
         templates=templates or tuple(settings.get("templates", ())),
@@ -136,6 +141,10 @@ def main() -> None:
     parser.add_argument("--templates", nargs="*", default=None)
     parser.add_argument("--kinds", nargs="*", default=None)
     parser.add_argument("--split", default=None, help="a split of the library to run")
+    parser.add_argument(
+        "--window", type=int, default=None, help="the messages of the history to keep"
+    )
+    parser.add_argument("--long-track", action="store_true", help="run the long track")
     parser.add_argument("--log-dir", default=None)
     parser.add_argument("--report-only", action="store_true")
     args = parser.parse_args()
@@ -148,7 +157,14 @@ def main() -> None:
     templates = tuple(args.templates) if args.templates else None
     if args.split:
         templates = split_names(args.split)
+    kinds = tuple(args.kinds) if args.kinds else None
+    window = args.window
     conditions = tuple(args.conditions)
+    if args.long_track:
+        track = dict(settings.get("long_track", {}))
+        window = int(track.get("truncation_window", 0)) if window is None else window
+        kinds = tuple(track.get("kinds", kinds or ()))
+        conditions = tuple(track.get("conditions", conditions))
     if not args.report_only:
         run(
             conditions,
@@ -156,7 +172,8 @@ def main() -> None:
             target,
             args.seeds,
             templates,
-            tuple(args.kinds) if args.kinds else None,
+            kinds,
+            window,
         )
     text = write_report(target, args.model, conditions)
     print(text)
