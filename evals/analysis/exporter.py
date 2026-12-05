@@ -34,6 +34,9 @@ COLUMNS = (
     "rules",
     "stringified_args",
     "summary_calls",
+    "depth",
+    "on_time",
+    "premature",
     "hit_guard",
     "wall_time",
     "outcome",
@@ -75,6 +78,9 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
                 "rules": _rules(flags),
                 "stringified_args": _stringified(flags),
                 "summary_calls": int(store.get("summary_calls", 0)),
+                "depth": int(metadata.get("depth", 0)),
+                "on_time": _on_time(store),
+                "premature": int(store.get("premature", 0)),
                 "hit_guard": _hit_guard(sample),
                 "wall_time": float(getattr(sample, "total_time", 0.0) or 0.0),
                 "outcome": _outcome(score),
@@ -224,6 +230,12 @@ def _rules(flags: list[dict[str, Any]]) -> dict[str, int]:
             continue
         rules[rule] = rules.get(rule, 0) + 1
     return rules
+
+
+def _on_time(store: dict[str, Any]) -> bool | None:
+    """Whether the change of the trial arrived on its turn, when the trial had one."""
+    value = store.get("on_time")
+    return value if isinstance(value, bool) else None
 
 
 def _hit_guard(sample: Any) -> str:

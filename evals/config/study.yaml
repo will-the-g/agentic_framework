@@ -17,7 +17,6 @@ study:
     - C
     - D
     - E
-    - F
   seeds: 2
   epochs: 3
   conditions:

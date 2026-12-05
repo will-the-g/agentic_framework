@@ -39,3 +39,19 @@ def state_kernel(condition: str) -> Any:
         return await run_session(state, generate)
 
     return solve
+
+
+@solver
+def mixed_kernel() -> Any:
+    """A solver of a queue: the condition of the sample decides the prompt.
+
+    A queue interleaves the conditions, so that a run that is stopped holds the
+    same share of every condition. The sample carries its condition.
+    """
+
+    async def solve(state: TaskState, generate: Any) -> TaskState:
+        condition = str((state.metadata or {}).get("condition", "n"))
+        state.messages.insert(0, ChatMessageSystem(content=prompt_block(condition)))
+        return await run_session(state, generate)
+
+    return solve

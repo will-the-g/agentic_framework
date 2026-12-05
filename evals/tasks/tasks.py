@@ -12,7 +12,7 @@ from typing import Any
 from inspect_ai import Task
 from inspect_ai.dataset import MemoryDataset, Sample
 
-from conditions.builders import make_solver
+from conditions.builders import make_solver, mixed_kernel
 from config.study import load_study
 from generator.grammar import KINDS, fact_values, world_state
 from generator.instances import TEMPLATES, Instance, generate, spec_from_dict, spec_to_dict
@@ -99,6 +99,21 @@ def make_task(
         solver=make_solver(condition),
         scorer=[grader(), state_grader()],
         epochs=EPOCHS,
+        message_limit=configured["message_limit"],
+        token_limit=configured["runaway_guard_tokens"],
+        time_limit=configured["runaway_guard_seconds"],
+    )
+
+
+def mixed_task(samples: list[Sample], epochs: int = 1) -> Task:
+    """One task over a queue of samples, each carrying the condition it runs under."""
+    configured = limits()
+    return Task(
+        name="state-kernel-queue",
+        dataset=MemoryDataset(samples=samples),
+        solver=mixed_kernel(),
+        scorer=[grader(), state_grader()],
+        epochs=epochs,
         message_limit=configured["message_limit"],
         token_limit=configured["runaway_guard_tokens"],
         time_limit=configured["runaway_guard_seconds"],

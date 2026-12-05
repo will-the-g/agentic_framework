@@ -1,0 +1,320 @@
+"""The live baseline: a queue of trials, run in chunks, stopped and resumed.
+
+The queue interleaves the conditions and is shuffled with a fixed seed, so a run
+that is stopped holds the same share of every condition and a resume picks up
+exactly where it left off. Every chunk is checked before the next one starts: a
+rate limit, a usage limit or a cap stops the run at once, writes the manifest and
+prints the command that resumes it.
+
+    python -m live_baseline --stage 1
+    python -m live_baseline --stage 1 --resume
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import random
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from inspect_ai import eval_set
+from inspect_ai.dataset import Sample
+from inspect_ai.model import GenerateConfig
+
+from analysis.exporter import logs_in, rows_from_log
+from analysis.gates import gates, summary
+from analysis.plan import plan
+from config.env import load_env
+from config.study import load_study, study_hash
+from config.study import models as model_table
+from generator.admission import registry
+from generator.instances import generate
+from generator.library import split_names
+from stop import STOPPER, write_manifest
+from tasks.tasks import instance_sample, mixed_task
+
+LOGS = Path(__file__).resolve().parent / "runs" / "logs"
+QUEUE_SEED = 20261205
+MAX_CALLS = 15000
+STOP_SHARE = 0.9
+CHUNK = 5
+CONCURRENCY = (4, 8)
+RATE_MARKERS = ("429", "rate limit", "usage limit", "too many requests", "quota")
+KINDS = ("A", "B", "C", "D", "E")
+CONDITIONS = ("n", "t", "p", "s", "k", "k-")
+
+
+@dataclass
+class Stage:
+    """One stage of the baseline: what it runs and how it is bounded."""
+
+    name: str
+    templates: tuple[str, ...]
+    kinds: tuple[str, ...]
+    instances: int
+    epochs: int
+    conditions: tuple[str, ...] = CONDITIONS
+    window: int = 0
+    call_cap: int = 0
+    half: bool = False
+    limit: int = 0
+
+    @property
+    def log_path(self) -> Path:
+        """Where the logs of the stage go."""
+        return LOGS / self.name
+
+
+@dataclass
+class Outcome:
+    """What a run of a stage did."""
+
+    stage: str
+    trials: int
+    calls: int
+    tokens: int
+    stopped: str = ""
+    concurrency: int = CONCURRENCY[0]
+    chunks: int = 0
+    rate_limited: bool = False
+    rows: list[dict[str, Any]] = field(default_factory=list)
+
+
+def stages() -> dict[str, Stage]:
+    """The stages of round 0, as the study settings name them."""
+    train = tuple(name for name in split_names("train") if name in registry())
+    return {
+        "1": Stage("stage1", train, KINDS, 1, 1),
+        "2": Stage("stage2", train, KINDS, 2, 1),
+        "3": Stage("stage3", train, KINDS, 2, 3, half=True),
+        "long": Stage(
+            "long",
+            train,
+            ("F",),
+            1,
+            1,
+            ("n", "c", "t", "k"),
+            window=12,
+            call_cap=80,
+            limit=8,
+        ),
+    }
+
+
+def queue(stage: Stage) -> list[Sample]:
+    """Every trial of a stage, interleaved and shuffled with the fixed seed."""
+    samples: list[Sample] = []
+    for template in stage.templates:
+        for kind in stage.kinds:
+            for seed in range(1, stage.instances + 1):
+                instance = generate(template, kind, seed)
+                for condition in stage.conditions:
+                    samples.append(instance_sample(instance, condition))
+    rng = random.Random(QUEUE_SEED)
+    rng.shuffle(samples)
+    if stage.half:
+        samples = samples[: len(samples) // 2]
+    if stage.limit:
+        samples = samples[: stage.limit]
+    return samples
+
+
+def model_settings() -> dict[str, Any]:
+    """The row of the model the baseline runs, from the table of models."""
+    rows = {str(row["name"]): row for row in model_table()}
+    return rows["minimax"]
+
+
+def generate_config(concurrency: int) -> GenerateConfig:
+    """The configuration of the calls of a chunk."""
+    row = model_settings()
+    return GenerateConfig(
+        temperature=float(row.get("temperature", 1.0)),
+        reasoning_effort=str(row.get("reasoning_effort", "medium")),
+        max_connections=concurrency,
+        max_retries=0,
+    )
+
+
+def model_string(name: str = "minimax") -> str:
+    """The model string of a model of the table."""
+    row = {str(item["name"]): item for item in model_table()}[name]
+    return f"{row['provider']}/{os.environ.get(str(row.get('model_env', 'MINIMAX_MODEL')), '')}"
+
+
+def run_stage(
+    stage: Stage,
+    resume: bool = False,
+    concurrency: int = CONCURRENCY[0],
+    model: str = "",
+) -> Outcome:
+    """Run a stage in chunks, stopping on a rate limit, a usage limit or a cap."""
+    stage.log_path.mkdir(parents=True, exist_ok=True)
+    samples = queue(stage)
+    done = _done(stage.log_path) if resume else set()
+    pending = [sample for sample in samples if str(sample.id) not in done]
+    outcome = Outcome(stage.name, 0, 0, 0)
+    model = model or model_string()
+    while pending:
+        chunk = pending[:CHUNK]
+        outcome.chunks += 1
+        chunk_path = stage.log_path / f"chunk-{outcome.chunks:03d}"
+        chunk_path.mkdir(parents=True, exist_ok=True)
+        if stage.window:
+            os.environ["STATEKERNEL_WINDOW"] = str(stage.window)
+        task = mixed_task(chunk, stage.epochs)
+        task.generate_config = generate_config(concurrency)
+        eval_set(
+            task,
+            model=model,
+            log_dir=str(chunk_path),
+            display="none",
+            max_samples=len(chunk),
+            log_dir_allow_dirty=True,
+        )
+        os.environ.pop("STATEKERNEL_WINDOW", None)
+        rows = _rows(stage.log_path)
+        outcome.rows = rows
+        outcome.trials = len(rows)
+        outcome.calls = sum(int(item.get("calls", 0)) for item in rows)
+        outcome.tokens = sum(int(item.get("total", 0)) for item in rows)
+        outcome.concurrency = concurrency
+        pending = [sample for sample in pending if str(sample.id) not in _done(stage.log_path)]
+        if _rate_limited(stage.log_path):
+            outcome.rate_limited = True
+            outcome.stopped = "the provider rate limited or capped the run"
+            break
+        if _cap_reached(outcome, stage):
+            outcome.stopped = "the cap of the run was reached"
+            break
+        if not _errors(stage.log_path):
+            concurrency = min(concurrency + 1, CONCURRENCY[1])
+    _manifest(stage, model, outcome)
+    return outcome
+
+
+def _logs(log_path: Path) -> list[Any]:
+    """The logs of a stage, from every chunk of it."""
+    found: list[Any] = []
+    for chunk in sorted(log_path.glob("chunk-*")):
+        found.extend(logs_in(chunk))
+    found.extend(logs_in(log_path))
+    return found
+
+
+def _rows(log_path: Path) -> list[dict[str, Any]]:
+    """The rows of every log of a stage."""
+    rows: list[dict[str, Any]] = []
+    for log in _logs(log_path):
+        rows.extend(rows_from_log(log))
+    return rows
+
+
+def _done(log_path: Path) -> set[str]:
+    """The trials of a stage that are already run."""
+    return {str(sample.id) for log in _logs(log_path) for sample in (log.samples or [])}
+
+
+def _errors(log_path: Path) -> list[str]:
+    """The errors the logs of a stage hold."""
+    found: list[str] = []
+    for log in _logs(log_path):
+        if log.error is not None:
+            found.append(str(log.error))
+        for sample in log.samples or []:
+            if sample.error is not None:
+                found.append(str(sample.error))
+    return found
+
+
+def _rate_limited(log_path: Path) -> bool:
+    """True when a log of the stage holds a rate limit or a usage limit."""
+    return _rate_limited_in(_errors(log_path))
+
+
+def _rate_limited_in(texts: list[str]) -> bool:
+    """True when one of the texts names a rate limit or a usage limit."""
+    for text in texts:
+        lowered = text.lower()
+        if any(marker in lowered for marker in RATE_MARKERS):
+            return True
+    return False
+
+
+def _cap_reached(outcome: Outcome, stage: Stage) -> bool:
+    """True when the run has to stop before it spends more calls."""
+    if stage.call_cap and outcome.calls >= int(stage.call_cap * STOP_SHARE):
+        return True
+    return outcome.calls >= int(MAX_CALLS * STOP_SHARE)
+
+
+def _manifest(stage: Stage, model: str, outcome: Outcome) -> dict[str, Any]:
+    """The manifest of a stage: what is done, what is not, and how to resume."""
+    done = sorted(_done(stage.log_path))
+    queued = [str(sample.id) for sample in queue(stage)]
+    not_done = [trial for trial in queued if trial not in set(done)]
+    settings = dict(load_study().get("study", {}))
+    manifest = write_manifest(
+        stage.log_path / "manifest.json", done, not_done, study_hash(settings)
+    )
+    manifest["stage"] = stage.name
+    manifest["model"] = model
+    manifest["calls"] = outcome.calls
+    manifest["tokens"] = outcome.tokens
+    manifest["stopped"] = outcome.stopped
+    manifest["resume"] = f"python -m live_baseline --stage {stage.name} --resume"
+    (stage.log_path / "manifest.json").write_text(
+        json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8"
+    )
+    return manifest
+
+
+def main() -> None:
+    """Run a stage of the baseline from the command line."""
+    parser = argparse.ArgumentParser(description="Run a stage of the live baseline.")
+    parser.add_argument("--stage", default="1")
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--concurrency", type=int, default=CONCURRENCY[0])
+    parser.add_argument("--model", default="", help="the model of the table to run")
+    parser.add_argument("--plan", action="store_true", help="print the plan and stop")
+    args = parser.parse_args()
+    load_env()
+    study = dict(load_study().get("study", {}))
+    STOPPER.grace_seconds = float(study.get("grace_seconds", 60))
+    STOPPER.install()
+    stage = stages()[args.stage]
+    if args.plan:
+        print(plan_of(stage))
+        return
+    outcome = run_stage(stage, args.resume, args.concurrency, args.model)
+    print(
+        f"{outcome.stage}: {outcome.trials} trials, {outcome.calls} calls, "
+        f"{outcome.tokens} tokens, concurrency {outcome.concurrency}"
+    )
+    if outcome.stopped:
+        print(f"stopped: {outcome.stopped}")
+        print(f"resume with: python -m live_baseline --stage {stage.name} --resume")
+    print(summary(gates(outcome.rows)))
+
+
+def plan_of(stage: Stage) -> str:
+    """The plan of a stage: its trials, and what the dry run says they cost."""
+    samples = queue(stage)
+    trials = {condition: len(samples) // len(stage.conditions) for condition in stage.conditions}
+    return "\n".join(
+        [
+            f"# The plan of {stage.name}",
+            "",
+            f"Templates: {', '.join(stage.templates)}. Kinds: {', '.join(stage.kinds)}. "
+            f"Instances per kind: {stage.instances}. Epochs: {stage.epochs}.",
+            "",
+            plan(_rows(stage.log_path), trials),
+        ]
+    )
+
+
+if __name__ == "__main__":
+    main()
