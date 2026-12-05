@@ -17,8 +17,8 @@ from typing import Any
 
 from inspect_ai.model import ChatMessageSystem, ChatMessageUser
 
-from conditions.loop import STATE_LABEL, _truncate, truncation_window
-from conditions.state import KernelState, SummaryState
+from conditions.loop import STATE_LABEL, _cut, truncation_window
+from conditions.state import CompactState, KernelState
 from config.study import load_study
 from generator.grammar import KIND_LATE
 from generator.instances import generate
@@ -54,7 +54,7 @@ def test_the_history_is_cut_to_the_window() -> None:
     _window(4)
     try:
         state = _state(20)
-        _truncate(state)
+        _cut(state)
     finally:
         os.environ.pop("STATEKERNEL_WINDOW", None)
 
@@ -66,7 +66,7 @@ def test_the_state_message_survives_the_cut() -> None:
     _window(4)
     try:
         state = _state(20)
-        _truncate(state)
+        _cut(state)
     finally:
         os.environ.pop("STATEKERNEL_WINDOW", None)
 
@@ -76,7 +76,7 @@ def test_the_state_message_survives_the_cut() -> None:
 def test_no_window_keeps_the_whole_history() -> None:
     os.environ.pop("STATEKERNEL_WINDOW", None)
     state = _state(20)
-    _truncate(state)
+    _cut(state)
 
     assert len(state.messages) == 22
 
@@ -90,7 +90,7 @@ def test_the_window_comes_from_the_settings_when_the_environment_is_silent() -> 
 
 def test_the_summary_holds_the_same_state_as_the_kernel() -> None:
     kernel = KernelState()
-    summary = SummaryState()
+    summary = CompactState()
     instance = generate("trip_budget", "A", 1)
     for state in (kernel, summary):
         state.runtime.apply_proposal(

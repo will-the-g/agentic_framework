@@ -44,6 +44,19 @@ shapes:
         - {name: "rate", kind: band_rate, inputs: ["@amount"], bands: [[10, 2.5], [25, 1.8], [100, 1.2]]}
         - {name: "cost", kind: product, inputs: ["rate", "@amount"]}
         - {name: "total", kind: product, inputs: ["cost", "@total"]}
+  band_first:
+    - depth: 1
+      steps:
+        - {name: "cost", kind: product, inputs: ["@amount#1", "@total"]}
+    - depth: 2
+      steps:
+        - {name: "rate", kind: band_rate, inputs: ["@amount#1"], bands: [[10, 2.5], [25, 1.8], [100, 1.2]]}
+        - {name: "cost", kind: product, inputs: ["rate", "@amount#1"]}
+    - depth: 3
+      steps:
+        - {name: "rate", kind: band_rate, inputs: ["@amount#1"], bands: [[10, 2.5], [25, 1.8], [100, 1.2]]}
+        - {name: "cost", kind: product, inputs: ["rate", "@amount#1"]}
+        - {name: "total", kind: product, inputs: ["cost", "@total"]}
   max_amount:
     - depth: 1
       steps:
@@ -128,7 +141,7 @@ templates:
     facts:
       - {role: amount, name: "weight_{n}", label: "weight of parcel {n}", low: 2, high: 40, per_item: true}
       - {role: total, name: "count", label: "how many parcels there are", low: 2, high: 6}
-    chain: band_product
+    chain: band_first
     changes: [amount]
     question: "Send {items} parcel(s). Read the weight of the first parcel and how many parcels there are, place the shipment, and give what it costs. Answer with the fields value (the cost) and count (the number of {items_word})."
 
@@ -532,8 +545,8 @@ templates:
     changes: [amount]
     question: "The job took {items} {items_word}. Read the hourly rate and how many hours were worked, place the timesheet, and give what the work costs. Answer with the fields value (the cost) and count (the number of {items_word})."
 
-# The splits of the study. The dev split is the three the harness was built on:
-# they are the ones the smoke runs and the quick runs use. The validation split is
+# The splits of the study. The train split is the three the harness was built on:
+# they are the ones the smoke runs and the quick runs use. The held-out split is
 # the rest of the library, and it is where a finished study is checked.
 splits:
-  dev: [trip_budget, meeting_schedule, shipping_cost]
+  train: [trip_budget, meeting_schedule, shipping_cost]

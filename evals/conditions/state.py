@@ -77,6 +77,7 @@ class NoState:
     """Condition N: the model keeps nothing of its own."""
 
     name: str = "n"
+    summarises: bool = False
 
     def tools(self, flags: Flags) -> list[ToolDef]:
         """No tools of its own."""
@@ -100,6 +101,7 @@ class NoteState:
     """Condition T: a list of todos and a list of notes."""
 
     name: str = "t"
+    summarises: bool = False
     todos: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
@@ -138,6 +140,7 @@ class KernelState:
     """Condition K: a kernel node, written through the tool the model is offered."""
 
     name: str = "k"
+    summarises: bool = False
     runtime: Runtime = field(default_factory=lambda: Runtime(Node(partition_id="root")))
     show_stale: bool = True
 
@@ -185,21 +188,58 @@ class KernelState:
 
 
 @dataclass
-class SummaryState(KernelState):
-    """Condition C: the kernel's state, shown as a summary.
+class CompactState(KernelState):
+    """The kernel's state, shown in the shorter rendering.
 
-    The state is the same and the tool is the same; only the rendering is
-    shorter. On a long track, where the state grows, the summary is what fits
-    in the window the model is given.
+    A diagnostic, not a condition of the study: it holds the same state as K and
+    shows it shorter, which says nothing about a model that has to write its own
+    summary. The study's C is `RollingSummaryState`.
     """
 
-    name: str = "c"
+    name: str = "c_state"
 
     def text(self) -> str | None:
         """The state of the kernel, in the shorter rendering."""
         view = build_view(self.runtime.node)
         view.show_stale = self.show_stale
         return str(render_view(view, COMPACT))
+
+
+@dataclass
+class RollingSummaryState:
+    """Condition C: a running summary of the messages that left the window.
+
+    The condition keeps no tool of its own. When the history overflows the
+    window, the messages that leave it are replaced by a summary the model
+    itself writes, and that summary is the state the condition shows. The
+    summary calls and their tokens are counted, and they are the condition's
+    own cost.
+    """
+
+    name: str = "c"
+    summarises: bool = True
+    summary: str = ""
+    summarizer: Any = None
+
+    def tools(self, flags: Flags) -> list[ToolDef]:
+        """The condition keeps no tool of its own."""
+        return []
+
+    def text(self) -> str | None:
+        """The summary the model wrote, as the state message."""
+        return self.summary or None
+
+    def set_summary(self, text: str) -> None:
+        """Replace the summary the condition shows."""
+        self.summary = text
+
+    def record_tool_call(self, name: str, arguments: dict[str, Any], ok: bool) -> None:
+        """Condition C keeps no record of the calls."""
+        return None
+
+    def snapshot(self) -> list[dict[str, Any]]:
+        """The condition keeps text, not entries."""
+        return []
 
 
 @dataclass
@@ -213,6 +253,7 @@ class PlainState:
     """
 
     name: str = "s"
+    summarises: bool = False
     entries: dict[int, Entry] = field(default_factory=dict)
     next_id: int = 1
     version: int = 0
@@ -445,5 +486,6 @@ CONDITION_STATES: dict[str, Any] = {
     "k": KernelState,
     "k-": kernel_without_markers,
     "s": PlainState,
-    "c": SummaryState,
+    "c": RollingSummaryState,
+    "c_state": CompactState,
 }

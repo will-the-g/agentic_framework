@@ -59,6 +59,21 @@ def admitted(template: str, kind: str, seed: int = 1) -> bool:
     return not failures(template, kind, seed)
 
 
+def registry(seeds: tuple[int, ...] = SEEDS) -> tuple[str, ...]:
+    """The templates of the library that pass the battery, over every kind and seed."""
+    return tuple(
+        name
+        for name in library()
+        if all(admitted(name, kind, seed) for kind in KINDS for seed in seeds)
+    )
+
+
+def excluded(seeds: tuple[int, ...] = SEEDS) -> tuple[str, ...]:
+    """The templates of the library the battery refuses, until they are fixed."""
+    admitted_names = set(registry(seeds))
+    return tuple(name for name in library() if name not in admitted_names)
+
+
 def library_failures(seeds: tuple[int, ...] = SEEDS) -> list[tuple[str, str, int, str]]:
     """Every check of the library that does not pass, over every kind and seed."""
     found: list[tuple[str, str, int, str]] = []

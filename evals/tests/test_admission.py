@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from generator.admission import admit, admitted, failures, library_failures
+from generator.admission import admit, admitted, excluded, failures, library_failures, registry
 from generator.instances import TEMPLATES
 from generator.library import split_names, splits
 
@@ -46,6 +46,11 @@ def test_a_template_that_does_not_discriminate_is_refused() -> None:
 def test_the_splits_cover_the_library() -> None:
     parts = splits()
 
-    assert set(parts["dev"]) | set(parts["validation"]) == set(TEMPLATES)
-    assert not set(parts["dev"]) & set(parts["validation"])
-    assert split_names("dev") == parts["dev"]
+    assert set(parts["train"]) | set(parts["held_out"]) == set(TEMPLATES)
+    assert not set(parts["train"]) & set(parts["held_out"])
+    assert split_names("train") == parts["train"]
+
+
+def test_the_registry_holds_every_admitted_template() -> None:
+    assert registry() == TEMPLATES
+    assert excluded() == ()

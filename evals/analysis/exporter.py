@@ -33,6 +33,7 @@ COLUMNS = (
     "refused",
     "rules",
     "stringified_args",
+    "summary_calls",
     "hit_guard",
     "wall_time",
     "outcome",
@@ -47,6 +48,7 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
         metadata = sample.metadata or {}
         store = sample.store or {}
         usage = _usage(sample)
+        summary = _summary_usage(store)
         flags = list(store.get("flags", []) or [])
         rows.append(
             {
@@ -60,23 +62,38 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
                 "stale_use": int(score.get(STALE_USE, 0)),
                 "over_invalidation": int(score.get(OVER_INVALIDATION, 0)),
                 "partial": float(score.get(PARTIAL, 0.0)),
-                "input": usage[0],
-                "cached_input": usage[1],
-                "output": usage[2],
-                "reasoning": usage[3],
-                "total": usage[4],
-                "calls": _calls(sample, store),
+                "input": usage[0] + summary["input"],
+                "cached_input": usage[1] + summary["cached_input"],
+                "output": usage[2] + summary["output"],
+                "reasoning": usage[3] + summary["reasoning"],
+                "total": usage[4] + summary["input"] + summary["cached_input"]
+                + summary["output"] + summary["reasoning"],
+                "calls": _calls(sample, store) + int(store.get("summary_calls", 0)),
                 "turns": int(store.get("turns", 0)),
                 "tool_calls": len(flags),
                 "refused": _refused(flags),
                 "rules": _rules(flags),
                 "stringified_args": _stringified(flags),
+                "summary_calls": int(store.get("summary_calls", 0)),
                 "hit_guard": _hit_guard(sample),
                 "wall_time": float(getattr(sample, "total_time", 0.0) or 0.0),
                 "outcome": _outcome(score),
             }
         )
     return rows
+
+
+def _summary_usage(store: dict[str, Any]) -> dict[str, int]:
+    """The tokens the summariser of the condition spent, or nothing."""
+    usage = store.get("summary_usage")
+    if not isinstance(usage, dict):
+        return {"input": 0, "cached_input": 0, "output": 0, "reasoning": 0}
+    return {
+        "input": int(usage.get("input", 0)),
+        "cached_input": int(usage.get("cached_input", 0)),
+        "output": int(usage.get("output", 0)),
+        "reasoning": int(usage.get("reasoning", 0)),
+    }
 
 
 def rows_from_log_file(path: Path) -> list[dict[str, Any]]:

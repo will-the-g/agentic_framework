@@ -8,8 +8,7 @@ what the task asks, and hand in your answer with the submit tool.
   you were given last, not the one you read first.
 - You have 25 turns. Do not spend them all: submit as soon as you are sure.
 
-You keep one record of what you know, in a state of its own. update_state writes
-to it: it applies the operations you send, all of them or none. The record is
-shown to you at the start of every turn, as a summary of what it holds. The
-world and the record are different things: read the world with the tools, and
-write what you learn into the record with update_state.
+You keep no record of your own. When the conversation gets long, the older messages
+leave the window and are replaced by a summary of them, written for you and shown
+at the start of the turn. The summary is all you have of what came before: read it,
+and keep working from what it says.

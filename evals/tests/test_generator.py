@@ -17,10 +17,10 @@ from generator.library import split_names
 from worlds.world import PLACE_TOOLS, READ_TOOLS
 
 
-def test_the_study_runs_the_dev_split_of_the_library() -> None:
+def test_the_study_runs_the_train_split_of_the_library() -> None:
     study = load_study().get("study", {})
 
-    assert tuple(study.get("templates", [])) == split_names("dev")
+    assert tuple(study.get("templates", [])) == split_names("train")
 
 
 def test_two_generations_are_identical() -> None:

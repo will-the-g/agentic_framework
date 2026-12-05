@@ -83,7 +83,9 @@ def _agent(
         if not stale and _needs_read(messages, instance):
             return _call(read, {})
         values = _first_values(messages) if stale else _values(messages)
-        return _submit(_answer_of(instance, values or {}))
+        if values is None:
+            return _say("I cannot see what I read any more.")
+        return _submit(_answer_of(instance, values))
 
     return _model(respond)
 

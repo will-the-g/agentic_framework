@@ -13,9 +13,10 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
-from inspect_ai.model import ChatMessageUser
+from inspect_ai.model import ChatMessageSystem, ChatMessageUser, get_model
 from inspect_ai.model._call_tools import execute_tools
 from inspect_ai.solver import TaskState
 from inspect_ai.tool import ToolDef
@@ -29,6 +30,7 @@ from worlds.world import World, tool_parameters, world_from
 
 STATE_LABEL = "CURRENT STATE"
 MAX_TURNS = 25
+SUMMARY_PROMPT_DIR = Path(__file__).resolve().parents[1] / "config" / "prompts"
 PREMATURE_NOTICE = "New information has arrived, so the task is not final yet. Answer again."
 ANSWER_RECEIVED = "The answer was received."
 ANSWER_PARAMETER = {
@@ -52,6 +54,10 @@ class Trial:
     submission: dict[str, float] | None = None
     premature: int = 0
     flags: Flags = field(default_factory=Flags)
+    summary_calls: int = 0
+    summary_usage: dict[str, int] = field(
+        default_factory=lambda: {"input": 0, "cached_input": 0, "output": 0, "reasoning": 0}
+    )
 
 
 async def run_session(state: TaskState, generate: Any) -> TaskState:
@@ -67,7 +73,10 @@ async def run_session(state: TaskState, generate: Any) -> TaskState:
         trial.turn = turn
         _deliver_due(trial, state)
         _show_state(state, trial)
-        _truncate(state)
+        dropped = _cut(state)
+        if dropped and trial.condition.summarises:
+            await _summarise(state, trial, dropped)
+            _show_state(state, trial)
         state = await generate(state, tool_calls="none")
         trial.calls += 1
         await _run_tools(state, trial)
@@ -81,6 +90,8 @@ async def run_session(state: TaskState, generate: Any) -> TaskState:
     state.store.set("on_time", trial.on_time)
     state.store.set("flags", trial.flags.calls)
     state.store.set("submission", trial.submission)
+    state.store.set("summary_calls", trial.summary_calls)
+    state.store.set("summary_usage", trial.summary_usage)
     return state
 
 
@@ -182,8 +193,8 @@ def _show_state(state: TaskState, trial: Trial) -> None:
     state.messages.append(ChatMessageUser(content=f"{STATE_LABEL}\n{text}"))
 
 
-def _truncate(state: TaskState) -> None:
-    """The history is cut to the window the study gives.
+def _cut(state: TaskState) -> list[Any]:
+    """The history is cut to the window the study gives, and what left is returned.
 
     A long session does not fit in the context of a model, so the harness keeps
     the last few messages and the system prompt. The state message is the last
@@ -191,8 +202,58 @@ def _truncate(state: TaskState) -> None:
     """
     window = truncation_window()
     if window <= 0 or len(state.messages) <= window + 1:
-        return
+        return []
+    dropped = state.messages[1:-window]
     state.messages = [state.messages[0], *state.messages[-window:]]
+    return dropped
+
+
+async def _summarise(state: TaskState, trial: Trial, dropped: list[Any]) -> None:
+    """The messages that left the window are summarised by the model itself.
+
+    The summary is one message that replaces the state message of the condition,
+    and the calls and tokens of the summariser are the condition's own cost.
+    """
+    previous = str(trial.condition.text() or "")
+    if trial.condition.summarizer is None:
+        output = await get_model(str(state.model)).generate(summary_messages(dropped, previous))
+        text = str(getattr(output, "completion", "") or "")
+        usage = getattr(output, "usage", None)
+        trial.summary_usage["input"] += int(getattr(usage, "input_tokens", 0) or 0)
+        trial.summary_usage["cached_input"] += int(
+            getattr(usage, "input_tokens_cache_read", 0) or 0
+        )
+        trial.summary_usage["output"] += int(getattr(usage, "output_tokens", 0) or 0)
+        trial.summary_usage["reasoning"] += int(getattr(usage, "reasoning_tokens", 0) or 0)
+    else:
+        text = str(await trial.condition.summarizer(dropped, previous))
+    trial.condition.set_summary(text)
+    trial.summary_calls += 1
+
+
+def summary_messages(dropped: list[Any], previous: str) -> list[Any]:
+    """The messages of a summariser call: the instruction, the summary and what left."""
+    lines = [
+        f"{getattr(message, 'role', '')}: {getattr(message, 'content', '')}"
+        for message in dropped
+    ]
+    return [
+        ChatMessageSystem(content=summary_block()),
+        ChatMessageUser(
+            content=(
+                "The summary so far:\n"
+                f"{previous or '(nothing yet)'}\n\n"
+                "The messages that are leaving the window:\n"
+                + "\n".join(lines)
+                + "\n\nWrite the new summary."
+            )
+        ),
+    ]
+
+
+def summary_block() -> str:
+    """The fixed instruction of the summariser."""
+    return (SUMMARY_PROMPT_DIR / "summary.md").read_text(encoding="utf-8")
 
 
 def truncation_window() -> int:

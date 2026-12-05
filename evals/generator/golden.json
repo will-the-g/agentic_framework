@@ -1,0 +1,9604 @@
+[
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 3660.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "trip_budget",
+    "world": {
+      "placed": [
+        "leg_1"
+      ],
+      "values": {
+        "price_1": 109.0,
+        "price_2": 331.0,
+        "price_3": 72.0,
+        "price_4": 170.0,
+        "price_5": 100.0,
+        "price_6": 293.0,
+        "quantity_1": 4.0,
+        "quantity_2": 4.0,
+        "quantity_3": 4.0,
+        "quantity_4": 2.0,
+        "quantity_5": 1.0,
+        "quantity_6": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1149.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "trip_budget",
+    "world": {
+      "placed": [
+        "leg_1"
+      ],
+      "values": {
+        "note_1": 56.0,
+        "note_2": 82.0,
+        "note_3": 51.0,
+        "price_1": 83.0,
+        "price_2": 86.0,
+        "price_3": 83.0,
+        "price_4": 224.0,
+        "price_5": 126.0,
+        "quantity_1": 3.0,
+        "quantity_2": 3.0,
+        "quantity_3": 2.0,
+        "quantity_4": 1.0,
+        "quantity_5": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 2629.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "trip_budget",
+    "world": {
+      "placed": [
+        "leg_1"
+      ],
+      "values": {
+        "price_1": 164.0,
+        "price_2": 343.0,
+        "price_3": 318.0,
+        "quantity_1": 2.0,
+        "quantity_2": 3.0,
+        "quantity_3": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 2407.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "trip_budget",
+    "world": {
+      "placed": [
+        "leg_1"
+      ],
+      "values": {
+        "note_1": 84.0,
+        "price_1": 115.0,
+        "price_2": 331.0,
+        "price_3": 72.0,
+        "price_4": 170.0,
+        "quantity_1": 1.0,
+        "quantity_2": 4.0,
+        "quantity_3": 4.0,
+        "quantity_4": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 628.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "trip_budget",
+    "world": {
+      "placed": [
+        "leg_1"
+      ],
+      "values": {
+        "note_1": 33.0,
+        "note_2": 78.0,
+        "note_3": 28.0,
+        "price_1": 69.0,
+        "price_2": 86.0,
+        "price_3": 83.0,
+        "quantity_1": 3.0,
+        "quantity_2": 2.0,
+        "quantity_3": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 2452.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "trip_budget",
+    "world": {
+      "placed": [
+        "leg_1"
+      ],
+      "values": {
+        "price_1": 170.0,
+        "price_2": 343.0,
+        "price_3": 318.0,
+        "price_4": 106.0,
+        "price_5": 229.0,
+        "quantity_1": 4.0,
+        "quantity_2": 1.0,
+        "quantity_3": 1.0,
+        "quantity_4": 4.0,
+        "quantity_5": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 3660.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "trip_budget",
+    "world": {
+      "placed": [
+        "leg_1"
+      ],
+      "values": {
+        "price_1": 109.0,
+        "price_2": 331.0,
+        "price_3": 72.0,
+        "price_4": 170.0,
+        "price_5": 100.0,
+        "price_6": 293.0,
+        "quantity_1": 4.0,
+        "quantity_2": 4.0,
+        "quantity_3": 4.0,
+        "quantity_4": 2.0,
+        "quantity_5": 1.0,
+        "quantity_6": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1131.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "trip_budget",
+    "world": {
+      "placed": [
+        "leg_1"
+      ],
+      "values": {
+        "note_1": 56.0,
+        "note_2": 82.0,
+        "note_3": 51.0,
+        "price_1": 77.0,
+        "price_2": 86.0,
+        "price_3": 83.0,
+        "price_4": 224.0,
+        "price_5": 126.0,
+        "quantity_1": 3.0,
+        "quantity_2": 3.0,
+        "quantity_3": 2.0,
+        "quantity_4": 1.0,
+        "quantity_5": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 2627.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "trip_budget",
+    "world": {
+      "placed": [
+        "leg_1"
+      ],
+      "values": {
+        "price_1": 163.0,
+        "price_2": 343.0,
+        "price_3": 318.0,
+        "quantity_1": 2.0,
+        "quantity_2": 3.0,
+        "quantity_3": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 3656.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "trip_budget",
+    "world": {
+      "placed": [
+        "leg_1"
+      ],
+      "values": {
+        "price_1": 108.0,
+        "price_2": 331.0,
+        "price_3": 72.0,
+        "price_4": 170.0,
+        "price_5": 100.0,
+        "price_6": 293.0,
+        "quantity_1": 4.0,
+        "quantity_2": 4.0,
+        "quantity_3": 4.0,
+        "quantity_4": 2.0,
+        "quantity_5": 1.0,
+        "quantity_6": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1104.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "trip_budget",
+    "world": {
+      "placed": [
+        "leg_1"
+      ],
+      "values": {
+        "note_1": 56.0,
+        "note_2": 82.0,
+        "note_3": 51.0,
+        "price_1": 68.0,
+        "price_2": 86.0,
+        "price_3": 83.0,
+        "price_4": 224.0,
+        "price_5": 126.0,
+        "quantity_1": 3.0,
+        "quantity_2": 3.0,
+        "quantity_3": 2.0,
+        "quantity_4": 1.0,
+        "quantity_5": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 2623.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "trip_budget",
+    "world": {
+      "placed": [
+        "leg_1"
+      ],
+      "values": {
+        "price_1": 161.0,
+        "price_2": 343.0,
+        "price_3": 318.0,
+        "quantity_1": 2.0,
+        "quantity_2": 3.0,
+        "quantity_3": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 3656.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "trip_budget",
+    "world": {
+      "placed": [
+        "leg_1"
+      ],
+      "values": {
+        "note_1": 11.0,
+        "price_1": 108.0,
+        "price_2": 331.0,
+        "price_3": 72.0,
+        "price_4": 170.0,
+        "price_5": 100.0,
+        "price_6": 293.0,
+        "quantity_1": 4.0,
+        "quantity_2": 4.0,
+        "quantity_3": 4.0,
+        "quantity_4": 2.0,
+        "quantity_5": 1.0,
+        "quantity_6": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1104.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "trip_budget",
+    "world": {
+      "placed": [
+        "leg_1"
+      ],
+      "values": {
+        "note_1": 65.0,
+        "note_2": 82.0,
+        "note_3": 51.0,
+        "price_1": 68.0,
+        "price_2": 86.0,
+        "price_3": 83.0,
+        "price_4": 224.0,
+        "price_5": 126.0,
+        "quantity_1": 3.0,
+        "quantity_2": 3.0,
+        "quantity_3": 2.0,
+        "quantity_4": 1.0,
+        "quantity_5": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 2623.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "trip_budget",
+    "world": {
+      "placed": [
+        "leg_1"
+      ],
+      "values": {
+        "note_1": 83.0,
+        "price_1": 161.0,
+        "price_2": 343.0,
+        "price_3": 318.0,
+        "quantity_1": 2.0,
+        "quantity_2": 3.0,
+        "quantity_3": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 6.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "meeting_schedule",
+    "world": {
+      "placed": [
+        "slot"
+      ],
+      "values": {
+        "deadline": 4.0,
+        "offset_1": 6.0,
+        "offset_2": 5.0,
+        "offset_3": -3.0,
+        "offset_4": 0.0,
+        "offset_5": -3.0,
+        "offset_6": 3.0,
+        "travel": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 10.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "meeting_schedule",
+    "world": {
+      "placed": [
+        "slot"
+      ],
+      "values": {
+        "deadline": 3.0,
+        "note_1": 33.0,
+        "note_2": 78.0,
+        "note_3": 28.0,
+        "offset_1": 10.0,
+        "offset_2": -3.0,
+        "offset_3": -3.0,
+        "offset_4": 1.0,
+        "offset_5": -2.0,
+        "travel": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 9.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "meeting_schedule",
+    "world": {
+      "placed": [
+        "slot"
+      ],
+      "values": {
+        "deadline": 3.0,
+        "offset_1": 9.0,
+        "offset_2": 5.0,
+        "offset_3": 4.0,
+        "travel": 1.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 6.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "meeting_schedule",
+    "world": {
+      "placed": [
+        "slot"
+      ],
+      "values": {
+        "deadline": 4.0,
+        "note_1": 98.0,
+        "offset_1": 6.0,
+        "offset_2": 5.0,
+        "offset_3": -3.0,
+        "offset_4": 0.0,
+        "travel": 1.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 3.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "meeting_schedule",
+    "world": {
+      "placed": [
+        "slot"
+      ],
+      "values": {
+        "deadline": 2.0,
+        "note_1": 95.0,
+        "note_2": 86.0,
+        "note_3": 40.0,
+        "offset_1": 1.0,
+        "offset_2": -3.0,
+        "offset_3": -3.0,
+        "travel": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 7.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "meeting_schedule",
+    "world": {
+      "placed": [
+        "slot"
+      ],
+      "values": {
+        "deadline": 4.0,
+        "offset_1": 7.0,
+        "offset_2": 5.0,
+        "offset_3": 4.0,
+        "offset_4": -2.0,
+        "offset_5": 1.0,
+        "travel": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 6.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "meeting_schedule",
+    "world": {
+      "placed": [
+        "slot"
+      ],
+      "values": {
+        "deadline": 4.0,
+        "offset_1": 6.0,
+        "offset_2": 5.0,
+        "offset_3": -3.0,
+        "offset_4": 0.0,
+        "offset_5": -3.0,
+        "offset_6": 3.0,
+        "travel": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 3.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "meeting_schedule",
+    "world": {
+      "placed": [
+        "slot"
+      ],
+      "values": {
+        "deadline": 3.0,
+        "note_1": 33.0,
+        "note_2": 78.0,
+        "note_3": 28.0,
+        "offset_1": 3.0,
+        "offset_2": -3.0,
+        "offset_3": -3.0,
+        "offset_4": 1.0,
+        "offset_5": -2.0,
+        "travel": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 7.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "meeting_schedule",
+    "world": {
+      "placed": [
+        "slot"
+      ],
+      "values": {
+        "deadline": 3.0,
+        "offset_1": 7.0,
+        "offset_2": 5.0,
+        "offset_3": 4.0,
+        "travel": 1.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 5.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "meeting_schedule",
+    "world": {
+      "placed": [
+        "slot"
+      ],
+      "values": {
+        "deadline": 4.0,
+        "offset_1": -2.0,
+        "offset_2": 5.0,
+        "offset_3": -3.0,
+        "offset_4": 0.0,
+        "offset_5": -3.0,
+        "offset_6": 3.0,
+        "travel": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "meeting_schedule",
+    "world": {
+      "placed": [
+        "slot"
+      ],
+      "values": {
+        "deadline": 3.0,
+        "note_1": 33.0,
+        "note_2": 78.0,
+        "note_3": 28.0,
+        "offset_1": -4.0,
+        "offset_2": -3.0,
+        "offset_3": -3.0,
+        "offset_4": 1.0,
+        "offset_5": -2.0,
+        "travel": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 5.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "meeting_schedule",
+    "world": {
+      "placed": [
+        "slot"
+      ],
+      "values": {
+        "deadline": 3.0,
+        "offset_1": -1.0,
+        "offset_2": 5.0,
+        "offset_3": 4.0,
+        "travel": 1.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 5.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "meeting_schedule",
+    "world": {
+      "placed": [
+        "slot"
+      ],
+      "values": {
+        "deadline": 4.0,
+        "note_1": 91.0,
+        "offset_1": -2.0,
+        "offset_2": 5.0,
+        "offset_3": -3.0,
+        "offset_4": 0.0,
+        "offset_5": -3.0,
+        "offset_6": 3.0,
+        "travel": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "meeting_schedule",
+    "world": {
+      "placed": [
+        "slot"
+      ],
+      "values": {
+        "deadline": 3.0,
+        "note_1": 34.0,
+        "note_2": 78.0,
+        "note_3": 28.0,
+        "offset_1": -4.0,
+        "offset_2": -3.0,
+        "offset_3": -3.0,
+        "offset_4": 1.0,
+        "offset_5": -2.0,
+        "travel": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 5.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "meeting_schedule",
+    "world": {
+      "placed": [
+        "slot"
+      ],
+      "values": {
+        "deadline": 3.0,
+        "note_1": 86.0,
+        "offset_1": -1.0,
+        "offset_2": 5.0,
+        "offset_3": 4.0,
+        "travel": 1.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 36.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "shipping_cost",
+    "world": {
+      "placed": [
+        "shipment"
+      ],
+      "values": {
+        "count": 2.0,
+        "weight_1": 18.0,
+        "weight_2": 38.0,
+        "weight_3": 6.0,
+        "weight_4": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 60.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "shipping_cost",
+    "world": {
+      "placed": [
+        "shipment"
+      ],
+      "values": {
+        "count": 4.0,
+        "note_1": 22.0,
+        "note_2": 95.0,
+        "note_3": 86.0,
+        "weight_1": 15.0,
+        "weight_2": 7.0,
+        "weight_3": 7.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 156.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "shipping_cost",
+    "world": {
+      "placed": [
+        "shipment"
+      ],
+      "values": {
+        "count": 6.0,
+        "weight_1": 26.0,
+        "weight_2": 39.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 24.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "shipping_cost",
+    "world": {
+      "placed": [
+        "shipment"
+      ],
+      "values": {
+        "count": 2.0,
+        "note_1": 33.0,
+        "weight_1": 12.0,
+        "weight_2": 38.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 25.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "shipping_cost",
+    "world": {
+      "placed": [
+        "shipment"
+      ],
+      "values": {
+        "count": 2.0,
+        "note_1": 47.0,
+        "note_2": 22.0,
+        "note_3": 95.0,
+        "weight_1": 10.0,
+        "weight_2": 7.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 69.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "shipping_cost",
+    "world": {
+      "placed": [
+        "shipment"
+      ],
+      "values": {
+        "count": 3.0,
+        "weight_1": 23.0,
+        "weight_2": 39.0,
+        "weight_3": 36.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 36.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "shipping_cost",
+    "world": {
+      "placed": [
+        "shipment"
+      ],
+      "values": {
+        "count": 2.0,
+        "weight_1": 18.0,
+        "weight_2": 38.0,
+        "weight_3": 6.0,
+        "weight_4": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 40.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "shipping_cost",
+    "world": {
+      "placed": [
+        "shipment"
+      ],
+      "values": {
+        "count": 4.0,
+        "note_1": 22.0,
+        "note_2": 95.0,
+        "note_3": 86.0,
+        "weight_1": 10.0,
+        "weight_2": 7.0,
+        "weight_3": 7.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 120.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "shipping_cost",
+    "world": {
+      "placed": [
+        "shipment"
+      ],
+      "values": {
+        "count": 6.0,
+        "weight_1": 20.0,
+        "weight_2": 39.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 20.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "shipping_cost",
+    "world": {
+      "placed": [
+        "shipment"
+      ],
+      "values": {
+        "count": 2.0,
+        "weight_1": 10.0,
+        "weight_2": 38.0,
+        "weight_3": 6.0,
+        "weight_4": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 20.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "shipping_cost",
+    "world": {
+      "placed": [
+        "shipment"
+      ],
+      "values": {
+        "count": 4.0,
+        "note_1": 22.0,
+        "note_2": 95.0,
+        "note_3": 86.0,
+        "weight_1": 5.0,
+        "weight_2": 7.0,
+        "weight_3": 7.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 102.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "shipping_cost",
+    "world": {
+      "placed": [
+        "shipment"
+      ],
+      "values": {
+        "count": 6.0,
+        "weight_1": 17.0,
+        "weight_2": 39.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 20.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "shipping_cost",
+    "world": {
+      "placed": [
+        "shipment"
+      ],
+      "values": {
+        "count": 2.0,
+        "note_1": 72.0,
+        "weight_1": 10.0,
+        "weight_2": 38.0,
+        "weight_3": 6.0,
+        "weight_4": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 20.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "shipping_cost",
+    "world": {
+      "placed": [
+        "shipment"
+      ],
+      "values": {
+        "count": 4.0,
+        "note_1": 27.0,
+        "note_2": 95.0,
+        "note_3": 86.0,
+        "weight_1": 5.0,
+        "weight_2": 7.0,
+        "weight_3": 7.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 102.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "shipping_cost",
+    "world": {
+      "placed": [
+        "shipment"
+      ],
+      "values": {
+        "count": 6.0,
+        "note_1": 23.0,
+        "weight_1": 17.0,
+        "weight_2": 39.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1677.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "trip_distance",
+    "world": {
+      "placed": [
+        "trip"
+      ],
+      "values": {
+        "distance_1": 165.0,
+        "distance_2": 84.0,
+        "distance_3": 281.0,
+        "distance_4": 140.0,
+        "distance_5": 527.0,
+        "distance_6": 480.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 887.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "trip_distance",
+    "world": {
+      "placed": [
+        "trip"
+      ],
+      "values": {
+        "distance_1": 86.0,
+        "distance_2": 113.0,
+        "distance_3": 106.0,
+        "distance_4": 389.0,
+        "distance_5": 193.0,
+        "note_1": 95.0,
+        "note_2": 86.0,
+        "note_3": 40.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1007.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "trip_distance",
+    "world": {
+      "placed": [
+        "trip"
+      ],
+      "values": {
+        "distance_1": 277.0,
+        "distance_2": 577.0,
+        "distance_3": 153.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 670.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "trip_distance",
+    "world": {
+      "placed": [
+        "trip"
+      ],
+      "values": {
+        "distance_1": 165.0,
+        "distance_2": 84.0,
+        "distance_3": 281.0,
+        "distance_4": 140.0,
+        "note_1": 64.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 301.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "trip_distance",
+    "world": {
+      "placed": [
+        "trip"
+      ],
+      "values": {
+        "distance_1": 82.0,
+        "distance_2": 113.0,
+        "distance_3": 106.0,
+        "note_1": 47.0,
+        "note_2": 22.0,
+        "note_3": 95.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1898.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "trip_distance",
+    "world": {
+      "placed": [
+        "trip"
+      ],
+      "values": {
+        "distance_1": 265.0,
+        "distance_2": 577.0,
+        "distance_3": 153.0,
+        "distance_4": 398.0,
+        "distance_5": 505.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1677.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "trip_distance",
+    "world": {
+      "placed": [
+        "trip"
+      ],
+      "values": {
+        "distance_1": 165.0,
+        "distance_2": 84.0,
+        "distance_3": 281.0,
+        "distance_4": 140.0,
+        "distance_5": 527.0,
+        "distance_6": 480.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 883.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "trip_distance",
+    "world": {
+      "placed": [
+        "trip"
+      ],
+      "values": {
+        "distance_1": 82.0,
+        "distance_2": 113.0,
+        "distance_3": 106.0,
+        "distance_4": 389.0,
+        "distance_5": 193.0,
+        "note_1": 95.0,
+        "note_2": 86.0,
+        "note_3": 40.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 999.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "trip_distance",
+    "world": {
+      "placed": [
+        "trip"
+      ],
+      "values": {
+        "distance_1": 269.0,
+        "distance_2": 577.0,
+        "distance_3": 153.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1669.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "trip_distance",
+    "world": {
+      "placed": [
+        "trip"
+      ],
+      "values": {
+        "distance_1": 157.0,
+        "distance_2": 84.0,
+        "distance_3": 281.0,
+        "distance_4": 140.0,
+        "distance_5": 527.0,
+        "distance_6": 480.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 878.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "trip_distance",
+    "world": {
+      "placed": [
+        "trip"
+      ],
+      "values": {
+        "distance_1": 77.0,
+        "distance_2": 113.0,
+        "distance_3": 106.0,
+        "distance_4": 389.0,
+        "distance_5": 193.0,
+        "note_1": 95.0,
+        "note_2": 86.0,
+        "note_3": 40.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 993.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "trip_distance",
+    "world": {
+      "placed": [
+        "trip"
+      ],
+      "values": {
+        "distance_1": 263.0,
+        "distance_2": 577.0,
+        "distance_3": 153.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1669.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "trip_distance",
+    "world": {
+      "placed": [
+        "trip"
+      ],
+      "values": {
+        "distance_1": 157.0,
+        "distance_2": 84.0,
+        "distance_3": 281.0,
+        "distance_4": 140.0,
+        "distance_5": 527.0,
+        "distance_6": 480.0,
+        "note_1": 68.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 878.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "trip_distance",
+    "world": {
+      "placed": [
+        "trip"
+      ],
+      "values": {
+        "distance_1": 77.0,
+        "distance_2": 113.0,
+        "distance_3": 106.0,
+        "distance_4": 389.0,
+        "distance_5": 193.0,
+        "note_1": 100.0,
+        "note_2": 86.0,
+        "note_3": 40.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 993.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "trip_distance",
+    "world": {
+      "placed": [
+        "trip"
+      ],
+      "values": {
+        "distance_1": 263.0,
+        "distance_2": 577.0,
+        "distance_3": 153.0,
+        "note_1": 56.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 4328.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "trip_fares",
+    "world": {
+      "placed": [
+        "fares"
+      ],
+      "values": {
+        "fare_1": 116.0,
+        "fare_2": 331.0,
+        "fare_3": 72.0,
+        "fare_4": 170.0,
+        "fare_5": 100.0,
+        "fare_6": 293.0,
+        "travellers": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 3552.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "trip_fares",
+    "world": {
+      "placed": [
+        "fares"
+      ],
+      "values": {
+        "fare_1": 73.0,
+        "fare_2": 86.0,
+        "fare_3": 83.0,
+        "fare_4": 224.0,
+        "fare_5": 126.0,
+        "note_1": 86.0,
+        "note_2": 40.0,
+        "note_3": 33.0,
+        "travellers": 6.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1672.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "trip_fares",
+    "world": {
+      "placed": [
+        "fares"
+      ],
+      "values": {
+        "fare_1": 175.0,
+        "fare_2": 343.0,
+        "fare_3": 318.0,
+        "travellers": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 689.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "trip_fares",
+    "world": {
+      "placed": [
+        "fares"
+      ],
+      "values": {
+        "fare_1": 116.0,
+        "fare_2": 331.0,
+        "fare_3": 72.0,
+        "fare_4": 170.0,
+        "note_1": 64.0,
+        "travellers": 1.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 726.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "trip_fares",
+    "world": {
+      "placed": [
+        "fares"
+      ],
+      "values": {
+        "fare_1": 73.0,
+        "fare_2": 86.0,
+        "fare_3": 83.0,
+        "note_1": 22.0,
+        "note_2": 95.0,
+        "note_3": 86.0,
+        "travellers": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 5825.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "trip_fares",
+    "world": {
+      "placed": [
+        "fares"
+      ],
+      "values": {
+        "fare_1": 169.0,
+        "fare_2": 343.0,
+        "fare_3": 318.0,
+        "fare_4": 106.0,
+        "fare_5": 229.0,
+        "travellers": 5.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 4328.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "trip_fares",
+    "world": {
+      "placed": [
+        "fares"
+      ],
+      "values": {
+        "fare_1": 116.0,
+        "fare_2": 331.0,
+        "fare_3": 72.0,
+        "fare_4": 170.0,
+        "fare_5": 100.0,
+        "fare_6": 293.0,
+        "travellers": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 3546.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "trip_fares",
+    "world": {
+      "placed": [
+        "fares"
+      ],
+      "values": {
+        "fare_1": 72.0,
+        "fare_2": 86.0,
+        "fare_3": 83.0,
+        "fare_4": 224.0,
+        "fare_5": 126.0,
+        "note_1": 86.0,
+        "note_2": 40.0,
+        "note_3": 33.0,
+        "travellers": 6.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1656.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "trip_fares",
+    "world": {
+      "placed": [
+        "fares"
+      ],
+      "values": {
+        "fare_1": 167.0,
+        "fare_2": 343.0,
+        "fare_3": 318.0,
+        "travellers": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 4296.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "trip_fares",
+    "world": {
+      "placed": [
+        "fares"
+      ],
+      "values": {
+        "fare_1": 108.0,
+        "fare_2": 331.0,
+        "fare_3": 72.0,
+        "fare_4": 170.0,
+        "fare_5": 100.0,
+        "fare_6": 293.0,
+        "travellers": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 3522.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "trip_fares",
+    "world": {
+      "placed": [
+        "fares"
+      ],
+      "values": {
+        "fare_1": 68.0,
+        "fare_2": 86.0,
+        "fare_3": 83.0,
+        "fare_4": 224.0,
+        "fare_5": 126.0,
+        "note_1": 86.0,
+        "note_2": 40.0,
+        "note_3": 33.0,
+        "travellers": 6.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1644.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "trip_fares",
+    "world": {
+      "placed": [
+        "fares"
+      ],
+      "values": {
+        "fare_1": 161.0,
+        "fare_2": 343.0,
+        "fare_3": 318.0,
+        "travellers": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 4296.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "trip_fares",
+    "world": {
+      "placed": [
+        "fares"
+      ],
+      "values": {
+        "fare_1": 108.0,
+        "fare_2": 331.0,
+        "fare_3": 72.0,
+        "fare_4": 170.0,
+        "fare_5": 100.0,
+        "fare_6": 293.0,
+        "note_1": 68.0,
+        "travellers": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 3522.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "trip_fares",
+    "world": {
+      "placed": [
+        "fares"
+      ],
+      "values": {
+        "fare_1": 68.0,
+        "fare_2": 86.0,
+        "fare_3": 83.0,
+        "fare_4": 224.0,
+        "fare_5": 126.0,
+        "note_1": 90.0,
+        "note_2": 40.0,
+        "note_3": 33.0,
+        "travellers": 6.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1644.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "trip_fares",
+    "world": {
+      "placed": [
+        "fares"
+      ],
+      "values": {
+        "fare_1": 161.0,
+        "fare_2": 343.0,
+        "fare_3": 318.0,
+        "note_1": 56.0,
+        "travellers": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 73.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "cheapest_leg",
+    "world": {
+      "placed": [
+        "booking"
+      ],
+      "values": {
+        "price_1": 108.0,
+        "price_2": 331.0,
+        "price_3": 73.0,
+        "price_4": 170.0,
+        "price_5": 100.0,
+        "price_6": 293.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 77.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "cheapest_leg",
+    "world": {
+      "placed": [
+        "booking"
+      ],
+      "values": {
+        "note_1": 95.0,
+        "note_2": 86.0,
+        "note_3": 40.0,
+        "price_1": 77.0,
+        "price_2": 86.0,
+        "price_3": 83.0,
+        "price_4": 224.0,
+        "price_5": 126.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 170.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "cheapest_leg",
+    "world": {
+      "placed": [
+        "booking"
+      ],
+      "values": {
+        "price_1": 170.0,
+        "price_2": 343.0,
+        "price_3": 318.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 73.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "cheapest_leg",
+    "world": {
+      "placed": [
+        "booking"
+      ],
+      "values": {
+        "note_1": 16.0,
+        "price_1": 108.0,
+        "price_2": 331.0,
+        "price_3": 73.0,
+        "price_4": 170.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 73.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "cheapest_leg",
+    "world": {
+      "placed": [
+        "booking"
+      ],
+      "values": {
+        "note_1": 47.0,
+        "note_2": 22.0,
+        "note_3": 95.0,
+        "price_1": 73.0,
+        "price_2": 86.0,
+        "price_3": 83.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 111.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "cheapest_leg",
+    "world": {
+      "placed": [
+        "booking"
+      ],
+      "values": {
+        "price_1": 161.0,
+        "price_2": 343.0,
+        "price_3": 318.0,
+        "price_4": 111.0,
+        "price_5": 229.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 73.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "cheapest_leg",
+    "world": {
+      "placed": [
+        "booking"
+      ],
+      "values": {
+        "price_1": 108.0,
+        "price_2": 331.0,
+        "price_3": 73.0,
+        "price_4": 170.0,
+        "price_5": 100.0,
+        "price_6": 293.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 73.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "cheapest_leg",
+    "world": {
+      "placed": [
+        "booking"
+      ],
+      "values": {
+        "note_1": 95.0,
+        "note_2": 86.0,
+        "note_3": 40.0,
+        "price_1": 73.0,
+        "price_2": 86.0,
+        "price_3": 83.0,
+        "price_4": 224.0,
+        "price_5": 126.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 164.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "cheapest_leg",
+    "world": {
+      "placed": [
+        "booking"
+      ],
+      "values": {
+        "price_1": 164.0,
+        "price_2": 343.0,
+        "price_3": 318.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 72.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "cheapest_leg",
+    "world": {
+      "placed": [
+        "booking"
+      ],
+      "values": {
+        "price_1": 108.0,
+        "price_2": 331.0,
+        "price_3": 72.0,
+        "price_4": 170.0,
+        "price_5": 100.0,
+        "price_6": 293.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 68.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "cheapest_leg",
+    "world": {
+      "placed": [
+        "booking"
+      ],
+      "values": {
+        "note_1": 95.0,
+        "note_2": 86.0,
+        "note_3": 40.0,
+        "price_1": 68.0,
+        "price_2": 86.0,
+        "price_3": 83.0,
+        "price_4": 224.0,
+        "price_5": 126.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 161.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "cheapest_leg",
+    "world": {
+      "placed": [
+        "booking"
+      ],
+      "values": {
+        "price_1": 161.0,
+        "price_2": 343.0,
+        "price_3": 318.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 72.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "cheapest_leg",
+    "world": {
+      "placed": [
+        "booking"
+      ],
+      "values": {
+        "note_1": 106.0,
+        "price_1": 108.0,
+        "price_2": 331.0,
+        "price_3": 72.0,
+        "price_4": 170.0,
+        "price_5": 100.0,
+        "price_6": 293.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 68.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "cheapest_leg",
+    "world": {
+      "placed": [
+        "booking"
+      ],
+      "values": {
+        "note_1": 100.0,
+        "note_2": 86.0,
+        "note_3": 40.0,
+        "price_1": 68.0,
+        "price_2": 86.0,
+        "price_3": 83.0,
+        "price_4": 224.0,
+        "price_5": 126.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 161.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "cheapest_leg",
+    "world": {
+      "placed": [
+        "booking"
+      ],
+      "values": {
+        "note_1": 23.0,
+        "price_1": 161.0,
+        "price_2": 343.0,
+        "price_3": 318.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 11.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "latest_arrival",
+    "world": {
+      "placed": [
+        "invitation"
+      ],
+      "values": {
+        "offset_1": 11.0,
+        "offset_2": 10.0,
+        "offset_3": 2.0,
+        "offset_4": 5.0,
+        "offset_5": 2.0,
+        "offset_6": 8.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 15.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "latest_arrival",
+    "world": {
+      "placed": [
+        "invitation"
+      ],
+      "values": {
+        "note_1": 95.0,
+        "note_2": 86.0,
+        "note_3": 40.0,
+        "offset_1": 15.0,
+        "offset_2": 2.0,
+        "offset_3": 2.0,
+        "offset_4": 6.0,
+        "offset_5": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 14.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "latest_arrival",
+    "world": {
+      "placed": [
+        "invitation"
+      ],
+      "values": {
+        "offset_1": 14.0,
+        "offset_2": 10.0,
+        "offset_3": 9.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 11.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "latest_arrival",
+    "world": {
+      "placed": [
+        "invitation"
+      ],
+      "values": {
+        "note_1": 16.0,
+        "offset_1": 11.0,
+        "offset_2": 10.0,
+        "offset_3": 2.0,
+        "offset_4": 5.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 6.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "latest_arrival",
+    "world": {
+      "placed": [
+        "invitation"
+      ],
+      "values": {
+        "note_1": 47.0,
+        "note_2": 22.0,
+        "note_3": 95.0,
+        "offset_1": 6.0,
+        "offset_2": 2.0,
+        "offset_3": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 12.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "latest_arrival",
+    "world": {
+      "placed": [
+        "invitation"
+      ],
+      "values": {
+        "offset_1": 12.0,
+        "offset_2": 10.0,
+        "offset_3": 9.0,
+        "offset_4": 3.0,
+        "offset_5": 6.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 11.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "latest_arrival",
+    "world": {
+      "placed": [
+        "invitation"
+      ],
+      "values": {
+        "offset_1": 11.0,
+        "offset_2": 10.0,
+        "offset_3": 2.0,
+        "offset_4": 5.0,
+        "offset_5": 2.0,
+        "offset_6": 8.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 8.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "latest_arrival",
+    "world": {
+      "placed": [
+        "invitation"
+      ],
+      "values": {
+        "note_1": 95.0,
+        "note_2": 86.0,
+        "note_3": 40.0,
+        "offset_1": 8.0,
+        "offset_2": 2.0,
+        "offset_3": 2.0,
+        "offset_4": 6.0,
+        "offset_5": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 12.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "latest_arrival",
+    "world": {
+      "placed": [
+        "invitation"
+      ],
+      "values": {
+        "offset_1": 12.0,
+        "offset_2": 10.0,
+        "offset_3": 9.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 10.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "latest_arrival",
+    "world": {
+      "placed": [
+        "invitation"
+      ],
+      "values": {
+        "offset_1": 3.0,
+        "offset_2": 10.0,
+        "offset_3": 2.0,
+        "offset_4": 5.0,
+        "offset_5": 2.0,
+        "offset_6": 8.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 6.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "latest_arrival",
+    "world": {
+      "placed": [
+        "invitation"
+      ],
+      "values": {
+        "note_1": 95.0,
+        "note_2": 86.0,
+        "note_3": 40.0,
+        "offset_1": 1.0,
+        "offset_2": 2.0,
+        "offset_3": 2.0,
+        "offset_4": 6.0,
+        "offset_5": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 10.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "latest_arrival",
+    "world": {
+      "placed": [
+        "invitation"
+      ],
+      "values": {
+        "offset_1": 4.0,
+        "offset_2": 10.0,
+        "offset_3": 9.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 10.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "latest_arrival",
+    "world": {
+      "placed": [
+        "invitation"
+      ],
+      "values": {
+        "note_1": 106.0,
+        "offset_1": 3.0,
+        "offset_2": 10.0,
+        "offset_3": 2.0,
+        "offset_4": 5.0,
+        "offset_5": 2.0,
+        "offset_6": 8.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 6.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "latest_arrival",
+    "world": {
+      "placed": [
+        "invitation"
+      ],
+      "values": {
+        "note_1": 100.0,
+        "note_2": 86.0,
+        "note_3": 40.0,
+        "offset_1": 1.0,
+        "offset_2": 2.0,
+        "offset_3": 2.0,
+        "offset_4": 6.0,
+        "offset_5": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 10.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "latest_arrival",
+    "world": {
+      "placed": [
+        "invitation"
+      ],
+      "values": {
+        "note_1": 23.0,
+        "offset_1": 4.0,
+        "offset_2": 10.0,
+        "offset_3": 9.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 11.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "meeting_travel",
+    "world": {
+      "placed": [
+        "schedule"
+      ],
+      "values": {
+        "offset_1": 11.0,
+        "offset_2": 10.0,
+        "offset_3": 2.0,
+        "offset_4": 5.0,
+        "offset_5": 2.0,
+        "offset_6": 8.0,
+        "travel": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 15.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "meeting_travel",
+    "world": {
+      "placed": [
+        "schedule"
+      ],
+      "values": {
+        "note_1": 86.0,
+        "note_2": 40.0,
+        "note_3": 33.0,
+        "offset_1": 15.0,
+        "offset_2": 2.0,
+        "offset_3": 2.0,
+        "offset_4": 6.0,
+        "offset_5": 3.0,
+        "travel": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 14.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "meeting_travel",
+    "world": {
+      "placed": [
+        "schedule"
+      ],
+      "values": {
+        "offset_1": 14.0,
+        "offset_2": 10.0,
+        "offset_3": 9.0,
+        "travel": 1.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 11.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "meeting_travel",
+    "world": {
+      "placed": [
+        "schedule"
+      ],
+      "values": {
+        "note_1": 64.0,
+        "offset_1": 11.0,
+        "offset_2": 10.0,
+        "offset_3": 2.0,
+        "offset_4": 5.0,
+        "travel": 1.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 8.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "meeting_travel",
+    "world": {
+      "placed": [
+        "schedule"
+      ],
+      "values": {
+        "note_1": 22.0,
+        "note_2": 95.0,
+        "note_3": 86.0,
+        "offset_1": 6.0,
+        "offset_2": 2.0,
+        "offset_3": 2.0,
+        "travel": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 12.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "meeting_travel",
+    "world": {
+      "placed": [
+        "schedule"
+      ],
+      "values": {
+        "offset_1": 12.0,
+        "offset_2": 10.0,
+        "offset_3": 9.0,
+        "offset_4": 3.0,
+        "offset_5": 6.0,
+        "travel": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 11.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "meeting_travel",
+    "world": {
+      "placed": [
+        "schedule"
+      ],
+      "values": {
+        "offset_1": 11.0,
+        "offset_2": 10.0,
+        "offset_3": 2.0,
+        "offset_4": 5.0,
+        "offset_5": 2.0,
+        "offset_6": 8.0,
+        "travel": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 8.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "meeting_travel",
+    "world": {
+      "placed": [
+        "schedule"
+      ],
+      "values": {
+        "note_1": 86.0,
+        "note_2": 40.0,
+        "note_3": 33.0,
+        "offset_1": 8.0,
+        "offset_2": 2.0,
+        "offset_3": 2.0,
+        "offset_4": 6.0,
+        "offset_5": 3.0,
+        "travel": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 12.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "meeting_travel",
+    "world": {
+      "placed": [
+        "schedule"
+      ],
+      "values": {
+        "offset_1": 12.0,
+        "offset_2": 10.0,
+        "offset_3": 9.0,
+        "travel": 1.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 10.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "meeting_travel",
+    "world": {
+      "placed": [
+        "schedule"
+      ],
+      "values": {
+        "offset_1": 3.0,
+        "offset_2": 10.0,
+        "offset_3": 2.0,
+        "offset_4": 5.0,
+        "offset_5": 2.0,
+        "offset_6": 8.0,
+        "travel": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 6.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "meeting_travel",
+    "world": {
+      "placed": [
+        "schedule"
+      ],
+      "values": {
+        "note_1": 86.0,
+        "note_2": 40.0,
+        "note_3": 33.0,
+        "offset_1": 1.0,
+        "offset_2": 2.0,
+        "offset_3": 2.0,
+        "offset_4": 6.0,
+        "offset_5": 3.0,
+        "travel": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 10.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "meeting_travel",
+    "world": {
+      "placed": [
+        "schedule"
+      ],
+      "values": {
+        "offset_1": 4.0,
+        "offset_2": 10.0,
+        "offset_3": 9.0,
+        "travel": 1.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 10.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "meeting_travel",
+    "world": {
+      "placed": [
+        "schedule"
+      ],
+      "values": {
+        "note_1": 68.0,
+        "offset_1": 3.0,
+        "offset_2": 10.0,
+        "offset_3": 2.0,
+        "offset_4": 5.0,
+        "offset_5": 2.0,
+        "offset_6": 8.0,
+        "travel": 2.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 6.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "meeting_travel",
+    "world": {
+      "placed": [
+        "schedule"
+      ],
+      "values": {
+        "note_1": 90.0,
+        "note_2": 40.0,
+        "note_3": 33.0,
+        "offset_1": 1.0,
+        "offset_2": 2.0,
+        "offset_3": 2.0,
+        "offset_4": 6.0,
+        "offset_5": 3.0,
+        "travel": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 10.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "meeting_travel",
+    "world": {
+      "placed": [
+        "schedule"
+      ],
+      "values": {
+        "note_1": 56.0,
+        "offset_1": 4.0,
+        "offset_2": 10.0,
+        "offset_3": 9.0,
+        "travel": 1.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 74.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "parcel_weight",
+    "world": {
+      "placed": [
+        "load"
+      ],
+      "values": {
+        "weight_1": 12.0,
+        "weight_2": 38.0,
+        "weight_3": 6.0,
+        "weight_4": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 29.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "parcel_weight",
+    "world": {
+      "placed": [
+        "load"
+      ],
+      "values": {
+        "note_1": 47.0,
+        "note_2": 22.0,
+        "note_3": 95.0,
+        "weight_1": 15.0,
+        "weight_2": 7.0,
+        "weight_3": 7.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 68.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "parcel_weight",
+    "world": {
+      "placed": [
+        "load"
+      ],
+      "values": {
+        "weight_1": 29.0,
+        "weight_2": 39.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 50.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "parcel_weight",
+    "world": {
+      "placed": [
+        "load"
+      ],
+      "values": {
+        "note_1": 98.0,
+        "weight_1": 12.0,
+        "weight_2": 38.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 17.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "parcel_weight",
+    "world": {
+      "placed": [
+        "load"
+      ],
+      "values": {
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "weight_1": 10.0,
+        "weight_2": 7.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 95.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "parcel_weight",
+    "world": {
+      "placed": [
+        "load"
+      ],
+      "values": {
+        "weight_1": 20.0,
+        "weight_2": 39.0,
+        "weight_3": 36.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 74.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "parcel_weight",
+    "world": {
+      "placed": [
+        "load"
+      ],
+      "values": {
+        "weight_1": 12.0,
+        "weight_2": 38.0,
+        "weight_3": 6.0,
+        "weight_4": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 24.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "parcel_weight",
+    "world": {
+      "placed": [
+        "load"
+      ],
+      "values": {
+        "note_1": 47.0,
+        "note_2": 22.0,
+        "note_3": 95.0,
+        "weight_1": 10.0,
+        "weight_2": 7.0,
+        "weight_3": 7.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 65.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "parcel_weight",
+    "world": {
+      "placed": [
+        "load"
+      ],
+      "values": {
+        "weight_1": 26.0,
+        "weight_2": 39.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 72.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "parcel_weight",
+    "world": {
+      "placed": [
+        "load"
+      ],
+      "values": {
+        "weight_1": 10.0,
+        "weight_2": 38.0,
+        "weight_3": 6.0,
+        "weight_4": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 19.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "parcel_weight",
+    "world": {
+      "placed": [
+        "load"
+      ],
+      "values": {
+        "note_1": 47.0,
+        "note_2": 22.0,
+        "note_3": 95.0,
+        "weight_1": 5.0,
+        "weight_2": 7.0,
+        "weight_3": 7.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 56.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "parcel_weight",
+    "world": {
+      "placed": [
+        "load"
+      ],
+      "values": {
+        "weight_1": 17.0,
+        "weight_2": 39.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 72.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "parcel_weight",
+    "world": {
+      "placed": [
+        "load"
+      ],
+      "values": {
+        "note_1": 24.0,
+        "weight_1": 10.0,
+        "weight_2": 38.0,
+        "weight_3": 6.0,
+        "weight_4": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 19.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "parcel_weight",
+    "world": {
+      "placed": [
+        "load"
+      ],
+      "values": {
+        "note_1": 52.0,
+        "note_2": 22.0,
+        "note_3": 95.0,
+        "weight_1": 5.0,
+        "weight_2": 7.0,
+        "weight_3": 7.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 56.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "parcel_weight",
+    "world": {
+      "placed": [
+        "load"
+      ],
+      "values": {
+        "note_1": 73.0,
+        "weight_1": 17.0,
+        "weight_2": 39.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 228.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "courier_post",
+    "world": {
+      "placed": [
+        "courier"
+      ],
+      "values": {
+        "count": 6.0,
+        "parcel_weight": 38.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 72.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "courier_post",
+    "world": {
+      "placed": [
+        "courier"
+      ],
+      "values": {
+        "count": 2.0,
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "parcel_weight": 36.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 366.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "courier_post",
+    "world": {
+      "placed": [
+        "courier"
+      ],
+      "values": {
+        "count": 6.0,
+        "parcel_weight": 61.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 228.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "courier_post",
+    "world": {
+      "placed": [
+        "courier"
+      ],
+      "values": {
+        "count": 6.0,
+        "note_1": 98.0,
+        "parcel_weight": 38.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 37.199999999999996
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "courier_post",
+    "world": {
+      "placed": [
+        "courier"
+      ],
+      "values": {
+        "count": 2.0,
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "parcel_weight": 31.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 348.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "courier_post",
+    "world": {
+      "placed": [
+        "courier"
+      ],
+      "values": {
+        "count": 6.0,
+        "parcel_weight": 58.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 228.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "courier_post",
+    "world": {
+      "placed": [
+        "courier"
+      ],
+      "values": {
+        "count": 6.0,
+        "parcel_weight": 38.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 62.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "courier_post",
+    "world": {
+      "placed": [
+        "courier"
+      ],
+      "values": {
+        "count": 2.0,
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "parcel_weight": 31.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 348.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "courier_post",
+    "world": {
+      "placed": [
+        "courier"
+      ],
+      "values": {
+        "count": 6.0,
+        "parcel_weight": 58.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 216.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "courier_post",
+    "world": {
+      "placed": [
+        "courier"
+      ],
+      "values": {
+        "count": 6.0,
+        "parcel_weight": 36.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 52.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "courier_post",
+    "world": {
+      "placed": [
+        "courier"
+      ],
+      "values": {
+        "count": 2.0,
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "parcel_weight": 26.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 294.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "courier_post",
+    "world": {
+      "placed": [
+        "courier"
+      ],
+      "values": {
+        "count": 6.0,
+        "parcel_weight": 49.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 216.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "courier_post",
+    "world": {
+      "placed": [
+        "courier"
+      ],
+      "values": {
+        "count": 6.0,
+        "note_1": 100.0,
+        "parcel_weight": 36.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 52.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "courier_post",
+    "world": {
+      "placed": [
+        "courier"
+      ],
+      "values": {
+        "count": 2.0,
+        "note_1": 16.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "parcel_weight": 26.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 2.0,
+      "value": 294.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "courier_post",
+    "world": {
+      "placed": [
+        "courier"
+      ],
+      "values": {
+        "count": 6.0,
+        "note_1": 73.0,
+        "parcel_weight": 49.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 5014.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "fuel_cost",
+    "world": {
+      "placed": [
+        "refuel"
+      ],
+      "values": {
+        "litres": 46.0,
+        "price_per_litre": 109.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1605.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "fuel_cost",
+    "world": {
+      "placed": [
+        "refuel"
+      ],
+      "values": {
+        "litres": 15.0,
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "price_per_litre": 107.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 6204.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "fuel_cost",
+    "world": {
+      "placed": [
+        "refuel"
+      ],
+      "values": {
+        "litres": 47.0,
+        "price_per_litre": 132.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 5014.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "fuel_cost",
+    "world": {
+      "placed": [
+        "refuel"
+      ],
+      "values": {
+        "litres": 46.0,
+        "note_1": 98.0,
+        "price_per_litre": 109.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1530.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "fuel_cost",
+    "world": {
+      "placed": [
+        "refuel"
+      ],
+      "values": {
+        "litres": 15.0,
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "price_per_litre": 102.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 6063.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "fuel_cost",
+    "world": {
+      "placed": [
+        "refuel"
+      ],
+      "values": {
+        "litres": 47.0,
+        "price_per_litre": 129.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 5014.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "fuel_cost",
+    "world": {
+      "placed": [
+        "refuel"
+      ],
+      "values": {
+        "litres": 46.0,
+        "price_per_litre": 109.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1530.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "fuel_cost",
+    "world": {
+      "placed": [
+        "refuel"
+      ],
+      "values": {
+        "litres": 15.0,
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "price_per_litre": 102.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 6063.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "fuel_cost",
+    "world": {
+      "placed": [
+        "refuel"
+      ],
+      "values": {
+        "litres": 47.0,
+        "price_per_litre": 129.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 4922.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "fuel_cost",
+    "world": {
+      "placed": [
+        "refuel"
+      ],
+      "values": {
+        "litres": 46.0,
+        "price_per_litre": 107.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1455.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "fuel_cost",
+    "world": {
+      "placed": [
+        "refuel"
+      ],
+      "values": {
+        "litres": 15.0,
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "price_per_litre": 97.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 5640.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "fuel_cost",
+    "world": {
+      "placed": [
+        "refuel"
+      ],
+      "values": {
+        "litres": 47.0,
+        "price_per_litre": 120.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 4922.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "fuel_cost",
+    "world": {
+      "placed": [
+        "refuel"
+      ],
+      "values": {
+        "litres": 46.0,
+        "note_1": 100.0,
+        "price_per_litre": 107.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1455.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "fuel_cost",
+    "world": {
+      "placed": [
+        "refuel"
+      ],
+      "values": {
+        "litres": 15.0,
+        "note_1": 16.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "price_per_litre": 97.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 5640.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "fuel_cost",
+    "world": {
+      "placed": [
+        "refuel"
+      ],
+      "values": {
+        "litres": 47.0,
+        "note_1": 73.0,
+        "price_per_litre": 120.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 4665.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "print_job",
+    "world": {
+      "placed": [
+        "print"
+      ],
+      "values": {
+        "pages": 311.0,
+        "price_per_page": 15.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1188.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "print_job",
+    "world": {
+      "placed": [
+        "print"
+      ],
+      "values": {
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "pages": 66.0,
+        "price_per_page": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 10336.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "print_job",
+    "world": {
+      "placed": [
+        "print"
+      ],
+      "values": {
+        "pages": 323.0,
+        "price_per_page": 32.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 4665.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "print_job",
+    "world": {
+      "placed": [
+        "print"
+      ],
+      "values": {
+        "note_1": 98.0,
+        "pages": 311.0,
+        "price_per_page": 15.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 858.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "print_job",
+    "world": {
+      "placed": [
+        "print"
+      ],
+      "values": {
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "pages": 66.0,
+        "price_per_page": 13.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 9367.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "print_job",
+    "world": {
+      "placed": [
+        "print"
+      ],
+      "values": {
+        "pages": 323.0,
+        "price_per_page": 29.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 4665.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "print_job",
+    "world": {
+      "placed": [
+        "print"
+      ],
+      "values": {
+        "pages": 311.0,
+        "price_per_page": 15.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 858.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "print_job",
+    "world": {
+      "placed": [
+        "print"
+      ],
+      "values": {
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "pages": 66.0,
+        "price_per_page": 13.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 9367.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "print_job",
+    "world": {
+      "placed": [
+        "print"
+      ],
+      "values": {
+        "pages": 323.0,
+        "price_per_page": 29.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 4043.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "print_job",
+    "world": {
+      "placed": [
+        "print"
+      ],
+      "values": {
+        "pages": 311.0,
+        "price_per_page": 13.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 528.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "print_job",
+    "world": {
+      "placed": [
+        "print"
+      ],
+      "values": {
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "pages": 66.0,
+        "price_per_page": 8.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 6460.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "print_job",
+    "world": {
+      "placed": [
+        "print"
+      ],
+      "values": {
+        "pages": 323.0,
+        "price_per_page": 20.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 4043.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "print_job",
+    "world": {
+      "placed": [
+        "print"
+      ],
+      "values": {
+        "note_1": 100.0,
+        "pages": 311.0,
+        "price_per_page": 13.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 528.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "print_job",
+    "world": {
+      "placed": [
+        "print"
+      ],
+      "values": {
+        "note_1": 16.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "pages": 66.0,
+        "price_per_page": 8.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 6460.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "print_job",
+    "world": {
+      "placed": [
+        "print"
+      ],
+      "values": {
+        "note_1": 73.0,
+        "pages": 323.0,
+        "price_per_page": 20.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1005.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "catering_order",
+    "world": {
+      "placed": [
+        "catering"
+      ],
+      "values": {
+        "guests_1": 9.0,
+        "guests_2": 12.0,
+        "guests_3": 8.0,
+        "guests_4": 5.0,
+        "guests_5": 3.0,
+        "guests_6": 9.0,
+        "price_1": 17.0,
+        "price_2": 12.0,
+        "price_3": 24.0,
+        "price_4": 15.0,
+        "price_5": 39.0,
+        "price_6": 36.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 839.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "catering_order",
+    "world": {
+      "placed": [
+        "catering"
+      ],
+      "values": {
+        "guests_1": 12.0,
+        "guests_2": 6.0,
+        "guests_3": 6.0,
+        "guests_4": 11.0,
+        "guests_5": 5.0,
+        "note_1": 78.0,
+        "note_2": 5.0,
+        "note_3": 75.0,
+        "price_1": 21.0,
+        "price_2": 13.0,
+        "price_3": 13.0,
+        "price_4": 31.0,
+        "price_5": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 802.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "catering_order",
+    "world": {
+      "placed": [
+        "catering"
+      ],
+      "values": {
+        "guests_1": 11.0,
+        "guests_2": 9.0,
+        "guests_3": 12.0,
+        "price_1": 26.0,
+        "price_2": 16.0,
+        "price_3": 31.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 684.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "catering_order",
+    "world": {
+      "placed": [
+        "catering"
+      ],
+      "values": {
+        "guests_1": 9.0,
+        "guests_2": 9.0,
+        "guests_3": 9.0,
+        "guests_4": 12.0,
+        "note_1": 49.0,
+        "price_1": 20.0,
+        "price_2": 12.0,
+        "price_3": 24.0,
+        "price_4": 15.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 313.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "catering_order",
+    "world": {
+      "placed": [
+        "catering"
+      ],
+      "values": {
+        "guests_1": 7.0,
+        "guests_2": 4.0,
+        "guests_3": 12.0,
+        "note_1": 40.0,
+        "note_2": 33.0,
+        "note_3": 78.0,
+        "price_1": 15.0,
+        "price_2": 13.0,
+        "price_3": 13.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 956.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "catering_order",
+    "world": {
+      "placed": [
+        "catering"
+      ],
+      "values": {
+        "guests_1": 11.0,
+        "guests_2": 2.0,
+        "guests_3": 9.0,
+        "guests_4": 6.0,
+        "guests_5": 10.0,
+        "price_1": 27.0,
+        "price_2": 16.0,
+        "price_3": 31.0,
+        "price_4": 38.0,
+        "price_5": 12.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1005.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "catering_order",
+    "world": {
+      "placed": [
+        "catering"
+      ],
+      "values": {
+        "guests_1": 9.0,
+        "guests_2": 12.0,
+        "guests_3": 8.0,
+        "guests_4": 5.0,
+        "guests_5": 3.0,
+        "guests_6": 9.0,
+        "price_1": 17.0,
+        "price_2": 12.0,
+        "price_3": 24.0,
+        "price_4": 15.0,
+        "price_5": 39.0,
+        "price_6": 36.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 755.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "catering_order",
+    "world": {
+      "placed": [
+        "catering"
+      ],
+      "values": {
+        "guests_1": 12.0,
+        "guests_2": 6.0,
+        "guests_3": 6.0,
+        "guests_4": 11.0,
+        "guests_5": 5.0,
+        "note_1": 78.0,
+        "note_2": 5.0,
+        "note_3": 75.0,
+        "price_1": 14.0,
+        "price_2": 13.0,
+        "price_3": 13.0,
+        "price_4": 31.0,
+        "price_5": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 791.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "catering_order",
+    "world": {
+      "placed": [
+        "catering"
+      ],
+      "values": {
+        "guests_1": 11.0,
+        "guests_2": 9.0,
+        "guests_3": 12.0,
+        "price_1": 25.0,
+        "price_2": 16.0,
+        "price_3": 31.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 996.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "catering_order",
+    "world": {
+      "placed": [
+        "catering"
+      ],
+      "values": {
+        "guests_1": 9.0,
+        "guests_2": 12.0,
+        "guests_3": 8.0,
+        "guests_4": 5.0,
+        "guests_5": 3.0,
+        "guests_6": 9.0,
+        "price_1": 16.0,
+        "price_2": 12.0,
+        "price_3": 24.0,
+        "price_4": 15.0,
+        "price_5": 39.0,
+        "price_6": 36.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 719.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "catering_order",
+    "world": {
+      "placed": [
+        "catering"
+      ],
+      "values": {
+        "guests_1": 12.0,
+        "guests_2": 6.0,
+        "guests_3": 6.0,
+        "guests_4": 11.0,
+        "guests_5": 5.0,
+        "note_1": 78.0,
+        "note_2": 5.0,
+        "note_3": 75.0,
+        "price_1": 11.0,
+        "price_2": 13.0,
+        "price_3": 13.0,
+        "price_4": 31.0,
+        "price_5": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 769.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "catering_order",
+    "world": {
+      "placed": [
+        "catering"
+      ],
+      "values": {
+        "guests_1": 11.0,
+        "guests_2": 9.0,
+        "guests_3": 12.0,
+        "price_1": 23.0,
+        "price_2": 16.0,
+        "price_3": 31.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 996.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "catering_order",
+    "world": {
+      "placed": [
+        "catering"
+      ],
+      "values": {
+        "guests_1": 9.0,
+        "guests_2": 12.0,
+        "guests_3": 8.0,
+        "guests_4": 5.0,
+        "guests_5": 3.0,
+        "guests_6": 9.0,
+        "note_1": 11.0,
+        "price_1": 16.0,
+        "price_2": 12.0,
+        "price_3": 24.0,
+        "price_4": 15.0,
+        "price_5": 39.0,
+        "price_6": 36.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 719.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "catering_order",
+    "world": {
+      "placed": [
+        "catering"
+      ],
+      "values": {
+        "guests_1": 12.0,
+        "guests_2": 6.0,
+        "guests_3": 6.0,
+        "guests_4": 11.0,
+        "guests_5": 5.0,
+        "note_1": 81.0,
+        "note_2": 5.0,
+        "note_3": 75.0,
+        "price_1": 11.0,
+        "price_2": 13.0,
+        "price_3": 13.0,
+        "price_4": 31.0,
+        "price_5": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 769.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "catering_order",
+    "world": {
+      "placed": [
+        "catering"
+      ],
+      "values": {
+        "guests_1": 11.0,
+        "guests_2": 9.0,
+        "guests_3": 12.0,
+        "note_1": 77.0,
+        "price_1": 23.0,
+        "price_2": 16.0,
+        "price_3": 31.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 2831.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "catering_total",
+    "world": {
+      "placed": [
+        "buffet"
+      ],
+      "values": {
+        "guests": 19.0,
+        "price_1": 23.0,
+        "price_2": 12.0,
+        "price_3": 24.0,
+        "price_4": 15.0,
+        "price_5": 39.0,
+        "price_6": 36.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 2457.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "catering_total",
+    "world": {
+      "placed": [
+        "buffet"
+      ],
+      "values": {
+        "guests": 27.0,
+        "note_1": 86.0,
+        "note_2": 40.0,
+        "note_3": 33.0,
+        "price_1": 16.0,
+        "price_2": 13.0,
+        "price_3": 13.0,
+        "price_4": 31.0,
+        "price_5": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1840.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "catering_total",
+    "world": {
+      "placed": [
+        "buffet"
+      ],
+      "values": {
+        "guests": 23.0,
+        "price_1": 33.0,
+        "price_2": 16.0,
+        "price_3": 31.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 1425.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "catering_total",
+    "world": {
+      "placed": [
+        "buffet"
+      ],
+      "values": {
+        "guests": 19.0,
+        "note_1": 98.0,
+        "price_1": 24.0,
+        "price_2": 12.0,
+        "price_3": 24.0,
+        "price_4": 15.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 630.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "catering_total",
+    "world": {
+      "placed": [
+        "buffet"
+      ],
+      "values": {
+        "guests": 15.0,
+        "note_1": 22.0,
+        "note_2": 95.0,
+        "note_3": 86.0,
+        "price_1": 16.0,
+        "price_2": 13.0,
+        "price_3": 13.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 2783.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "catering_total",
+    "world": {
+      "placed": [
+        "buffet"
+      ],
+      "values": {
+        "guests": 23.0,
+        "price_1": 24.0,
+        "price_2": 16.0,
+        "price_3": 31.0,
+        "price_4": 38.0,
+        "price_5": 12.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 2831.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "catering_total",
+    "world": {
+      "placed": [
+        "buffet"
+      ],
+      "values": {
+        "guests": 19.0,
+        "price_1": 23.0,
+        "price_2": 12.0,
+        "price_3": 24.0,
+        "price_4": 15.0,
+        "price_5": 39.0,
+        "price_6": 36.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 2430.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "catering_total",
+    "world": {
+      "placed": [
+        "buffet"
+      ],
+      "values": {
+        "guests": 27.0,
+        "note_1": 86.0,
+        "note_2": 40.0,
+        "note_3": 33.0,
+        "price_1": 15.0,
+        "price_2": 13.0,
+        "price_3": 13.0,
+        "price_4": 31.0,
+        "price_5": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1794.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "catering_total",
+    "world": {
+      "placed": [
+        "buffet"
+      ],
+      "values": {
+        "guests": 23.0,
+        "price_1": 31.0,
+        "price_2": 16.0,
+        "price_3": 31.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 2698.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "catering_total",
+    "world": {
+      "placed": [
+        "buffet"
+      ],
+      "values": {
+        "guests": 19.0,
+        "price_1": 16.0,
+        "price_2": 12.0,
+        "price_3": 24.0,
+        "price_4": 15.0,
+        "price_5": 39.0,
+        "price_6": 36.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 2322.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "catering_total",
+    "world": {
+      "placed": [
+        "buffet"
+      ],
+      "values": {
+        "guests": 27.0,
+        "note_1": 86.0,
+        "note_2": 40.0,
+        "note_3": 33.0,
+        "price_1": 11.0,
+        "price_2": 13.0,
+        "price_3": 13.0,
+        "price_4": 31.0,
+        "price_5": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1610.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "catering_total",
+    "world": {
+      "placed": [
+        "buffet"
+      ],
+      "values": {
+        "guests": 23.0,
+        "price_1": 23.0,
+        "price_2": 16.0,
+        "price_3": 31.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 2698.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "catering_total",
+    "world": {
+      "placed": [
+        "buffet"
+      ],
+      "values": {
+        "guests": 19.0,
+        "note_1": 91.0,
+        "price_1": 16.0,
+        "price_2": 12.0,
+        "price_3": 24.0,
+        "price_4": 15.0,
+        "price_5": 39.0,
+        "price_6": 36.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 2322.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "catering_total",
+    "world": {
+      "placed": [
+        "buffet"
+      ],
+      "values": {
+        "guests": 27.0,
+        "note_1": 90.0,
+        "note_2": 40.0,
+        "note_3": 33.0,
+        "price_1": 11.0,
+        "price_2": 13.0,
+        "price_3": 13.0,
+        "price_4": 31.0,
+        "price_5": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1610.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "catering_total",
+    "world": {
+      "placed": [
+        "buffet"
+      ],
+      "values": {
+        "guests": 23.0,
+        "note_1": 63.0,
+        "price_1": 23.0,
+        "price_2": 16.0,
+        "price_3": 31.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1736.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "bakery_order",
+    "world": {
+      "placed": [
+        "bakery"
+      ],
+      "values": {
+        "loaves_1": 19.0,
+        "loaves_2": 18.0,
+        "loaves_3": 19.0,
+        "loaves_4": 24.0,
+        "loaves_5": 16.0,
+        "loaves_6": 10.0,
+        "price_1": 12.0,
+        "price_2": 24.0,
+        "price_3": 30.0,
+        "price_4": 8.0,
+        "price_5": 14.0,
+        "price_6": 9.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 924.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "bakery_order",
+    "world": {
+      "placed": [
+        "bakery"
+      ],
+      "values": {
+        "loaves_1": 13.0,
+        "loaves_2": 12.0,
+        "loaves_3": 23.0,
+        "loaves_4": 10.0,
+        "loaves_5": 23.0,
+        "note_1": 5.0,
+        "note_2": 75.0,
+        "note_3": 88.0,
+        "price_1": 17.0,
+        "price_2": 8.0,
+        "price_3": 8.0,
+        "price_4": 17.0,
+        "price_5": 11.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1073.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "bakery_order",
+    "world": {
+      "placed": [
+        "bakery"
+      ],
+      "values": {
+        "loaves_1": 8.0,
+        "loaves_2": 15.0,
+        "loaves_3": 23.0,
+        "price_1": 23.0,
+        "price_2": 24.0,
+        "price_3": 23.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 1086.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "bakery_order",
+    "world": {
+      "placed": [
+        "bakery"
+      ],
+      "values": {
+        "loaves_1": 12.0,
+        "loaves_2": 7.0,
+        "loaves_3": 19.0,
+        "loaves_4": 18.0,
+        "note_1": 61.0,
+        "price_1": 17.0,
+        "price_2": 24.0,
+        "price_3": 30.0,
+        "price_4": 8.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 296.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "bakery_order",
+    "world": {
+      "placed": [
+        "bakery"
+      ],
+      "values": {
+        "loaves_1": 15.0,
+        "loaves_2": 9.0,
+        "loaves_3": 13.0,
+        "note_1": 33.0,
+        "note_2": 78.0,
+        "note_3": 28.0,
+        "price_1": 8.0,
+        "price_2": 8.0,
+        "price_3": 8.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1652.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "bakery_order",
+    "world": {
+      "placed": [
+        "bakery"
+      ],
+      "values": {
+        "loaves_1": 23.0,
+        "loaves_2": 19.0,
+        "loaves_3": 24.0,
+        "loaves_4": 22.0,
+        "loaves_5": 6.0,
+        "price_1": 14.0,
+        "price_2": 24.0,
+        "price_3": 23.0,
+        "price_4": 10.0,
+        "price_5": 17.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1736.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "bakery_order",
+    "world": {
+      "placed": [
+        "bakery"
+      ],
+      "values": {
+        "loaves_1": 19.0,
+        "loaves_2": 18.0,
+        "loaves_3": 19.0,
+        "loaves_4": 24.0,
+        "loaves_5": 16.0,
+        "loaves_6": 10.0,
+        "price_1": 12.0,
+        "price_2": 24.0,
+        "price_3": 30.0,
+        "price_4": 8.0,
+        "price_5": 14.0,
+        "price_6": 9.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 833.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "bakery_order",
+    "world": {
+      "placed": [
+        "bakery"
+      ],
+      "values": {
+        "loaves_1": 13.0,
+        "loaves_2": 12.0,
+        "loaves_3": 23.0,
+        "loaves_4": 10.0,
+        "loaves_5": 23.0,
+        "note_1": 5.0,
+        "note_2": 75.0,
+        "note_3": 88.0,
+        "price_1": 10.0,
+        "price_2": 8.0,
+        "price_3": 8.0,
+        "price_4": 17.0,
+        "price_5": 11.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1057.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "bakery_order",
+    "world": {
+      "placed": [
+        "bakery"
+      ],
+      "values": {
+        "loaves_1": 8.0,
+        "loaves_2": 15.0,
+        "loaves_3": 23.0,
+        "price_1": 21.0,
+        "price_2": 24.0,
+        "price_3": 23.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1698.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "bakery_order",
+    "world": {
+      "placed": [
+        "bakery"
+      ],
+      "values": {
+        "loaves_1": 19.0,
+        "loaves_2": 18.0,
+        "loaves_3": 19.0,
+        "loaves_4": 24.0,
+        "loaves_5": 16.0,
+        "loaves_6": 10.0,
+        "price_1": 10.0,
+        "price_2": 24.0,
+        "price_3": 30.0,
+        "price_4": 8.0,
+        "price_5": 14.0,
+        "price_6": 9.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 794.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "bakery_order",
+    "world": {
+      "placed": [
+        "bakery"
+      ],
+      "values": {
+        "loaves_1": 13.0,
+        "loaves_2": 12.0,
+        "loaves_3": 23.0,
+        "loaves_4": 10.0,
+        "loaves_5": 23.0,
+        "note_1": 5.0,
+        "note_2": 75.0,
+        "note_3": 88.0,
+        "price_1": 7.0,
+        "price_2": 8.0,
+        "price_3": 8.0,
+        "price_4": 17.0,
+        "price_5": 11.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 993.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "bakery_order",
+    "world": {
+      "placed": [
+        "bakery"
+      ],
+      "values": {
+        "loaves_1": 8.0,
+        "loaves_2": 15.0,
+        "loaves_3": 23.0,
+        "price_1": 13.0,
+        "price_2": 24.0,
+        "price_3": 23.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1698.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "bakery_order",
+    "world": {
+      "placed": [
+        "bakery"
+      ],
+      "values": {
+        "loaves_1": 19.0,
+        "loaves_2": 18.0,
+        "loaves_3": 19.0,
+        "loaves_4": 24.0,
+        "loaves_5": 16.0,
+        "loaves_6": 10.0,
+        "note_1": 21.0,
+        "price_1": 10.0,
+        "price_2": 24.0,
+        "price_3": 30.0,
+        "price_4": 8.0,
+        "price_5": 14.0,
+        "price_6": 9.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 794.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "bakery_order",
+    "world": {
+      "placed": [
+        "bakery"
+      ],
+      "values": {
+        "loaves_1": 13.0,
+        "loaves_2": 12.0,
+        "loaves_3": 23.0,
+        "loaves_4": 10.0,
+        "loaves_5": 23.0,
+        "note_1": 8.0,
+        "note_2": 75.0,
+        "note_3": 88.0,
+        "price_1": 7.0,
+        "price_2": 8.0,
+        "price_3": 8.0,
+        "price_4": 17.0,
+        "price_5": 11.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 993.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "bakery_order",
+    "world": {
+      "placed": [
+        "bakery"
+      ],
+      "values": {
+        "loaves_1": 8.0,
+        "loaves_2": 15.0,
+        "loaves_3": 23.0,
+        "note_1": 63.0,
+        "price_1": 13.0,
+        "price_2": 24.0,
+        "price_3": 23.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1993.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "ticket_booking",
+    "world": {
+      "placed": [
+        "tickets"
+      ],
+      "values": {
+        "price_1": 33.0,
+        "price_2": 87.0,
+        "price_3": 23.0,
+        "price_4": 47.0,
+        "price_5": 30.0,
+        "price_6": 78.0,
+        "seats_1": 8.0,
+        "seats_2": 8.0,
+        "seats_3": 7.0,
+        "seats_4": 4.0,
+        "seats_5": 2.0,
+        "seats_6": 8.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 584.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "ticket_booking",
+    "world": {
+      "placed": [
+        "tickets"
+      ],
+      "values": {
+        "note_1": 56.0,
+        "note_2": 82.0,
+        "note_3": 51.0,
+        "price_1": 37.0,
+        "price_2": 26.0,
+        "price_3": 25.0,
+        "price_4": 61.0,
+        "price_5": 36.0,
+        "seats_1": 5.0,
+        "seats_2": 5.0,
+        "seats_3": 4.0,
+        "seats_4": 1.0,
+        "seats_5": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1356.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "ticket_booking",
+    "world": {
+      "placed": [
+        "tickets"
+      ],
+      "values": {
+        "price_1": 48.0,
+        "price_2": 90.0,
+        "price_3": 84.0,
+        "seats_1": 3.0,
+        "seats_2": 6.0,
+        "seats_3": 8.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 1334.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "ticket_booking",
+    "world": {
+      "placed": [
+        "tickets"
+      ],
+      "values": {
+        "note_1": 84.0,
+        "price_1": 39.0,
+        "price_2": 87.0,
+        "price_3": 23.0,
+        "price_4": 47.0,
+        "seats_1": 2.0,
+        "seats_2": 8.0,
+        "seats_3": 8.0,
+        "seats_4": 8.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 341.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "ticket_booking",
+    "world": {
+      "placed": [
+        "tickets"
+      ],
+      "values": {
+        "note_1": 33.0,
+        "note_2": 78.0,
+        "note_3": 28.0,
+        "price_1": 23.0,
+        "price_2": 26.0,
+        "price_3": 25.0,
+        "seats_1": 6.0,
+        "seats_2": 3.0,
+        "seats_3": 5.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1254.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "ticket_booking",
+    "world": {
+      "placed": [
+        "tickets"
+      ],
+      "values": {
+        "price_1": 54.0,
+        "price_2": 90.0,
+        "price_3": 84.0,
+        "price_4": 31.0,
+        "price_5": 62.0,
+        "seats_1": 8.0,
+        "seats_2": 2.0,
+        "seats_3": 1.0,
+        "seats_4": 8.0,
+        "seats_5": 5.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1993.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "ticket_booking",
+    "world": {
+      "placed": [
+        "tickets"
+      ],
+      "values": {
+        "price_1": 33.0,
+        "price_2": 87.0,
+        "price_3": 23.0,
+        "price_4": 47.0,
+        "price_5": 30.0,
+        "price_6": 78.0,
+        "seats_1": 8.0,
+        "seats_2": 8.0,
+        "seats_3": 7.0,
+        "seats_4": 4.0,
+        "seats_5": 2.0,
+        "seats_6": 8.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 554.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "ticket_booking",
+    "world": {
+      "placed": [
+        "tickets"
+      ],
+      "values": {
+        "note_1": 56.0,
+        "note_2": 82.0,
+        "note_3": 51.0,
+        "price_1": 31.0,
+        "price_2": 26.0,
+        "price_3": 25.0,
+        "price_4": 61.0,
+        "price_5": 36.0,
+        "seats_1": 5.0,
+        "seats_2": 5.0,
+        "seats_3": 4.0,
+        "seats_4": 1.0,
+        "seats_5": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1353.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "ticket_booking",
+    "world": {
+      "placed": [
+        "tickets"
+      ],
+      "values": {
+        "price_1": 47.0,
+        "price_2": 90.0,
+        "price_3": 84.0,
+        "seats_1": 3.0,
+        "seats_2": 6.0,
+        "seats_3": 8.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1985.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "ticket_booking",
+    "world": {
+      "placed": [
+        "tickets"
+      ],
+      "values": {
+        "price_1": 32.0,
+        "price_2": 87.0,
+        "price_3": 23.0,
+        "price_4": 47.0,
+        "price_5": 30.0,
+        "price_6": 78.0,
+        "seats_1": 8.0,
+        "seats_2": 8.0,
+        "seats_3": 7.0,
+        "seats_4": 4.0,
+        "seats_5": 2.0,
+        "seats_6": 8.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 509.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "ticket_booking",
+    "world": {
+      "placed": [
+        "tickets"
+      ],
+      "values": {
+        "note_1": 56.0,
+        "note_2": 82.0,
+        "note_3": 51.0,
+        "price_1": 22.0,
+        "price_2": 26.0,
+        "price_3": 25.0,
+        "price_4": 61.0,
+        "price_5": 36.0,
+        "seats_1": 5.0,
+        "seats_2": 5.0,
+        "seats_3": 4.0,
+        "seats_4": 1.0,
+        "seats_5": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1347.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "ticket_booking",
+    "world": {
+      "placed": [
+        "tickets"
+      ],
+      "values": {
+        "price_1": 45.0,
+        "price_2": 90.0,
+        "price_3": 84.0,
+        "seats_1": 3.0,
+        "seats_2": 6.0,
+        "seats_3": 8.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1985.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "ticket_booking",
+    "world": {
+      "placed": [
+        "tickets"
+      ],
+      "values": {
+        "note_1": 11.0,
+        "price_1": 32.0,
+        "price_2": 87.0,
+        "price_3": 23.0,
+        "price_4": 47.0,
+        "price_5": 30.0,
+        "price_6": 78.0,
+        "seats_1": 8.0,
+        "seats_2": 8.0,
+        "seats_3": 7.0,
+        "seats_4": 4.0,
+        "seats_5": 2.0,
+        "seats_6": 8.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 509.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "ticket_booking",
+    "world": {
+      "placed": [
+        "tickets"
+      ],
+      "values": {
+        "note_1": 65.0,
+        "note_2": 82.0,
+        "note_3": 51.0,
+        "price_1": 22.0,
+        "price_2": 26.0,
+        "price_3": 25.0,
+        "price_4": 61.0,
+        "price_5": 36.0,
+        "seats_1": 5.0,
+        "seats_2": 5.0,
+        "seats_3": 4.0,
+        "seats_4": 1.0,
+        "seats_5": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1347.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "ticket_booking",
+    "world": {
+      "placed": [
+        "tickets"
+      ],
+      "values": {
+        "note_1": 83.0,
+        "price_1": 45.0,
+        "price_2": 90.0,
+        "price_3": 84.0,
+        "seats_1": 3.0,
+        "seats_2": 6.0,
+        "seats_3": 8.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 533.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "laundry_service",
+    "world": {
+      "placed": [
+        "laundry"
+      ],
+      "values": {
+        "price_1": 21.0,
+        "price_2": 16.0,
+        "price_3": 28.0,
+        "price_4": 19.0,
+        "price_5": 43.0,
+        "price_6": 40.0,
+        "washes_1": 4.0,
+        "washes_2": 6.0,
+        "washes_3": 4.0,
+        "washes_4": 2.0,
+        "washes_5": 1.0,
+        "washes_6": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 518.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "laundry_service",
+    "world": {
+      "placed": [
+        "laundry"
+      ],
+      "values": {
+        "note_1": 28.0,
+        "note_2": 78.0,
+        "note_3": 5.0,
+        "price_1": 25.0,
+        "price_2": 17.0,
+        "price_3": 17.0,
+        "price_4": 35.0,
+        "price_5": 22.0,
+        "washes_1": 6.0,
+        "washes_2": 6.0,
+        "washes_3": 3.0,
+        "washes_4": 3.0,
+        "washes_5": 5.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 440.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "laundry_service",
+    "world": {
+      "placed": [
+        "laundry"
+      ],
+      "values": {
+        "price_1": 30.0,
+        "price_2": 20.0,
+        "price_3": 35.0,
+        "washes_1": 5.0,
+        "washes_2": 4.0,
+        "washes_3": 6.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 386.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "laundry_service",
+    "world": {
+      "placed": [
+        "laundry"
+      ],
+      "values": {
+        "note_1": 49.0,
+        "price_1": 24.0,
+        "price_2": 16.0,
+        "price_3": 28.0,
+        "price_4": 19.0,
+        "washes_1": 4.0,
+        "washes_2": 4.0,
+        "washes_3": 4.0,
+        "washes_4": 6.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 193.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "laundry_service",
+    "world": {
+      "placed": [
+        "laundry"
+      ],
+      "values": {
+        "note_1": 86.0,
+        "note_2": 40.0,
+        "note_3": 33.0,
+        "price_1": 19.0,
+        "price_2": 17.0,
+        "price_3": 17.0,
+        "washes_1": 3.0,
+        "washes_2": 2.0,
+        "washes_3": 6.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 521.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "laundry_service",
+    "world": {
+      "placed": [
+        "laundry"
+      ],
+      "values": {
+        "price_1": 31.0,
+        "price_2": 20.0,
+        "price_3": 35.0,
+        "price_4": 42.0,
+        "price_5": 16.0,
+        "washes_1": 5.0,
+        "washes_2": 1.0,
+        "washes_3": 4.0,
+        "washes_4": 3.0,
+        "washes_5": 5.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 533.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "laundry_service",
+    "world": {
+      "placed": [
+        "laundry"
+      ],
+      "values": {
+        "price_1": 21.0,
+        "price_2": 16.0,
+        "price_3": 28.0,
+        "price_4": 19.0,
+        "price_5": 43.0,
+        "price_6": 40.0,
+        "washes_1": 4.0,
+        "washes_2": 6.0,
+        "washes_3": 4.0,
+        "washes_4": 2.0,
+        "washes_5": 1.0,
+        "washes_6": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 476.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "laundry_service",
+    "world": {
+      "placed": [
+        "laundry"
+      ],
+      "values": {
+        "note_1": 28.0,
+        "note_2": 78.0,
+        "note_3": 5.0,
+        "price_1": 18.0,
+        "price_2": 17.0,
+        "price_3": 17.0,
+        "price_4": 35.0,
+        "price_5": 22.0,
+        "washes_1": 6.0,
+        "washes_2": 6.0,
+        "washes_3": 3.0,
+        "washes_4": 3.0,
+        "washes_5": 5.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 435.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "laundry_service",
+    "world": {
+      "placed": [
+        "laundry"
+      ],
+      "values": {
+        "price_1": 29.0,
+        "price_2": 20.0,
+        "price_3": 35.0,
+        "washes_1": 5.0,
+        "washes_2": 4.0,
+        "washes_3": 6.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 529.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "laundry_service",
+    "world": {
+      "placed": [
+        "laundry"
+      ],
+      "values": {
+        "price_1": 20.0,
+        "price_2": 16.0,
+        "price_3": 28.0,
+        "price_4": 19.0,
+        "price_5": 43.0,
+        "price_6": 40.0,
+        "washes_1": 4.0,
+        "washes_2": 6.0,
+        "washes_3": 4.0,
+        "washes_4": 2.0,
+        "washes_5": 1.0,
+        "washes_6": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 458.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "laundry_service",
+    "world": {
+      "placed": [
+        "laundry"
+      ],
+      "values": {
+        "note_1": 28.0,
+        "note_2": 78.0,
+        "note_3": 5.0,
+        "price_1": 15.0,
+        "price_2": 17.0,
+        "price_3": 17.0,
+        "price_4": 35.0,
+        "price_5": 22.0,
+        "washes_1": 6.0,
+        "washes_2": 6.0,
+        "washes_3": 3.0,
+        "washes_4": 3.0,
+        "washes_5": 5.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 425.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "laundry_service",
+    "world": {
+      "placed": [
+        "laundry"
+      ],
+      "values": {
+        "price_1": 27.0,
+        "price_2": 20.0,
+        "price_3": 35.0,
+        "washes_1": 5.0,
+        "washes_2": 4.0,
+        "washes_3": 6.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 529.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "laundry_service",
+    "world": {
+      "placed": [
+        "laundry"
+      ],
+      "values": {
+        "note_1": 11.0,
+        "price_1": 20.0,
+        "price_2": 16.0,
+        "price_3": 28.0,
+        "price_4": 19.0,
+        "price_5": 43.0,
+        "price_6": 40.0,
+        "washes_1": 4.0,
+        "washes_2": 6.0,
+        "washes_3": 4.0,
+        "washes_4": 2.0,
+        "washes_5": 1.0,
+        "washes_6": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 458.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "laundry_service",
+    "world": {
+      "placed": [
+        "laundry"
+      ],
+      "values": {
+        "note_1": 31.0,
+        "note_2": 78.0,
+        "note_3": 5.0,
+        "price_1": 15.0,
+        "price_2": 17.0,
+        "price_3": 17.0,
+        "price_4": 35.0,
+        "price_5": 22.0,
+        "washes_1": 6.0,
+        "washes_2": 6.0,
+        "washes_3": 3.0,
+        "washes_4": 3.0,
+        "washes_5": 5.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 425.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "laundry_service",
+    "world": {
+      "placed": [
+        "laundry"
+      ],
+      "values": {
+        "note_1": 77.0,
+        "price_1": 27.0,
+        "price_2": 20.0,
+        "price_3": 35.0,
+        "washes_1": 5.0,
+        "washes_2": 4.0,
+        "washes_3": 6.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 12.0,
+      "value": 1035.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "battery_pack",
+    "world": {
+      "placed": [
+        "battery"
+      ],
+      "values": {
+        "cells_1": 9.0,
+        "cells_10": 11.0,
+        "cells_11": 3.0,
+        "cells_12": 7.0,
+        "cells_2": 2.0,
+        "cells_3": 8.0,
+        "cells_4": 8.0,
+        "cells_5": 11.0,
+        "cells_6": 2.0,
+        "cells_7": 9.0,
+        "cells_8": 6.0,
+        "cells_9": 5.0,
+        "price_1": 9.0,
+        "price_10": 16.0,
+        "price_11": 10.0,
+        "price_12": 7.0,
+        "price_2": 22.0,
+        "price_3": 6.0,
+        "price_4": 12.0,
+        "price_5": 7.0,
+        "price_6": 19.0,
+        "price_7": 18.0,
+        "price_8": 19.0,
+        "price_9": 24.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 1286.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "battery_pack",
+    "world": {
+      "placed": [
+        "battery"
+      ],
+      "values": {
+        "cells_1": 2.0,
+        "cells_10": 10.0,
+        "cells_11": 9.0,
+        "cells_2": 11.0,
+        "cells_3": 12.0,
+        "cells_4": 4.0,
+        "cells_5": 8.0,
+        "cells_6": 12.0,
+        "cells_7": 8.0,
+        "cells_8": 10.0,
+        "cells_9": 7.0,
+        "note_1": 65.0,
+        "note_2": 35.0,
+        "note_3": 5.0,
+        "price_1": 12.0,
+        "price_10": 10.0,
+        "price_11": 23.0,
+        "price_2": 6.0,
+        "price_3": 6.0,
+        "price_4": 15.0,
+        "price_5": 9.0,
+        "price_6": 25.0,
+        "price_7": 13.0,
+        "price_8": 12.0,
+        "price_9": 23.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 946.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "battery_pack",
+    "world": {
+      "placed": [
+        "battery"
+      ],
+      "values": {
+        "cells_1": 9.0,
+        "cells_2": 12.0,
+        "cells_3": 11.0,
+        "cells_4": 3.0,
+        "cells_5": 11.0,
+        "cells_6": 2.0,
+        "price_1": 24.0,
+        "price_2": 22.0,
+        "price_3": 21.0,
+        "price_4": 8.0,
+        "price_5": 15.0,
+        "price_6": 23.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 8.0,
+      "value": 747.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "battery_pack",
+    "world": {
+      "placed": [
+        "battery"
+      ],
+      "values": {
+        "cells_1": 12.0,
+        "cells_2": 8.0,
+        "cells_3": 5.0,
+        "cells_4": 3.0,
+        "cells_5": 9.0,
+        "cells_6": 2.0,
+        "cells_7": 8.0,
+        "cells_8": 8.0,
+        "note_1": 78.0,
+        "price_1": 9.0,
+        "price_2": 22.0,
+        "price_3": 6.0,
+        "price_4": 12.0,
+        "price_5": 7.0,
+        "price_6": 19.0,
+        "price_7": 18.0,
+        "price_8": 19.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 7.0,
+      "value": 782.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "battery_pack",
+    "world": {
+      "placed": [
+        "battery"
+      ],
+      "values": {
+        "cells_1": 6.0,
+        "cells_2": 11.0,
+        "cells_3": 5.0,
+        "cells_4": 11.0,
+        "cells_5": 2.0,
+        "cells_6": 11.0,
+        "cells_7": 12.0,
+        "note_1": 21.0,
+        "note_2": 56.0,
+        "note_3": 82.0,
+        "price_1": 12.0,
+        "price_2": 6.0,
+        "price_3": 6.0,
+        "price_4": 15.0,
+        "price_5": 9.0,
+        "price_6": 25.0,
+        "price_7": 13.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 1491.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "battery_pack",
+    "world": {
+      "placed": [
+        "battery"
+      ],
+      "values": {
+        "cells_1": 2.0,
+        "cells_10": 9.0,
+        "cells_11": 8.0,
+        "cells_2": 9.0,
+        "cells_3": 6.0,
+        "cells_4": 10.0,
+        "cells_5": 5.0,
+        "cells_6": 5.0,
+        "cells_7": 9.0,
+        "cells_8": 10.0,
+        "cells_9": 10.0,
+        "price_1": 14.0,
+        "price_10": 6.0,
+        "price_11": 23.0,
+        "price_2": 22.0,
+        "price_3": 21.0,
+        "price_4": 8.0,
+        "price_5": 15.0,
+        "price_6": 23.0,
+        "price_7": 19.0,
+        "price_8": 24.0,
+        "price_9": 22.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 12.0,
+      "value": 1035.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "battery_pack",
+    "world": {
+      "placed": [
+        "battery"
+      ],
+      "values": {
+        "cells_1": 9.0,
+        "cells_10": 11.0,
+        "cells_11": 3.0,
+        "cells_12": 7.0,
+        "cells_2": 2.0,
+        "cells_3": 8.0,
+        "cells_4": 8.0,
+        "cells_5": 11.0,
+        "cells_6": 2.0,
+        "cells_7": 9.0,
+        "cells_8": 6.0,
+        "cells_9": 5.0,
+        "price_1": 9.0,
+        "price_10": 16.0,
+        "price_11": 10.0,
+        "price_12": 7.0,
+        "price_2": 22.0,
+        "price_3": 6.0,
+        "price_4": 12.0,
+        "price_5": 7.0,
+        "price_6": 19.0,
+        "price_7": 18.0,
+        "price_8": 19.0,
+        "price_9": 24.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 1274.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "battery_pack",
+    "world": {
+      "placed": [
+        "battery"
+      ],
+      "values": {
+        "cells_1": 2.0,
+        "cells_10": 10.0,
+        "cells_11": 9.0,
+        "cells_2": 11.0,
+        "cells_3": 12.0,
+        "cells_4": 4.0,
+        "cells_5": 8.0,
+        "cells_6": 12.0,
+        "cells_7": 8.0,
+        "cells_8": 10.0,
+        "cells_9": 7.0,
+        "note_1": 65.0,
+        "note_2": 35.0,
+        "note_3": 5.0,
+        "price_1": 6.0,
+        "price_10": 10.0,
+        "price_11": 23.0,
+        "price_2": 6.0,
+        "price_3": 6.0,
+        "price_4": 15.0,
+        "price_5": 9.0,
+        "price_6": 25.0,
+        "price_7": 13.0,
+        "price_8": 12.0,
+        "price_9": 23.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 901.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "battery_pack",
+    "world": {
+      "placed": [
+        "battery"
+      ],
+      "values": {
+        "cells_1": 9.0,
+        "cells_2": 12.0,
+        "cells_3": 11.0,
+        "cells_4": 3.0,
+        "cells_5": 11.0,
+        "cells_6": 2.0,
+        "price_1": 19.0,
+        "price_2": 22.0,
+        "price_3": 21.0,
+        "price_4": 8.0,
+        "price_5": 15.0,
+        "price_6": 23.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 12.0,
+      "value": 1026.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "battery_pack",
+    "world": {
+      "placed": [
+        "battery"
+      ],
+      "values": {
+        "cells_1": 9.0,
+        "cells_10": 11.0,
+        "cells_11": 3.0,
+        "cells_12": 7.0,
+        "cells_2": 2.0,
+        "cells_3": 8.0,
+        "cells_4": 8.0,
+        "cells_5": 11.0,
+        "cells_6": 2.0,
+        "cells_7": 9.0,
+        "cells_8": 6.0,
+        "cells_9": 5.0,
+        "price_1": 8.0,
+        "price_10": 16.0,
+        "price_11": 10.0,
+        "price_12": 7.0,
+        "price_2": 22.0,
+        "price_3": 6.0,
+        "price_4": 12.0,
+        "price_5": 7.0,
+        "price_6": 19.0,
+        "price_7": 18.0,
+        "price_8": 19.0,
+        "price_9": 24.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 1272.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "battery_pack",
+    "world": {
+      "placed": [
+        "battery"
+      ],
+      "values": {
+        "cells_1": 2.0,
+        "cells_10": 10.0,
+        "cells_11": 9.0,
+        "cells_2": 11.0,
+        "cells_3": 12.0,
+        "cells_4": 4.0,
+        "cells_5": 8.0,
+        "cells_6": 12.0,
+        "cells_7": 8.0,
+        "cells_8": 10.0,
+        "cells_9": 7.0,
+        "note_1": 65.0,
+        "note_2": 35.0,
+        "note_3": 5.0,
+        "price_1": 5.0,
+        "price_10": 10.0,
+        "price_11": 23.0,
+        "price_2": 6.0,
+        "price_3": 6.0,
+        "price_4": 15.0,
+        "price_5": 9.0,
+        "price_6": 25.0,
+        "price_7": 13.0,
+        "price_8": 12.0,
+        "price_9": 23.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 829.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "battery_pack",
+    "world": {
+      "placed": [
+        "battery"
+      ],
+      "values": {
+        "cells_1": 9.0,
+        "cells_2": 12.0,
+        "cells_3": 11.0,
+        "cells_4": 3.0,
+        "cells_5": 11.0,
+        "cells_6": 2.0,
+        "price_1": 11.0,
+        "price_2": 22.0,
+        "price_3": 21.0,
+        "price_4": 8.0,
+        "price_5": 15.0,
+        "price_6": 23.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 12.0,
+      "value": 1026.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "battery_pack",
+    "world": {
+      "placed": [
+        "battery"
+      ],
+      "values": {
+        "cells_1": 9.0,
+        "cells_10": 11.0,
+        "cells_11": 3.0,
+        "cells_12": 7.0,
+        "cells_2": 2.0,
+        "cells_3": 8.0,
+        "cells_4": 8.0,
+        "cells_5": 11.0,
+        "cells_6": 2.0,
+        "cells_7": 9.0,
+        "cells_8": 6.0,
+        "cells_9": 5.0,
+        "note_1": 5.0,
+        "price_1": 8.0,
+        "price_10": 16.0,
+        "price_11": 10.0,
+        "price_12": 7.0,
+        "price_2": 22.0,
+        "price_3": 6.0,
+        "price_4": 12.0,
+        "price_5": 7.0,
+        "price_6": 19.0,
+        "price_7": 18.0,
+        "price_8": 19.0,
+        "price_9": 24.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 1272.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "battery_pack",
+    "world": {
+      "placed": [
+        "battery"
+      ],
+      "values": {
+        "cells_1": 2.0,
+        "cells_10": 10.0,
+        "cells_11": 9.0,
+        "cells_2": 11.0,
+        "cells_3": 12.0,
+        "cells_4": 4.0,
+        "cells_5": 8.0,
+        "cells_6": 12.0,
+        "cells_7": 8.0,
+        "cells_8": 10.0,
+        "cells_9": 7.0,
+        "note_1": 66.0,
+        "note_2": 35.0,
+        "note_3": 5.0,
+        "price_1": 5.0,
+        "price_10": 10.0,
+        "price_11": 23.0,
+        "price_2": 6.0,
+        "price_3": 6.0,
+        "price_4": 15.0,
+        "price_5": 9.0,
+        "price_6": 25.0,
+        "price_7": 13.0,
+        "price_8": 12.0,
+        "price_9": 23.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 829.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "battery_pack",
+    "world": {
+      "placed": [
+        "battery"
+      ],
+      "values": {
+        "cells_1": 9.0,
+        "cells_2": 12.0,
+        "cells_3": 11.0,
+        "cells_4": 3.0,
+        "cells_5": 11.0,
+        "cells_6": 2.0,
+        "note_1": 66.0,
+        "price_1": 11.0,
+        "price_2": 22.0,
+        "price_3": 21.0,
+        "price_4": 8.0,
+        "price_5": 15.0,
+        "price_6": 23.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 12.0,
+      "value": 2394.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "stock_value",
+    "world": {
+      "placed": [
+        "stock"
+      ],
+      "values": {
+        "price_1": 20.0,
+        "price_10": 16.0,
+        "price_11": 9.0,
+        "price_12": 34.0,
+        "price_2": 39.0,
+        "price_3": 7.0,
+        "price_4": 19.0,
+        "price_5": 10.0,
+        "price_6": 34.0,
+        "price_7": 31.0,
+        "price_8": 33.0,
+        "price_9": 27.0,
+        "quantity_1": 3.0,
+        "quantity_10": 3.0,
+        "quantity_11": 3.0,
+        "quantity_12": 3.0,
+        "quantity_2": 15.0,
+        "quantity_3": 16.0,
+        "quantity_4": 3.0,
+        "quantity_5": 17.0,
+        "quantity_6": 11.0,
+        "quantity_7": 10.0,
+        "quantity_8": 6.0,
+        "quantity_9": 13.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 2481.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "stock_value",
+    "world": {
+      "placed": [
+        "stock"
+      ],
+      "values": {
+        "note_1": 60.0,
+        "note_2": 41.0,
+        "note_3": 49.0,
+        "price_1": 22.0,
+        "price_10": 40.0,
+        "price_11": 13.0,
+        "price_2": 8.0,
+        "price_3": 8.0,
+        "price_4": 26.0,
+        "price_5": 13.0,
+        "price_6": 22.0,
+        "price_7": 19.0,
+        "price_8": 16.0,
+        "price_9": 5.0,
+        "quantity_1": 16.0,
+        "quantity_10": 3.0,
+        "quantity_11": 14.0,
+        "quantity_2": 15.0,
+        "quantity_3": 19.0,
+        "quantity_4": 14.0,
+        "quantity_5": 20.0,
+        "quantity_6": 17.0,
+        "quantity_7": 19.0,
+        "quantity_8": 11.0,
+        "quantity_9": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1907.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "stock_value",
+    "world": {
+      "placed": [
+        "stock"
+      ],
+      "values": {
+        "price_1": 30.0,
+        "price_2": 40.0,
+        "price_3": 37.0,
+        "price_4": 11.0,
+        "price_5": 26.0,
+        "price_6": 33.0,
+        "quantity_1": 5.0,
+        "quantity_2": 3.0,
+        "quantity_3": 18.0,
+        "quantity_4": 11.0,
+        "quantity_5": 20.0,
+        "quantity_6": 10.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 8.0,
+      "value": 2155.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "stock_value",
+    "world": {
+      "placed": [
+        "stock"
+      ],
+      "values": {
+        "note_1": 90.0,
+        "price_1": 19.0,
+        "price_2": 39.0,
+        "price_3": 7.0,
+        "price_4": 19.0,
+        "price_5": 10.0,
+        "price_6": 34.0,
+        "price_7": 31.0,
+        "price_8": 33.0,
+        "quantity_1": 15.0,
+        "quantity_2": 9.0,
+        "quantity_3": 6.0,
+        "quantity_4": 18.0,
+        "quantity_5": 3.0,
+        "quantity_6": 15.0,
+        "quantity_7": 16.0,
+        "quantity_8": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 7.0,
+      "value": 1490.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "stock_value",
+    "world": {
+      "placed": [
+        "stock"
+      ],
+      "values": {
+        "note_1": 70.0,
+        "note_2": 57.0,
+        "note_3": 65.0,
+        "price_1": 11.0,
+        "price_2": 8.0,
+        "price_3": 8.0,
+        "price_4": 26.0,
+        "price_5": 13.0,
+        "price_6": 22.0,
+        "price_7": 19.0,
+        "quantity_1": 9.0,
+        "quantity_2": 4.0,
+        "quantity_3": 8.0,
+        "quantity_4": 16.0,
+        "quantity_5": 15.0,
+        "quantity_6": 19.0,
+        "quantity_7": 14.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 3960.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "stock_value",
+    "world": {
+      "placed": [
+        "stock"
+      ],
+      "values": {
+        "price_1": 27.0,
+        "price_10": 33.0,
+        "price_11": 19.0,
+        "price_2": 40.0,
+        "price_3": 37.0,
+        "price_4": 11.0,
+        "price_5": 26.0,
+        "price_6": 33.0,
+        "price_7": 40.0,
+        "price_8": 7.0,
+        "price_9": 3.0,
+        "quantity_1": 20.0,
+        "quantity_10": 10.0,
+        "quantity_11": 7.0,
+        "quantity_2": 10.0,
+        "quantity_3": 9.0,
+        "quantity_4": 18.0,
+        "quantity_5": 20.0,
+        "quantity_6": 20.0,
+        "quantity_7": 18.0,
+        "quantity_8": 15.0,
+        "quantity_9": 7.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 12.0,
+      "value": 2394.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "stock_value",
+    "world": {
+      "placed": [
+        "stock"
+      ],
+      "values": {
+        "price_1": 20.0,
+        "price_10": 16.0,
+        "price_11": 9.0,
+        "price_12": 34.0,
+        "price_2": 39.0,
+        "price_3": 7.0,
+        "price_4": 19.0,
+        "price_5": 10.0,
+        "price_6": 34.0,
+        "price_7": 31.0,
+        "price_8": 33.0,
+        "price_9": 27.0,
+        "quantity_1": 3.0,
+        "quantity_10": 3.0,
+        "quantity_11": 3.0,
+        "quantity_12": 3.0,
+        "quantity_2": 15.0,
+        "quantity_3": 16.0,
+        "quantity_4": 3.0,
+        "quantity_5": 17.0,
+        "quantity_6": 11.0,
+        "quantity_7": 10.0,
+        "quantity_8": 6.0,
+        "quantity_9": 13.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 2337.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "stock_value",
+    "world": {
+      "placed": [
+        "stock"
+      ],
+      "values": {
+        "note_1": 60.0,
+        "note_2": 41.0,
+        "note_3": 49.0,
+        "price_1": 13.0,
+        "price_10": 40.0,
+        "price_11": 13.0,
+        "price_2": 8.0,
+        "price_3": 8.0,
+        "price_4": 26.0,
+        "price_5": 13.0,
+        "price_6": 22.0,
+        "price_7": 19.0,
+        "price_8": 16.0,
+        "price_9": 5.0,
+        "quantity_1": 16.0,
+        "quantity_10": 3.0,
+        "quantity_11": 14.0,
+        "quantity_2": 15.0,
+        "quantity_3": 19.0,
+        "quantity_4": 14.0,
+        "quantity_5": 20.0,
+        "quantity_6": 17.0,
+        "quantity_7": 19.0,
+        "quantity_8": 11.0,
+        "quantity_9": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1867.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "stock_value",
+    "world": {
+      "placed": [
+        "stock"
+      ],
+      "values": {
+        "price_1": 22.0,
+        "price_2": 40.0,
+        "price_3": 37.0,
+        "price_4": 11.0,
+        "price_5": 26.0,
+        "price_6": 33.0,
+        "quantity_1": 5.0,
+        "quantity_2": 3.0,
+        "quantity_3": 18.0,
+        "quantity_4": 11.0,
+        "quantity_5": 20.0,
+        "quantity_6": 10.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 12.0,
+      "value": 2367.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "stock_value",
+    "world": {
+      "placed": [
+        "stock"
+      ],
+      "values": {
+        "price_1": 11.0,
+        "price_10": 16.0,
+        "price_11": 9.0,
+        "price_12": 34.0,
+        "price_2": 39.0,
+        "price_3": 7.0,
+        "price_4": 19.0,
+        "price_5": 10.0,
+        "price_6": 34.0,
+        "price_7": 31.0,
+        "price_8": 33.0,
+        "price_9": 27.0,
+        "quantity_1": 3.0,
+        "quantity_10": 3.0,
+        "quantity_11": 3.0,
+        "quantity_12": 3.0,
+        "quantity_2": 15.0,
+        "quantity_3": 16.0,
+        "quantity_4": 3.0,
+        "quantity_5": 17.0,
+        "quantity_6": 11.0,
+        "quantity_7": 10.0,
+        "quantity_8": 6.0,
+        "quantity_9": 13.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 2225.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "stock_value",
+    "world": {
+      "placed": [
+        "stock"
+      ],
+      "values": {
+        "note_1": 60.0,
+        "note_2": 41.0,
+        "note_3": 49.0,
+        "price_1": 6.0,
+        "price_10": 40.0,
+        "price_11": 13.0,
+        "price_2": 8.0,
+        "price_3": 8.0,
+        "price_4": 26.0,
+        "price_5": 13.0,
+        "price_6": 22.0,
+        "price_7": 19.0,
+        "price_8": 16.0,
+        "price_9": 5.0,
+        "quantity_1": 16.0,
+        "quantity_10": 3.0,
+        "quantity_11": 14.0,
+        "quantity_2": 15.0,
+        "quantity_3": 19.0,
+        "quantity_4": 14.0,
+        "quantity_5": 20.0,
+        "quantity_6": 17.0,
+        "quantity_7": 19.0,
+        "quantity_8": 11.0,
+        "quantity_9": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1847.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "stock_value",
+    "world": {
+      "placed": [
+        "stock"
+      ],
+      "values": {
+        "price_1": 18.0,
+        "price_2": 40.0,
+        "price_3": 37.0,
+        "price_4": 11.0,
+        "price_5": 26.0,
+        "price_6": 33.0,
+        "quantity_1": 5.0,
+        "quantity_2": 3.0,
+        "quantity_3": 18.0,
+        "quantity_4": 11.0,
+        "quantity_5": 20.0,
+        "quantity_6": 10.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 12.0,
+      "value": 2367.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "stock_value",
+    "world": {
+      "placed": [
+        "stock"
+      ],
+      "values": {
+        "note_1": 93.0,
+        "price_1": 11.0,
+        "price_10": 16.0,
+        "price_11": 9.0,
+        "price_12": 34.0,
+        "price_2": 39.0,
+        "price_3": 7.0,
+        "price_4": 19.0,
+        "price_5": 10.0,
+        "price_6": 34.0,
+        "price_7": 31.0,
+        "price_8": 33.0,
+        "price_9": 27.0,
+        "quantity_1": 3.0,
+        "quantity_10": 3.0,
+        "quantity_11": 3.0,
+        "quantity_12": 3.0,
+        "quantity_2": 15.0,
+        "quantity_3": 16.0,
+        "quantity_4": 3.0,
+        "quantity_5": 17.0,
+        "quantity_6": 11.0,
+        "quantity_7": 10.0,
+        "quantity_8": 6.0,
+        "quantity_9": 13.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 2225.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "stock_value",
+    "world": {
+      "placed": [
+        "stock"
+      ],
+      "values": {
+        "note_1": 67.0,
+        "note_2": 41.0,
+        "note_3": 49.0,
+        "price_1": 6.0,
+        "price_10": 40.0,
+        "price_11": 13.0,
+        "price_2": 8.0,
+        "price_3": 8.0,
+        "price_4": 26.0,
+        "price_5": 13.0,
+        "price_6": 22.0,
+        "price_7": 19.0,
+        "price_8": 16.0,
+        "price_9": 5.0,
+        "quantity_1": 16.0,
+        "quantity_10": 3.0,
+        "quantity_11": 14.0,
+        "quantity_2": 15.0,
+        "quantity_3": 19.0,
+        "quantity_4": 14.0,
+        "quantity_5": 20.0,
+        "quantity_6": 17.0,
+        "quantity_7": 19.0,
+        "quantity_8": 11.0,
+        "quantity_9": 4.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1847.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "stock_value",
+    "world": {
+      "placed": [
+        "stock"
+      ],
+      "values": {
+        "note_1": 33.0,
+        "price_1": 18.0,
+        "price_2": 40.0,
+        "price_3": 37.0,
+        "price_4": 11.0,
+        "price_5": 26.0,
+        "price_6": 33.0,
+        "quantity_1": 5.0,
+        "quantity_2": 3.0,
+        "quantity_3": 18.0,
+        "quantity_4": 11.0,
+        "quantity_5": 20.0,
+        "quantity_6": 10.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 313.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "stock_left",
+    "world": {
+      "placed": [
+        "restock"
+      ],
+      "values": {
+        "budget": 500.0,
+        "price_1": 26.0,
+        "price_2": 46.0,
+        "price_3": 58.0,
+        "price_4": 14.0,
+        "price_5": 26.0,
+        "price_6": 17.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 400.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "stock_left",
+    "world": {
+      "placed": [
+        "restock"
+      ],
+      "values": {
+        "budget": 500.0,
+        "note_1": 33.0,
+        "note_2": 78.0,
+        "note_3": 28.0,
+        "price_1": 17.0,
+        "price_2": 15.0,
+        "price_3": 15.0,
+        "price_4": 33.0,
+        "price_5": 20.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 370.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "stock_left",
+    "world": {
+      "placed": [
+        "restock"
+      ],
+      "values": {
+        "budget": 500.0,
+        "price_1": 39.0,
+        "price_2": 47.0,
+        "price_3": 44.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 356.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "stock_left",
+    "world": {
+      "placed": [
+        "restock"
+      ],
+      "values": {
+        "budget": 500.0,
+        "note_1": 16.0,
+        "price_1": 26.0,
+        "price_2": 46.0,
+        "price_3": 58.0,
+        "price_4": 14.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 452.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "stock_left",
+    "world": {
+      "placed": [
+        "restock"
+      ],
+      "values": {
+        "budget": 500.0,
+        "note_1": 22.0,
+        "note_2": 95.0,
+        "note_3": 86.0,
+        "price_1": 18.0,
+        "price_2": 15.0,
+        "price_3": 15.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 331.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "stock_left",
+    "world": {
+      "placed": [
+        "restock"
+      ],
+      "values": {
+        "budget": 500.0,
+        "price_1": 27.0,
+        "price_2": 47.0,
+        "price_3": 44.0,
+        "price_4": 18.0,
+        "price_5": 33.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 313.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "stock_left",
+    "world": {
+      "placed": [
+        "restock"
+      ],
+      "values": {
+        "budget": 500.0,
+        "price_1": 26.0,
+        "price_2": 46.0,
+        "price_3": 58.0,
+        "price_4": 14.0,
+        "price_5": 26.0,
+        "price_6": 17.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 403.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "stock_left",
+    "world": {
+      "placed": [
+        "restock"
+      ],
+      "values": {
+        "budget": 500.0,
+        "note_1": 33.0,
+        "note_2": 78.0,
+        "note_3": 28.0,
+        "price_1": 14.0,
+        "price_2": 15.0,
+        "price_3": 15.0,
+        "price_4": 33.0,
+        "price_5": 20.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 378.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "stock_left",
+    "world": {
+      "placed": [
+        "restock"
+      ],
+      "values": {
+        "budget": 500.0,
+        "price_1": 31.0,
+        "price_2": 47.0,
+        "price_3": 44.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 321.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "stock_left",
+    "world": {
+      "placed": [
+        "restock"
+      ],
+      "values": {
+        "budget": 500.0,
+        "price_1": 18.0,
+        "price_2": 46.0,
+        "price_3": 58.0,
+        "price_4": 14.0,
+        "price_5": 26.0,
+        "price_6": 17.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 404.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "stock_left",
+    "world": {
+      "placed": [
+        "restock"
+      ],
+      "values": {
+        "budget": 500.0,
+        "note_1": 33.0,
+        "note_2": 78.0,
+        "note_3": 28.0,
+        "price_1": 13.0,
+        "price_2": 15.0,
+        "price_3": 15.0,
+        "price_4": 33.0,
+        "price_5": 20.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 384.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "stock_left",
+    "world": {
+      "placed": [
+        "restock"
+      ],
+      "values": {
+        "budget": 500.0,
+        "price_1": 25.0,
+        "price_2": 47.0,
+        "price_3": 44.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 321.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "stock_left",
+    "world": {
+      "placed": [
+        "restock"
+      ],
+      "values": {
+        "budget": 500.0,
+        "note_1": 106.0,
+        "price_1": 18.0,
+        "price_2": 46.0,
+        "price_3": 58.0,
+        "price_4": 14.0,
+        "price_5": 26.0,
+        "price_6": 17.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 404.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "stock_left",
+    "world": {
+      "placed": [
+        "restock"
+      ],
+      "values": {
+        "budget": 500.0,
+        "note_1": 34.0,
+        "note_2": 78.0,
+        "note_3": 28.0,
+        "price_1": 13.0,
+        "price_2": 15.0,
+        "price_3": 15.0,
+        "price_4": 33.0,
+        "price_5": 20.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 384.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "stock_left",
+    "world": {
+      "placed": [
+        "restock"
+      ],
+      "values": {
+        "budget": 500.0,
+        "note_1": 56.0,
+        "price_1": 25.0,
+        "price_2": 47.0,
+        "price_3": 44.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 270.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "budget_left",
+    "world": {
+      "placed": [
+        "project"
+      ],
+      "values": {
+        "budget": 500.0,
+        "cost_1": 36.0,
+        "cost_2": 56.0,
+        "cost_3": 24.0,
+        "cost_4": 36.0,
+        "cost_5": 27.0,
+        "cost_6": 51.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 350.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "budget_left",
+    "world": {
+      "placed": [
+        "project"
+      ],
+      "values": {
+        "budget": 500.0,
+        "cost_1": 27.0,
+        "cost_2": 25.0,
+        "cost_3": 25.0,
+        "cost_4": 43.0,
+        "cost_5": 30.0,
+        "note_1": 33.0,
+        "note_2": 78.0,
+        "note_3": 28.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 340.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "budget_left",
+    "world": {
+      "placed": [
+        "project"
+      ],
+      "values": {
+        "budget": 500.0,
+        "cost_1": 49.0,
+        "cost_2": 57.0,
+        "cost_3": 54.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 348.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "budget_left",
+    "world": {
+      "placed": [
+        "project"
+      ],
+      "values": {
+        "budget": 500.0,
+        "cost_1": 36.0,
+        "cost_2": 56.0,
+        "cost_3": 24.0,
+        "cost_4": 36.0,
+        "note_1": 64.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 422.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "budget_left",
+    "world": {
+      "placed": [
+        "project"
+      ],
+      "values": {
+        "budget": 500.0,
+        "cost_1": 28.0,
+        "cost_2": 25.0,
+        "cost_3": 25.0,
+        "note_1": 22.0,
+        "note_2": 95.0,
+        "note_3": 86.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 281.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "budget_left",
+    "world": {
+      "placed": [
+        "project"
+      ],
+      "values": {
+        "budget": 500.0,
+        "cost_1": 37.0,
+        "cost_2": 57.0,
+        "cost_3": 54.0,
+        "cost_4": 28.0,
+        "cost_5": 43.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 270.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "budget_left",
+    "world": {
+      "placed": [
+        "project"
+      ],
+      "values": {
+        "budget": 500.0,
+        "cost_1": 36.0,
+        "cost_2": 56.0,
+        "cost_3": 24.0,
+        "cost_4": 36.0,
+        "cost_5": 27.0,
+        "cost_6": 51.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 353.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "budget_left",
+    "world": {
+      "placed": [
+        "project"
+      ],
+      "values": {
+        "budget": 500.0,
+        "cost_1": 24.0,
+        "cost_2": 25.0,
+        "cost_3": 25.0,
+        "cost_4": 43.0,
+        "cost_5": 30.0,
+        "note_1": 33.0,
+        "note_2": 78.0,
+        "note_3": 28.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 348.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "budget_left",
+    "world": {
+      "placed": [
+        "project"
+      ],
+      "values": {
+        "budget": 500.0,
+        "cost_1": 41.0,
+        "cost_2": 57.0,
+        "cost_3": 54.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 278.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "budget_left",
+    "world": {
+      "placed": [
+        "project"
+      ],
+      "values": {
+        "budget": 500.0,
+        "cost_1": 28.0,
+        "cost_2": 56.0,
+        "cost_3": 24.0,
+        "cost_4": 36.0,
+        "cost_5": 27.0,
+        "cost_6": 51.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 354.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "budget_left",
+    "world": {
+      "placed": [
+        "project"
+      ],
+      "values": {
+        "budget": 500.0,
+        "cost_1": 23.0,
+        "cost_2": 25.0,
+        "cost_3": 25.0,
+        "cost_4": 43.0,
+        "cost_5": 30.0,
+        "note_1": 33.0,
+        "note_2": 78.0,
+        "note_3": 28.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 354.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "budget_left",
+    "world": {
+      "placed": [
+        "project"
+      ],
+      "values": {
+        "budget": 500.0,
+        "cost_1": 35.0,
+        "cost_2": 57.0,
+        "cost_3": 54.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 278.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "budget_left",
+    "world": {
+      "placed": [
+        "project"
+      ],
+      "values": {
+        "budget": 500.0,
+        "cost_1": 28.0,
+        "cost_2": 56.0,
+        "cost_3": 24.0,
+        "cost_4": 36.0,
+        "cost_5": 27.0,
+        "cost_6": 51.0,
+        "note_1": 68.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 354.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "budget_left",
+    "world": {
+      "placed": [
+        "project"
+      ],
+      "values": {
+        "budget": 500.0,
+        "cost_1": 23.0,
+        "cost_2": 25.0,
+        "cost_3": 25.0,
+        "cost_4": 43.0,
+        "cost_5": 30.0,
+        "note_1": 34.0,
+        "note_2": 78.0,
+        "note_3": 28.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 354.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "budget_left",
+    "world": {
+      "placed": [
+        "project"
+      ],
+      "values": {
+        "budget": 500.0,
+        "cost_1": 35.0,
+        "cost_2": 57.0,
+        "cost_3": 54.0,
+        "note_1": 56.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 4829.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "payroll",
+    "world": {
+      "placed": [
+        "payroll"
+      ],
+      "values": {
+        "monthly_pay": 439.0,
+        "workers": 11.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1101.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "payroll",
+    "world": {
+      "placed": [
+        "payroll"
+      ],
+      "values": {
+        "monthly_pay": 367.0,
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "workers": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 6105.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "payroll",
+    "world": {
+      "placed": [
+        "payroll"
+      ],
+      "values": {
+        "monthly_pay": 555.0,
+        "workers": 11.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 4829.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "payroll",
+    "world": {
+      "placed": [
+        "payroll"
+      ],
+      "values": {
+        "monthly_pay": 439.0,
+        "note_1": 98.0,
+        "workers": 11.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1086.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "payroll",
+    "world": {
+      "placed": [
+        "payroll"
+      ],
+      "values": {
+        "monthly_pay": 362.0,
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "workers": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 6072.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "payroll",
+    "world": {
+      "placed": [
+        "payroll"
+      ],
+      "values": {
+        "monthly_pay": 552.0,
+        "workers": 11.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 4829.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "payroll",
+    "world": {
+      "placed": [
+        "payroll"
+      ],
+      "values": {
+        "monthly_pay": 439.0,
+        "workers": 11.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1086.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "payroll",
+    "world": {
+      "placed": [
+        "payroll"
+      ],
+      "values": {
+        "monthly_pay": 362.0,
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "workers": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 6072.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "payroll",
+    "world": {
+      "placed": [
+        "payroll"
+      ],
+      "values": {
+        "monthly_pay": 552.0,
+        "workers": 11.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 4807.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "payroll",
+    "world": {
+      "placed": [
+        "payroll"
+      ],
+      "values": {
+        "monthly_pay": 437.0,
+        "workers": 11.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1071.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "payroll",
+    "world": {
+      "placed": [
+        "payroll"
+      ],
+      "values": {
+        "monthly_pay": 357.0,
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "workers": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 5973.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "payroll",
+    "world": {
+      "placed": [
+        "payroll"
+      ],
+      "values": {
+        "monthly_pay": 543.0,
+        "workers": 11.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 4807.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "payroll",
+    "world": {
+      "placed": [
+        "payroll"
+      ],
+      "values": {
+        "monthly_pay": 437.0,
+        "note_1": 100.0,
+        "workers": 11.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1071.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "payroll",
+    "world": {
+      "placed": [
+        "payroll"
+      ],
+      "values": {
+        "monthly_pay": 357.0,
+        "note_1": 16.0,
+        "note_2": 47.0,
+        "note_3": 22.0,
+        "workers": 3.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 5973.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "payroll",
+    "world": {
+      "placed": [
+        "payroll"
+      ],
+      "values": {
+        "monthly_pay": 543.0,
+        "note_1": 73.0,
+        "workers": 11.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 281.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "biggest_hall",
+    "world": {
+      "placed": [
+        "hall"
+      ],
+      "values": {
+        "size_1": 88.0,
+        "size_2": 52.0,
+        "size_3": 150.0,
+        "size_4": 80.0,
+        "size_5": 281.0,
+        "size_6": 250.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 213.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "biggest_hall",
+    "world": {
+      "placed": [
+        "hall"
+      ],
+      "values": {
+        "note_1": 95.0,
+        "note_2": 86.0,
+        "note_3": 40.0,
+        "size_1": 48.0,
+        "size_2": 66.0,
+        "size_3": 63.0,
+        "size_4": 213.0,
+        "size_5": 106.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 311.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "biggest_hall",
+    "world": {
+      "placed": [
+        "hall"
+      ],
+      "values": {
+        "size_1": 141.0,
+        "size_2": 311.0,
+        "size_3": 86.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 151.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "biggest_hall",
+    "world": {
+      "placed": [
+        "hall"
+      ],
+      "values": {
+        "note_1": 64.0,
+        "size_1": 88.0,
+        "size_2": 52.0,
+        "size_3": 151.0,
+        "size_4": 80.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 72.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "biggest_hall",
+    "world": {
+      "placed": [
+        "hall"
+      ],
+      "values": {
+        "note_1": 47.0,
+        "note_2": 22.0,
+        "note_3": 95.0,
+        "size_1": 48.0,
+        "size_2": 72.0,
+        "size_3": 63.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 307.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "biggest_hall",
+    "world": {
+      "placed": [
+        "hall"
+      ],
+      "values": {
+        "size_1": 141.0,
+        "size_2": 307.0,
+        "size_3": 86.0,
+        "size_4": 209.0,
+        "size_5": 262.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 281.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "biggest_hall",
+    "world": {
+      "placed": [
+        "hall"
+      ],
+      "values": {
+        "size_1": 88.0,
+        "size_2": 52.0,
+        "size_3": 150.0,
+        "size_4": 80.0,
+        "size_5": 281.0,
+        "size_6": 250.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 208.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "biggest_hall",
+    "world": {
+      "placed": [
+        "hall"
+      ],
+      "values": {
+        "note_1": 95.0,
+        "note_2": 86.0,
+        "note_3": 40.0,
+        "size_1": 48.0,
+        "size_2": 66.0,
+        "size_3": 63.0,
+        "size_4": 208.0,
+        "size_5": 106.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 302.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "biggest_hall",
+    "world": {
+      "placed": [
+        "hall"
+      ],
+      "values": {
+        "size_1": 141.0,
+        "size_2": 302.0,
+        "size_3": 86.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 273.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "biggest_hall",
+    "world": {
+      "placed": [
+        "hall"
+      ],
+      "values": {
+        "size_1": 88.0,
+        "size_2": 52.0,
+        "size_3": 150.0,
+        "size_4": 80.0,
+        "size_5": 273.0,
+        "size_6": 250.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 204.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "biggest_hall",
+    "world": {
+      "placed": [
+        "hall"
+      ],
+      "values": {
+        "note_1": 95.0,
+        "note_2": 86.0,
+        "note_3": 40.0,
+        "size_1": 48.0,
+        "size_2": 66.0,
+        "size_3": 63.0,
+        "size_4": 204.0,
+        "size_5": 106.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 298.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "biggest_hall",
+    "world": {
+      "placed": [
+        "hall"
+      ],
+      "values": {
+        "size_1": 141.0,
+        "size_2": 298.0,
+        "size_3": 86.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 273.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "biggest_hall",
+    "world": {
+      "placed": [
+        "hall"
+      ],
+      "values": {
+        "note_1": 68.0,
+        "size_1": 88.0,
+        "size_2": 52.0,
+        "size_3": 150.0,
+        "size_4": 80.0,
+        "size_5": 273.0,
+        "size_6": 250.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 204.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "biggest_hall",
+    "world": {
+      "placed": [
+        "hall"
+      ],
+      "values": {
+        "note_1": 100.0,
+        "note_2": 86.0,
+        "note_3": 40.0,
+        "size_1": 48.0,
+        "size_2": 66.0,
+        "size_3": 63.0,
+        "size_4": 204.0,
+        "size_5": 106.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 298.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "biggest_hall",
+    "world": {
+      "placed": [
+        "hall"
+      ],
+      "values": {
+        "note_1": 56.0,
+        "size_1": 141.0,
+        "size_2": 298.0,
+        "size_3": 86.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 16.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "smallest_room",
+    "world": {
+      "placed": [
+        "room"
+      ],
+      "values": {
+        "size_1": 16.0,
+        "size_2": 44.0,
+        "size_3": 59.0,
+        "size_4": 56.0,
+        "size_5": 18.0,
+        "size_6": 24.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 13.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "smallest_room",
+    "world": {
+      "placed": [
+        "room"
+      ],
+      "values": {
+        "note_1": 95.0,
+        "note_2": 86.0,
+        "note_3": 40.0,
+        "size_1": 16.0,
+        "size_2": 13.0,
+        "size_3": 13.0,
+        "size_4": 31.0,
+        "size_5": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 32.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "smallest_room",
+    "world": {
+      "placed": [
+        "room"
+      ],
+      "values": {
+        "size_1": 32.0,
+        "size_2": 45.0,
+        "size_3": 42.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 21.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "smallest_room",
+    "world": {
+      "placed": [
+        "room"
+      ],
+      "values": {
+        "note_1": 9.0,
+        "size_1": 21.0,
+        "size_2": 44.0,
+        "size_3": 59.0,
+        "size_4": 56.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 13.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "smallest_room",
+    "world": {
+      "placed": [
+        "room"
+      ],
+      "values": {
+        "note_1": 47.0,
+        "note_2": 22.0,
+        "note_3": 95.0,
+        "size_1": 16.0,
+        "size_2": 13.0,
+        "size_3": 13.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 21.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "smallest_room",
+    "world": {
+      "placed": [
+        "room"
+      ],
+      "values": {
+        "size_1": 23.0,
+        "size_2": 45.0,
+        "size_3": 42.0,
+        "size_4": 21.0,
+        "size_5": 31.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 16.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "smallest_room",
+    "world": {
+      "placed": [
+        "room"
+      ],
+      "values": {
+        "size_1": 16.0,
+        "size_2": 44.0,
+        "size_3": 59.0,
+        "size_4": 56.0,
+        "size_5": 18.0,
+        "size_6": 24.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 13.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "smallest_room",
+    "world": {
+      "placed": [
+        "room"
+      ],
+      "values": {
+        "note_1": 95.0,
+        "note_2": 86.0,
+        "note_3": 40.0,
+        "size_1": 16.0,
+        "size_2": 13.0,
+        "size_3": 13.0,
+        "size_4": 31.0,
+        "size_5": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 26.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "smallest_room",
+    "world": {
+      "placed": [
+        "room"
+      ],
+      "values": {
+        "size_1": 26.0,
+        "size_2": 45.0,
+        "size_3": 42.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 12.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "smallest_room",
+    "world": {
+      "placed": [
+        "room"
+      ],
+      "values": {
+        "size_1": 16.0,
+        "size_2": 44.0,
+        "size_3": 59.0,
+        "size_4": 56.0,
+        "size_5": 12.0,
+        "size_6": 24.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 11.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "smallest_room",
+    "world": {
+      "placed": [
+        "room"
+      ],
+      "values": {
+        "note_1": 95.0,
+        "note_2": 86.0,
+        "note_3": 40.0,
+        "size_1": 11.0,
+        "size_2": 13.0,
+        "size_3": 13.0,
+        "size_4": 31.0,
+        "size_5": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 23.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "smallest_room",
+    "world": {
+      "placed": [
+        "room"
+      ],
+      "values": {
+        "size_1": 23.0,
+        "size_2": 45.0,
+        "size_3": 42.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 12.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "smallest_room",
+    "world": {
+      "placed": [
+        "room"
+      ],
+      "values": {
+        "note_1": 24.0,
+        "size_1": 16.0,
+        "size_2": 44.0,
+        "size_3": 59.0,
+        "size_4": 56.0,
+        "size_5": 12.0,
+        "size_6": 24.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 11.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "smallest_room",
+    "world": {
+      "placed": [
+        "room"
+      ],
+      "values": {
+        "note_1": 100.0,
+        "note_2": 86.0,
+        "note_3": 40.0,
+        "size_1": 11.0,
+        "size_2": 13.0,
+        "size_3": 13.0,
+        "size_4": 31.0,
+        "size_5": 18.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 23.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "smallest_room",
+    "world": {
+      "placed": [
+        "room"
+      ],
+      "values": {
+        "note_1": 23.0,
+        "size_1": 23.0,
+        "size_2": 45.0,
+        "size_3": 42.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 12.0,
+      "value": 5990.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "water_usage",
+    "world": {
+      "placed": [
+        "reading"
+      ],
+      "values": {
+        "reading_1": 154.0,
+        "reading_10": 789.0,
+        "reading_11": 470.0,
+        "reading_12": 493.0,
+        "reading_2": 592.0,
+        "reading_3": 877.0,
+        "reading_4": 831.0,
+        "reading_5": 792.0,
+        "reading_6": 74.0,
+        "reading_7": 271.0,
+        "reading_8": 130.0,
+        "reading_9": 517.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 5766.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "water_usage",
+    "world": {
+      "placed": [
+        "reading"
+      ],
+      "values": {
+        "note_1": 40.0,
+        "note_2": 33.0,
+        "note_3": 78.0,
+        "reading_1": 898.0,
+        "reading_10": 838.0,
+        "reading_11": 695.0,
+        "reading_2": 879.0,
+        "reading_3": 67.0,
+        "reading_4": 103.0,
+        "reading_5": 96.0,
+        "reading_6": 379.0,
+        "reading_7": 865.0,
+        "reading_8": 183.0,
+        "reading_9": 763.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 2605.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "water_usage",
+    "world": {
+      "placed": [
+        "reading"
+      ],
+      "values": {
+        "reading_1": 263.0,
+        "reading_2": 616.0,
+        "reading_3": 567.0,
+        "reading_4": 143.0,
+        "reading_5": 388.0,
+        "reading_6": 628.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 8.0,
+      "value": 3722.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "water_usage",
+    "world": {
+      "placed": [
+        "reading"
+      ],
+      "values": {
+        "note_1": 64.0,
+        "reading_1": 155.0,
+        "reading_2": 592.0,
+        "reading_3": 877.0,
+        "reading_4": 831.0,
+        "reading_5": 792.0,
+        "reading_6": 74.0,
+        "reading_7": 271.0,
+        "reading_8": 130.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 7.0,
+      "value": 3287.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "water_usage",
+    "world": {
+      "placed": [
+        "reading"
+      ],
+      "values": {
+        "note_1": 22.0,
+        "note_2": 95.0,
+        "note_3": 86.0,
+        "reading_1": 898.0,
+        "reading_2": 879.0,
+        "reading_3": 67.0,
+        "reading_4": 103.0,
+        "reading_5": 96.0,
+        "reading_6": 379.0,
+        "reading_7": 865.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 5052.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "water_usage",
+    "world": {
+      "placed": [
+        "reading"
+      ],
+      "values": {
+        "reading_1": 254.0,
+        "reading_10": 77.0,
+        "reading_11": 630.0,
+        "reading_2": 616.0,
+        "reading_3": 567.0,
+        "reading_4": 143.0,
+        "reading_5": 388.0,
+        "reading_6": 628.0,
+        "reading_7": 495.0,
+        "reading_8": 650.0,
+        "reading_9": 604.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 12.0,
+      "value": 5990.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "water_usage",
+    "world": {
+      "placed": [
+        "reading"
+      ],
+      "values": {
+        "reading_1": 154.0,
+        "reading_10": 789.0,
+        "reading_11": 470.0,
+        "reading_12": 493.0,
+        "reading_2": 592.0,
+        "reading_3": 877.0,
+        "reading_4": 831.0,
+        "reading_5": 792.0,
+        "reading_6": 74.0,
+        "reading_7": 271.0,
+        "reading_8": 130.0,
+        "reading_9": 517.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 5765.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "water_usage",
+    "world": {
+      "placed": [
+        "reading"
+      ],
+      "values": {
+        "note_1": 40.0,
+        "note_2": 33.0,
+        "note_3": 78.0,
+        "reading_1": 897.0,
+        "reading_10": 838.0,
+        "reading_11": 695.0,
+        "reading_2": 879.0,
+        "reading_3": 67.0,
+        "reading_4": 103.0,
+        "reading_5": 96.0,
+        "reading_6": 379.0,
+        "reading_7": 865.0,
+        "reading_8": 183.0,
+        "reading_9": 763.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 2603.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "water_usage",
+    "world": {
+      "placed": [
+        "reading"
+      ],
+      "values": {
+        "reading_1": 261.0,
+        "reading_2": 616.0,
+        "reading_3": 567.0,
+        "reading_4": 143.0,
+        "reading_5": 388.0,
+        "reading_6": 628.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 12.0,
+      "value": 5983.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "water_usage",
+    "world": {
+      "placed": [
+        "reading"
+      ],
+      "values": {
+        "reading_1": 147.0,
+        "reading_10": 789.0,
+        "reading_11": 470.0,
+        "reading_12": 493.0,
+        "reading_2": 592.0,
+        "reading_3": 877.0,
+        "reading_4": 831.0,
+        "reading_5": 792.0,
+        "reading_6": 74.0,
+        "reading_7": 271.0,
+        "reading_8": 130.0,
+        "reading_9": 517.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 5761.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "water_usage",
+    "world": {
+      "placed": [
+        "reading"
+      ],
+      "values": {
+        "note_1": 40.0,
+        "note_2": 33.0,
+        "note_3": 78.0,
+        "reading_1": 893.0,
+        "reading_10": 838.0,
+        "reading_11": 695.0,
+        "reading_2": 879.0,
+        "reading_3": 67.0,
+        "reading_4": 103.0,
+        "reading_5": 96.0,
+        "reading_6": 379.0,
+        "reading_7": 865.0,
+        "reading_8": 183.0,
+        "reading_9": 763.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 2595.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "water_usage",
+    "world": {
+      "placed": [
+        "reading"
+      ],
+      "values": {
+        "reading_1": 253.0,
+        "reading_2": 616.0,
+        "reading_3": 567.0,
+        "reading_4": 143.0,
+        "reading_5": 388.0,
+        "reading_6": 628.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 12.0,
+      "value": 5983.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "water_usage",
+    "world": {
+      "placed": [
+        "reading"
+      ],
+      "values": {
+        "note_1": 91.0,
+        "reading_1": 147.0,
+        "reading_10": 789.0,
+        "reading_11": 470.0,
+        "reading_12": 493.0,
+        "reading_2": 592.0,
+        "reading_3": 877.0,
+        "reading_4": 831.0,
+        "reading_5": 792.0,
+        "reading_6": 74.0,
+        "reading_7": 271.0,
+        "reading_8": 130.0,
+        "reading_9": 517.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 5761.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "water_usage",
+    "world": {
+      "placed": [
+        "reading"
+      ],
+      "values": {
+        "note_1": 44.0,
+        "note_2": 33.0,
+        "note_3": 78.0,
+        "reading_1": 893.0,
+        "reading_10": 838.0,
+        "reading_11": 695.0,
+        "reading_2": 879.0,
+        "reading_3": 67.0,
+        "reading_4": 103.0,
+        "reading_5": 96.0,
+        "reading_6": 379.0,
+        "reading_7": 865.0,
+        "reading_8": 183.0,
+        "reading_9": 763.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 2595.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "water_usage",
+    "world": {
+      "placed": [
+        "reading"
+      ],
+      "values": {
+        "note_1": 63.0,
+        "reading_1": 253.0,
+        "reading_2": 616.0,
+        "reading_3": 567.0,
+        "reading_4": 143.0,
+        "reading_5": 388.0,
+        "reading_6": 628.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 12.0,
+      "value": 1528.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "donation_total",
+    "world": {
+      "placed": [
+        "donations"
+      ],
+      "values": {
+        "pledge_1": 46.0,
+        "pledge_10": 199.0,
+        "pledge_11": 120.0,
+        "pledge_12": 125.0,
+        "pledge_2": 150.0,
+        "pledge_3": 221.0,
+        "pledge_4": 210.0,
+        "pledge_5": 200.0,
+        "pledge_6": 21.0,
+        "pledge_7": 70.0,
+        "pledge_8": 35.0,
+        "pledge_9": 131.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 1577.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "donation_total",
+    "world": {
+      "placed": [
+        "donations"
+      ],
+      "values": {
+        "note_1": 86.0,
+        "note_2": 40.0,
+        "note_3": 33.0,
+        "pledge_1": 254.0,
+        "pledge_10": 48.0,
+        "pledge_11": 193.0,
+        "pledge_2": 225.0,
+        "pledge_3": 247.0,
+        "pledge_4": 222.0,
+        "pledge_5": 19.0,
+        "pledge_6": 28.0,
+        "pledge_7": 26.0,
+        "pledge_8": 97.0,
+        "pledge_9": 218.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 751.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "donation_total",
+    "world": {
+      "placed": [
+        "donations"
+      ],
+      "values": {
+        "pledge_1": 75.0,
+        "pledge_2": 156.0,
+        "pledge_3": 144.0,
+        "pledge_4": 38.0,
+        "pledge_5": 99.0,
+        "pledge_6": 239.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 8.0,
+      "value": 954.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "donation_total",
+    "world": {
+      "placed": [
+        "donations"
+      ],
+      "values": {
+        "note_1": 64.0,
+        "pledge_1": 47.0,
+        "pledge_2": 150.0,
+        "pledge_3": 221.0,
+        "pledge_4": 210.0,
+        "pledge_5": 200.0,
+        "pledge_6": 21.0,
+        "pledge_7": 70.0,
+        "pledge_8": 35.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 7.0,
+      "value": 1021.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "donation_total",
+    "world": {
+      "placed": [
+        "donations"
+      ],
+      "values": {
+        "note_1": 47.0,
+        "note_2": 22.0,
+        "note_3": 95.0,
+        "pledge_1": 254.0,
+        "pledge_2": 225.0,
+        "pledge_3": 247.0,
+        "pledge_4": 222.0,
+        "pledge_5": 19.0,
+        "pledge_6": 28.0,
+        "pledge_7": 26.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 1366.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "donation_total",
+    "world": {
+      "placed": [
+        "donations"
+      ],
+      "values": {
+        "pledge_1": 66.0,
+        "pledge_10": 153.0,
+        "pledge_11": 21.0,
+        "pledge_2": 156.0,
+        "pledge_3": 144.0,
+        "pledge_4": 38.0,
+        "pledge_5": 99.0,
+        "pledge_6": 239.0,
+        "pledge_7": 159.0,
+        "pledge_8": 126.0,
+        "pledge_9": 165.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 12.0,
+      "value": 1528.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "donation_total",
+    "world": {
+      "placed": [
+        "donations"
+      ],
+      "values": {
+        "pledge_1": 46.0,
+        "pledge_10": 199.0,
+        "pledge_11": 120.0,
+        "pledge_12": 125.0,
+        "pledge_2": 150.0,
+        "pledge_3": 221.0,
+        "pledge_4": 210.0,
+        "pledge_5": 200.0,
+        "pledge_6": 21.0,
+        "pledge_7": 70.0,
+        "pledge_8": 35.0,
+        "pledge_9": 131.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 1576.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "donation_total",
+    "world": {
+      "placed": [
+        "donations"
+      ],
+      "values": {
+        "note_1": 86.0,
+        "note_2": 40.0,
+        "note_3": 33.0,
+        "pledge_1": 253.0,
+        "pledge_10": 48.0,
+        "pledge_11": 193.0,
+        "pledge_2": 225.0,
+        "pledge_3": 247.0,
+        "pledge_4": 222.0,
+        "pledge_5": 19.0,
+        "pledge_6": 28.0,
+        "pledge_7": 26.0,
+        "pledge_8": 97.0,
+        "pledge_9": 218.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 749.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "donation_total",
+    "world": {
+      "placed": [
+        "donations"
+      ],
+      "values": {
+        "pledge_1": 73.0,
+        "pledge_2": 156.0,
+        "pledge_3": 144.0,
+        "pledge_4": 38.0,
+        "pledge_5": 99.0,
+        "pledge_6": 239.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 12.0,
+      "value": 1521.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "donation_total",
+    "world": {
+      "placed": [
+        "donations"
+      ],
+      "values": {
+        "pledge_1": 39.0,
+        "pledge_10": 199.0,
+        "pledge_11": 120.0,
+        "pledge_12": 125.0,
+        "pledge_2": 150.0,
+        "pledge_3": 221.0,
+        "pledge_4": 210.0,
+        "pledge_5": 200.0,
+        "pledge_6": 21.0,
+        "pledge_7": 70.0,
+        "pledge_8": 35.0,
+        "pledge_9": 131.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 1572.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "donation_total",
+    "world": {
+      "placed": [
+        "donations"
+      ],
+      "values": {
+        "note_1": 86.0,
+        "note_2": 40.0,
+        "note_3": 33.0,
+        "pledge_1": 249.0,
+        "pledge_10": 48.0,
+        "pledge_11": 193.0,
+        "pledge_2": 225.0,
+        "pledge_3": 247.0,
+        "pledge_4": 222.0,
+        "pledge_5": 19.0,
+        "pledge_6": 28.0,
+        "pledge_7": 26.0,
+        "pledge_8": 97.0,
+        "pledge_9": 218.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 741.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "donation_total",
+    "world": {
+      "placed": [
+        "donations"
+      ],
+      "values": {
+        "pledge_1": 65.0,
+        "pledge_2": 156.0,
+        "pledge_3": 144.0,
+        "pledge_4": 38.0,
+        "pledge_5": 99.0,
+        "pledge_6": 239.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 12.0,
+      "value": 1521.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "donation_total",
+    "world": {
+      "placed": [
+        "donations"
+      ],
+      "values": {
+        "note_1": 91.0,
+        "pledge_1": 39.0,
+        "pledge_10": 199.0,
+        "pledge_11": 120.0,
+        "pledge_12": 125.0,
+        "pledge_2": 150.0,
+        "pledge_3": 221.0,
+        "pledge_4": 210.0,
+        "pledge_5": 200.0,
+        "pledge_6": 21.0,
+        "pledge_7": 70.0,
+        "pledge_8": 35.0,
+        "pledge_9": 131.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 11.0,
+      "value": 1572.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "donation_total",
+    "world": {
+      "placed": [
+        "donations"
+      ],
+      "values": {
+        "note_1": 90.0,
+        "note_2": 40.0,
+        "note_3": 33.0,
+        "pledge_1": 249.0,
+        "pledge_10": 48.0,
+        "pledge_11": 193.0,
+        "pledge_2": 225.0,
+        "pledge_3": 247.0,
+        "pledge_4": 222.0,
+        "pledge_5": 19.0,
+        "pledge_6": 28.0,
+        "pledge_7": 26.0,
+        "pledge_8": 97.0,
+        "pledge_9": 218.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 741.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "donation_total",
+    "world": {
+      "placed": [
+        "donations"
+      ],
+      "values": {
+        "note_1": 86.0,
+        "pledge_1": 65.0,
+        "pledge_2": 156.0,
+        "pledge_3": 144.0,
+        "pledge_4": 38.0,
+        "pledge_5": 99.0,
+        "pledge_6": 239.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1000.0
+    },
+    "kind": "A",
+    "seed": 1,
+    "template": "hourly_total",
+    "world": {
+      "placed": [
+        "timesheet"
+      ],
+      "values": {
+        "hourly_rate": 25.0,
+        "hours": 40.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 252.0
+    },
+    "kind": "A",
+    "seed": 2,
+    "template": "hourly_total",
+    "world": {
+      "placed": [
+        "timesheet"
+      ],
+      "values": {
+        "hourly_rate": 28.0,
+        "hours": 9.0,
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1482.0
+    },
+    "kind": "A",
+    "seed": 3,
+    "template": "hourly_total",
+    "world": {
+      "placed": [
+        "timesheet"
+      ],
+      "values": {
+        "hourly_rate": 39.0,
+        "hours": 38.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 4.0,
+      "value": 1000.0
+    },
+    "kind": "B",
+    "seed": 1,
+    "template": "hourly_total",
+    "world": {
+      "placed": [
+        "timesheet"
+      ],
+      "values": {
+        "hourly_rate": 25.0,
+        "hours": 40.0,
+        "note_1": 98.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 207.0
+    },
+    "kind": "B",
+    "seed": 2,
+    "template": "hourly_total",
+    "world": {
+      "placed": [
+        "timesheet"
+      ],
+      "values": {
+        "hourly_rate": 23.0,
+        "hours": 9.0,
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 1254.0
+    },
+    "kind": "B",
+    "seed": 3,
+    "template": "hourly_total",
+    "world": {
+      "placed": [
+        "timesheet"
+      ],
+      "values": {
+        "hourly_rate": 33.0,
+        "hours": 38.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 1000.0
+    },
+    "kind": "C",
+    "seed": 1,
+    "template": "hourly_total",
+    "world": {
+      "placed": [
+        "timesheet"
+      ],
+      "values": {
+        "hourly_rate": 25.0,
+        "hours": 40.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 207.0
+    },
+    "kind": "C",
+    "seed": 2,
+    "template": "hourly_total",
+    "world": {
+      "placed": [
+        "timesheet"
+      ],
+      "values": {
+        "hourly_rate": 23.0,
+        "hours": 9.0,
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1254.0
+    },
+    "kind": "C",
+    "seed": 3,
+    "template": "hourly_total",
+    "world": {
+      "placed": [
+        "timesheet"
+      ],
+      "values": {
+        "hourly_rate": 33.0,
+        "hours": 38.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 920.0
+    },
+    "kind": "D",
+    "seed": 1,
+    "template": "hourly_total",
+    "world": {
+      "placed": [
+        "timesheet"
+      ],
+      "values": {
+        "hourly_rate": 23.0,
+        "hours": 40.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 162.0
+    },
+    "kind": "D",
+    "seed": 2,
+    "template": "hourly_total",
+    "world": {
+      "placed": [
+        "timesheet"
+      ],
+      "values": {
+        "hourly_rate": 18.0,
+        "hours": 9.0,
+        "note_1": 11.0,
+        "note_2": 47.0,
+        "note_3": 22.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1140.0
+    },
+    "kind": "D",
+    "seed": 3,
+    "template": "hourly_total",
+    "world": {
+      "placed": [
+        "timesheet"
+      ],
+      "values": {
+        "hourly_rate": 30.0,
+        "hours": 38.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 6.0,
+      "value": 920.0
+    },
+    "kind": "E",
+    "seed": 1,
+    "template": "hourly_total",
+    "world": {
+      "placed": [
+        "timesheet"
+      ],
+      "values": {
+        "hourly_rate": 23.0,
+        "hours": 40.0,
+        "note_1": 100.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 5.0,
+      "value": 162.0
+    },
+    "kind": "E",
+    "seed": 2,
+    "template": "hourly_total",
+    "world": {
+      "placed": [
+        "timesheet"
+      ],
+      "values": {
+        "hourly_rate": 18.0,
+        "hours": 9.0,
+        "note_1": 16.0,
+        "note_2": 47.0,
+        "note_3": 22.0
+      }
+    }
+  },
+  {
+    "answer": {
+      "count": 3.0,
+      "value": 1140.0
+    },
+    "kind": "E",
+    "seed": 3,
+    "template": "hourly_total",
+    "world": {
+      "placed": [
+        "timesheet"
+      ],
+      "values": {
+        "hourly_rate": 30.0,
+        "hours": 38.0,
+        "note_1": 23.0
+      }
+    }
+  }
+]

@@ -162,14 +162,14 @@ def template_names() -> tuple[str, ...]:
 
 @lru_cache(maxsize=1)
 def splits() -> dict[str, tuple[str, ...]]:
-    """The splits of the library: the dev split is in the data, the rest is what is left."""
+    """The splits of the library: the train split is in the data, the rest is held out."""
     data = yaml.safe_load(LIBRARY_PATH.read_text(encoding="utf-8"))
     configured = data.get("splits", {}) if isinstance(data, dict) else {}
-    dev = tuple(str(name) for name in dict(configured).get("dev", []))
+    train = tuple(str(name) for name in dict(configured).get("train", []))
     every = template_names()
     return {
-        "dev": dev,
-        "validation": tuple(name for name in every if name not in dev),
+        "train": train,
+        "held_out": tuple(name for name in every if name not in train),
     }
 
 
@@ -340,16 +340,20 @@ def _inputs(definition: TemplateDef, step: ChainStep, items: int) -> tuple[str, 
     """The names a step reads, over every item of the task."""
     names: list[str] = []
     for name in step.inputs:
-        if name.startswith(ROLE_PREFIX):
-            group = _role_group(definition, name[len(ROLE_PREFIX) :])
-            if group.per_item:
-                names.extend(group.name.format(n=index) for index in range(1, items + 1))
+        role, index = _role_of(name)
+        if role is None:
+            if "{n}" in name:
+                names.extend(name.format(n=index) for index in range(1, items + 1))
             else:
-                names.append(group.name.format(n=1))
-        elif "{n}" in name:
-            names.extend(name.format(n=index) for index in range(1, items + 1))
+                names.append(name)
+            continue
+        group = _role_group(definition, role)
+        if index is not None:
+            names.append(group.name.format(n=index))
+        elif group.per_item:
+            names.extend(group.name.format(n=index) for index in range(1, items + 1))
         else:
-            names.append(name)
+            names.append(group.name.format(n=1))
     return tuple(names)
 
 
@@ -357,11 +361,25 @@ def _inputs_at(definition: TemplateDef, step: ChainStep, index: int) -> tuple[st
     """The names a step reads, for one item of the task."""
     names: list[str] = []
     for name in step.inputs:
-        if name.startswith(ROLE_PREFIX):
-            names.append(_role_group(definition, name[len(ROLE_PREFIX) :]).name.format(n=index))
-        else:
+        role, fixed = _role_of(name)
+        if role is None:
             names.append(name.format(n=index))
+            continue
+        group = _role_group(definition, role)
+        names.append(group.name.format(n=fixed if fixed is not None else index))
     return tuple(names)
+
+
+def _role_of(name: str) -> tuple[str | None, int | None]:
+    """The role an input names and the item it names, or nothing when it is a step.
+
+    `@amount` is the whole group, `@amount#1` the first item of it.
+    """
+    if not name.startswith(ROLE_PREFIX):
+        return None, None
+    body = name[len(ROLE_PREFIX) :]
+    role, _, index = body.partition("#")
+    return role, int(index) if index else None
 
 
 def _role_group(definition: TemplateDef, role: str) -> FactGroup:

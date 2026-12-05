@@ -6,7 +6,7 @@
 # instead of the condition.
 study:
   name: state-kernel-vs-baselines
-  split: dev
+  split: train
   templates:
     - trip_budget
     - meeting_schedule
@@ -59,3 +59,11 @@ study:
       file: config/prompts/k.md
       chars: 0
       words: 0
+    c:
+      file: config/prompts/c.md
+      chars: 0
+      words: 0
+  summariser:
+    file: config/prompts/summary.md
+    chars: 0
+    words: 0
