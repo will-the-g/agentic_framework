@@ -146,6 +146,44 @@ def model_string(name: str = "minimax") -> str:
     return f"{row['provider']}/{os.environ.get(str(row.get('model_env', 'MINIMAX_MODEL')), '')}"
 
 
+LOCK = LOGS / ".live.lock"
+
+
+def _lock_held() -> int:
+    """The process that holds the lock, or zero when the lock is free.
+
+    Two runs at once would write into the same log directory and mix their
+    trials, so the lock is taken before the first chunk and given back after
+    the last one.
+    """
+    if not LOCK.exists():
+        return 0
+    try:
+        pid = int(LOCK.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return 0
+    return pid if _alive(pid) else 0
+
+
+def _alive(pid: int) -> bool:
+    """True when a process is running."""
+    import psutil
+
+    return psutil.pid_exists(pid)
+
+
+def _take_lock() -> None:
+    """Take the lock of the live runs."""
+    LOCK.parent.mkdir(parents=True, exist_ok=True)
+    LOCK.write_text(str(os.getpid()), encoding="utf-8")
+
+
+def _give_lock_back() -> None:
+    """Give the lock of the live runs back."""
+    if LOCK.exists() and LOCK.read_text(encoding="utf-8").strip() == str(os.getpid()):
+        LOCK.unlink()
+
+
 def run_stage(
     stage: Stage,
     resume: bool = False,
@@ -153,6 +191,10 @@ def run_stage(
     model: str = "",
 ) -> Outcome:
     """Run a stage in chunks, stopping on a rate limit, a usage limit or a cap."""
+    held = _lock_held()
+    if held:
+        raise RuntimeError(f"another live run holds the lock (process {held})")
+    _take_lock()
     stage.log_path.mkdir(parents=True, exist_ok=True)
     samples = queue(stage)
     done = _done(stage.log_path) if resume else set()
@@ -194,6 +236,7 @@ def run_stage(
         if not _errors(stage.log_path):
             concurrency = min(concurrency + 1, CONCURRENCY[1])
     _manifest(stage, model, outcome)
+    _give_lock_back()
     return outcome
 
 
