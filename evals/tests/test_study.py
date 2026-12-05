@@ -48,6 +48,7 @@ def _rows(
             "refused": 0,
             "rules": {},
             "stringified_args": 0.0,
+            "submitted": 1,
             "hit_guard": "",
             "wall_time": 0.5,
             "outcome": "success" if value else "failure",
@@ -101,11 +102,13 @@ def test_the_gates_catch_a_stringified_argument() -> None:
 
 def test_the_gates_catch_a_trial_that_answered_nothing() -> None:
     rows = _clean()
+    rows[0]["submitted"] = 0
     rows[0]["outcome"] = "failure"
 
     found = gates(rows)
 
     assert not passed(found)
+    assert "every trial handed in an answer" in summary(found)
 
 
 def test_the_report_holds_the_numbers_of_every_condition() -> None:

@@ -111,9 +111,13 @@ def _the_guard_rarely_fired(rows: list[dict[str, Any]]) -> Gate:
 
 
 def _every_trial_answered(rows: list[dict[str, Any]]) -> Gate:
-    """Every trial of the run handed in an answer."""
+    """Every trial of the run handed in an answer.
+
+    A trial that answered wrongly has answered: what is measured here is the
+    trial that said nothing at all.
+    """
     total = len(rows)
-    silent = sum(1 for row in rows if row.get("turns", 0) and row.get("outcome") == "failure")
+    silent = sum(1 for row in rows if not int(row.get("submitted", 0)))
     share = silent / total if total else 0.0
     return Gate(
         "every trial handed in an answer",
@@ -125,7 +129,7 @@ def _every_trial_answered(rows: list[dict[str, Any]]) -> Gate:
 def _the_condition_answered(condition: str, rows: list[dict[str, Any]]) -> Gate:
     """One condition of the run handed in an answer in every trial."""
     own = [row for row in rows if str(row.get("condition", "")) == condition]
-    silent = sum(1 for row in own if row.get("outcome") == "failure")
+    silent = sum(1 for row in own if not int(row.get("submitted", 0)))
     return Gate(
         f"the condition {condition} answered in every trial",
         not silent,
