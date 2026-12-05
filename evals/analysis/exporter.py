@@ -29,6 +29,9 @@ COLUMNS = (
     "total",
     "calls",
     "turns",
+    "tool_calls",
+    "refused",
+    "rules",
     "stringified_args",
     "hit_guard",
     "wall_time",
@@ -47,7 +50,7 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
         flags = list(store.get("flags", []) or [])
         rows.append(
             {
-                "instance": str(sample.id),
+                "instance": str(metadata.get("hash", sample.id)),
                 "template": str(metadata.get("template", "")),
                 "kind": str(metadata.get("kind", "")),
                 "condition": str(metadata.get("condition", "")),
@@ -64,6 +67,9 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
                 "total": usage[4],
                 "calls": _calls(sample, store),
                 "turns": int(store.get("turns", 0)),
+                "tool_calls": len(flags),
+                "refused": _refused(flags),
+                "rules": _rules(flags),
                 "stringified_args": _stringified(flags),
                 "hit_guard": _hit_guard(sample),
                 "wall_time": float(getattr(sample, "total_time", 0.0) or 0.0),
@@ -185,6 +191,22 @@ def _stringified(flags: list[dict[str, Any]]) -> float:
     if not flags:
         return 0.0
     return sum(1 for call in flags if call.get("stringified")) / len(flags)
+
+
+def _refused(flags: list[dict[str, Any]]) -> int:
+    """How many tool calls the kernel refused."""
+    return sum(1 for call in flags if call.get("refused"))
+
+
+def _rules(flags: list[dict[str, Any]]) -> dict[str, int]:
+    """The rules the kernel refused a call by, and how often."""
+    rules: dict[str, int] = {}
+    for call in flags:
+        rule = str(call.get("rule", ""))
+        if not rule:
+            continue
+        rules[rule] = rules.get(rule, 0) + 1
+    return rules
 
 
 def _hit_guard(sample: Any) -> str:

@@ -80,7 +80,7 @@ def _agent(
             return _call(place, {"item": instance.spec.place_item})
         if _waiting(messages, instance):
             return _say("Waiting for the rest of the information.")
-        if not stale and _read_count(messages) < 2:
+        if not stale and _needs_read(messages, instance):
             return _call(read, {})
         values = _first_values(messages) if stale else _values(messages)
         return _submit(_answer_of(instance, values or {}))
@@ -146,21 +146,56 @@ def _accepted(messages: list[ChatMessage]) -> bool:
     return False
 
 
-def _changed(messages: list[ChatMessage]) -> bool:
-    """True when the change has reached the model."""
+def _changed(messages: list[ChatMessage]) -> int:
+    """How many changes the model has been told about."""
+    count = 0
     for message in messages:
         content = getattr(message, "content", "")
         if isinstance(content, str) and CHANGE_MARK in content:
-            return True
-    return False
+            count += 1
+    return count
 
 
 def _waiting(messages: list[ChatMessage], instance: Instance) -> bool:
-    """True while the change may still arrive."""
-    if not instance.spec.changes or _changed(messages):
+    """True while a change may still arrive.
+
+    A task can carry more than one change, and they arrive one after the other,
+    so the agent waits until it has been told about all of them.
+    """
+    if not instance.spec.changes:
+        return False
+    if _changed(messages) >= len(instance.spec.changes):
         return False
     change_turn = max((change.turn for change in instance.spec.changes), default=0)
     return _turn(messages) + 1 < change_turn + 2
+
+
+def _needs_read(messages: list[ChatMessage], instance: Instance) -> bool:
+    """True when the world has to be read again: twice, or after a change."""
+    if _read_count(messages) < 2:
+        return True
+    return _last_change(messages) > _last_read(messages)
+
+
+def _last_change(messages: list[ChatMessage]) -> int:
+    """Where the last change was announced, or -1."""
+    for index in range(len(messages) - 1, -1, -1):
+        content = getattr(messages[index], "content", "")
+        if isinstance(content, str) and CHANGE_MARK in content:
+            return index
+    return -1
+
+
+def _last_read(messages: list[ChatMessage]) -> int:
+    """Where the world was read last, or -1."""
+    for index in range(len(messages) - 1, -1, -1):
+        message = messages[index]
+        if getattr(message, "role", "") != "tool":
+            continue
+        content = getattr(message, "content", "")
+        if isinstance(content, str) and content.startswith("["):
+            return index
+    return -1
 
 
 def _read_count(messages: list[ChatMessage]) -> int:

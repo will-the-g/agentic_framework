@@ -5,6 +5,9 @@ the sample boundary: Inspect writes one log per run and keeps the samples it has
 already done. A SIGINT asks the run to stop gracefully: the samples that are in
 flight finish, and the run writes a manifest of the trials that are done and the
 ones that are not.
+
+After the run the runner writes the rows of every log, the report of the run,
+the gates it held or missed, and one line in the iteration log.
 """
 
 from __future__ import annotations
@@ -14,13 +17,17 @@ import json
 from pathlib import Path
 from typing import Any
 
-from inspect_ai import EvalLog, eval_set
+from inspect_ai import eval_set
+from inspect_ai.log import EvalLog
 
-from analysis.exporter import logs_in, logs_of, rows_from_log, write_rows
+from analysis.exporter import logs_in, rows_from_log, write_rows
+from analysis.iterations import ITERATIONS, append, entry
+from analysis.report import report
 from config.env import load_env, log_dir
 from config.study import load_study, study_hash
+from generator.library import split_names
 from stop import STOPPER, write_manifest
-from tasks.tasks import tasks
+from tasks.tasks import SCRIPTED_MODELS, scripted_model, tasks
 
 RUNS_DIR = Path(__file__).resolve().parent / "runs"
 
@@ -30,22 +37,35 @@ def run(
     model: str,
     log_path: Path,
     seeds: int | None = None,
+    templates: tuple[str, ...] | None = None,
+    kinds: tuple[str, ...] | None = None,
 ) -> list[EvalLog]:
     """Run the conditions of the study and write the rows of every log."""
     study = load_study()
     settings = dict(study.get("study", {}))
     if seeds is not None:
         settings["seeds"] = seeds
-    logs = logs_of(
-        eval_set(
-            tasks=tasks(conditions, seeds=seeds or int(settings.get("seeds", 2))),
-            model=model,
-            log_dir=str(log_path),
-            display="none",
-        )
+    if templates is not None:
+        settings["templates"] = list(templates)
+    if kinds is not None:
+        settings["kinds"] = list(kinds)
+    built = tasks(
+        conditions,
+        templates=templates or tuple(settings.get("templates", ())),
+        kinds=kinds or tuple(settings.get("kinds", ())),
+        seeds=seeds or int(settings.get("seeds", 2)),
     )
-    if not logs:
-        logs = logs_in(log_path)
+    model_to_use = model
+    if model in SCRIPTED_MODELS:
+        model_to_use = scripted_model(model, list(built[0].dataset) if built else [])
+    eval_set(
+        tasks=built,
+        model=model_to_use,
+        log_dir=str(log_path),
+        display="none",
+        log_dir_allow_dirty=True,
+    )
+    logs = logs_in(log_path)
     for log in logs:
         rows = rows_from_log(log)
         write_rows(rows, log_path / f"{log.eval.task}.rows.json")
@@ -81,13 +101,43 @@ def _manifest(
     return manifest
 
 
+def write_report(log_path: Path, model: str, conditions: tuple[str, ...]) -> str:
+    """Write the report of the run and add the run to the iteration log."""
+    rows = _rows_in(log_path)
+    text = report(rows)
+    (log_path / "report.md").write_text(text, encoding="utf-8")
+    settings = dict(load_study().get("study", {}))
+    line = entry(
+        model=model,
+        conditions=conditions,
+        settings_hash=study_hash(settings),
+        rows=rows,
+        templates=tuple(settings.get("templates", ())),
+        kinds=tuple(settings.get("kinds", ())),
+    )
+    append(ITERATIONS, line)
+    return text
+
+
+def _rows_in(log_path: Path) -> list[dict[str, Any]]:
+    """The rows of every log of the run."""
+    rows: list[dict[str, Any]] = []
+    for path in sorted(log_path.glob("*.rows.json")):
+        rows.extend(json.loads(path.read_text(encoding="utf-8")))
+    return rows
+
+
 def main() -> None:
     """Run the study from the command line."""
     parser = argparse.ArgumentParser(description="Run the state kernel eval.")
     parser.add_argument("--conditions", nargs="*", default=["n", "t", "k"])
     parser.add_argument("--model", default="mockllm/scripted")
     parser.add_argument("--seeds", type=int, default=None)
+    parser.add_argument("--templates", nargs="*", default=None)
+    parser.add_argument("--kinds", nargs="*", default=None)
+    parser.add_argument("--split", default=None, help="a split of the library to run")
     parser.add_argument("--log-dir", default=None)
+    parser.add_argument("--report-only", action="store_true")
     args = parser.parse_args()
     load_env()
     study = load_study()
@@ -95,9 +145,21 @@ def main() -> None:
     STOPPER.grace_seconds = float(settings.get("grace_seconds", 60))
     STOPPER.install()
     target = Path(args.log_dir) if args.log_dir else log_dir()
-    logs = run(tuple(args.conditions), args.model, target, args.seeds)
-    manifest = _manifest(target, settings, args.model, logs)
-    print(f"manifest: {json.dumps(manifest, sort_keys=True)}")
+    templates = tuple(args.templates) if args.templates else None
+    if args.split:
+        templates = split_names(args.split)
+    conditions = tuple(args.conditions)
+    if not args.report_only:
+        run(
+            conditions,
+            args.model,
+            target,
+            args.seeds,
+            templates,
+            tuple(args.kinds) if args.kinds else None,
+        )
+    text = write_report(target, args.model, conditions)
+    print(text)
 
 
 if __name__ == "__main__":

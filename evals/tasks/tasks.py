@@ -7,6 +7,7 @@ and the same limits; only the state mechanism differs.
 from __future__ import annotations
 
 import json
+from typing import Any
 
 from inspect_ai import Task
 from inspect_ai.dataset import MemoryDataset, Sample
@@ -133,3 +134,23 @@ def instance_of(sample: Sample) -> Instance:
         depth=int(metadata["depth"]),
         channel=str(metadata["channel"]),
     )
+
+
+SCRIPTED_MODELS = ("oracle", "stale", "random")
+
+
+def scripted_model(name: str, samples: list[Sample]) -> Any:
+    """The scripted model of a name, over the instances of the samples.
+
+    The scripted agents answer without a provider, so a study can be run offline.
+    """
+    from tasks.agents import oracle_agent, random_agent, stale_agent
+
+    instances = [instance_of(sample) for sample in samples]
+    if name == "oracle":
+        return oracle_agent(instances)
+    if name == "stale":
+        return stale_agent(instances)
+    if name == "random":
+        return random_agent(instances)
+    return None
