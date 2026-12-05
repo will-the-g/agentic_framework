@@ -152,7 +152,7 @@ def run(
             task.generate_config = GenerateConfig(
                 temperature=float(settings.get("temperature", 0.0)),
                 reasoning_effort=str(settings.get("reasoning_effort", "medium")),
-                max_output_tokens=int(settings.get("max_output_tokens", 4096)),
+                max_tokens=int(settings.get("max_output_tokens", 4096)),
                 max_connections=MAX_CONNECTIONS,
                 max_retries=MAX_RETRIES,
             )
@@ -189,7 +189,7 @@ def _check_variance(report: Report, provider: str, settings: dict[str, Any]) -> 
     task.generate_config = GenerateConfig(
         temperature=float(settings.get("temperature", 0.0)),
         reasoning_effort=str(settings.get("reasoning_effort", "medium")),
-        max_output_tokens=int(settings.get("max_output_tokens", 4096)),
+        max_tokens=int(settings.get("max_output_tokens", 4096)),
         max_connections=MAX_CONNECTIONS,
         max_retries=MAX_RETRIES,
     )

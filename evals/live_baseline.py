@@ -135,7 +135,7 @@ def generate_config(concurrency: int) -> GenerateConfig:
     return GenerateConfig(
         temperature=float(row.get("temperature", 1.0)),
         reasoning_effort=str(row.get("reasoning_effort", "medium")),
-        max_output_tokens=int(row.get("max_output_tokens", 4096)),
+        max_tokens=int(row.get("max_output_tokens", 4096)),
         max_connections=concurrency,
         max_retries=0,
     )
