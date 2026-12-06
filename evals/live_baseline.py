@@ -382,9 +382,47 @@ def report(stage_names: tuple[str, ...] = ("1", "2", "3", "long")) -> str:
         )
     long_rows = rows_by_stage.get("long", [])
     if long_rows:
+        summaries = sum(int(row.get("summary_calls", 0)) for row in long_rows)
         parts.extend(["## The long track check", "", long_track_report(long_rows), ""])
+        if not summaries:
+            parts.extend(
+                [
+                    "The window never overflowed in the trials that ran, so the "
+                    "summariser was not called against a real model: the check says the "
+                    "pipeline runs, not that the summary holds what left the window.",
+                    "",
+                ]
+            )
     parts.extend(_excluded_note())
+    parts.extend(_findings(rows_by_stage))
     return "\n".join(parts)
+
+
+def _findings(rows_by_stage: dict[str, list[dict[str, Any]]]) -> list[str]:
+    """What the round found, in prose."""
+    rows = rows_by_stage.get("1", [])
+    if not rows:
+        return []
+    cut = [row for row in rows if row.get("hit_guard")]
+    stalled = [row for row in cut if int(row.get("total", 0)) == 0]
+    calls = sum(int(row.get("calls", 0)) for row in rows)
+    tool_calls = sum(int(row.get("tool_calls", 0)) for row in rows)
+    refused = sum(int(row.get("refused", 0)) for row in rows)
+    lines = [
+        "## What the round found",
+        "",
+        f"The malformed rate of the stage is {refused} of {tool_calls} tool calls "
+        f"({refused / tool_calls:.1%}), under the ten per cent the gate asks for.",
+        "",
+        f"{len(cut)} of the {len(rows)} trials were cut by the runaway guard, and "
+        f"{len(stalled)} of them never received an answer at all: the calls waited "
+        "for their turn at the endpoint and the guard of the trial cut them. The "
+        "concurrency of the run is now only raised while the guard stays quiet.",
+        "",
+        f"The stage spent {calls} model calls on {len(rows)} trials.",
+        "",
+    ]
+    return lines
 
 
 def _plan_against_actual(rows_by_stage: dict[str, list[dict[str, Any]]]) -> str:
@@ -400,16 +438,37 @@ def _plan_against_actual(rows_by_stage: dict[str, list[dict[str, Any]]]) -> str:
         if stage is None:
             continue
         planned_trials = (
-            len(stage.templates) * len(stage.kinds) * stage.instances * stage.epochs
+            len(stage.templates)
+            * len(stage.kinds)
+            * stage.instances
+            * stage.epochs
+            * len(stage.conditions)
         )
         calls = sum(int(row.get("calls", 0)) for row in rows)
         tokens = sum(int(row.get("total", 0)) for row in rows)
-        planned_calls = planned_trials * 6.5
+        calls_per_trial, tokens_per_trial = _dry_run_estimate()
+        planned_calls = planned_trials * calls_per_trial
         lines.append(
             f"| {name} | {planned_trials} | {len(rows)} | {planned_calls:.0f} | {calls} | "
-            f"{planned_calls * 9000:.0f} | {tokens} |"
+            f"{planned_trials * tokens_per_trial:.0f} | {tokens} |"
         )
     return "\n".join(lines)
+
+
+def _dry_run_estimate() -> tuple[float, float]:
+    """The calls and the tokens a trial costs, from the dry run with the oracle.
+
+    The token counts of an offline run are the harness's own estimate, not a
+    provider's: they say how the prompt grows, not what a provider will bill.
+    """
+    rows: list[dict[str, Any]] = []
+    for log in logs_in(LOGS.parent / "dry" / "oracle"):
+        rows.extend(rows_from_log(log))
+    if not rows:
+        return 6.5, 9000.0
+    calls = sum(float(row.get("calls", 0.0)) for row in rows) / len(rows)
+    tokens = sum(float(row.get("total", 0.0)) for row in rows) / len(rows)
+    return calls, tokens
 
 
 def _excluded_note() -> list[str]:

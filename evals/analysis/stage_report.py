@@ -32,7 +32,7 @@ def baseline_report(
     for name, rows in stages.items():
         if not rows:
             continue
-        parts.extend([stage_report(rows, f"## Stage {name}"), ""])
+        parts.extend([stage_report(rows, f"Stage {name}"), ""])
     if planned:
         parts.extend(["## The plan against what it cost", "", planned, ""])
     return "\n".join(parts)
@@ -63,7 +63,7 @@ def long_track_report(rows: list[dict[str, Any]]) -> str:
 def stage_report(rows: list[dict[str, Any]], name: str) -> str:
     """The report of a stage, as markdown."""
     parts = [
-        f"# {name}",
+        f"## {name}",
         "",
         condition_table(rows),
         "",
@@ -189,6 +189,9 @@ def budget_table(rows: list[dict[str, Any]]) -> str:
 def difference_table(rows: list[dict[str, Any]]) -> str:
     """The differences the study asks about, on the kinds where a change matters."""
     lines = [
+        "Exploratory: the iteration of the study has not started, so the intervals are",
+        "the ones of one round and not of a finished study.",
+        "",
         "| comparison | metric | difference | 95% interval | instances | templates |",
         "|---|---|---|---|---|---|",
     ]
