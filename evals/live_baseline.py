@@ -41,7 +41,7 @@ LOGS = Path(__file__).resolve().parent / "runs" / "logs"
 QUEUE_SEED = 20261205
 MAX_CALLS = 15000
 STOP_SHARE = 0.9
-CHUNK = 5
+CHUNK = 8
 CONCURRENCY = (4, 8)
 RATE_MARKERS = ("429", "rate limit", "usage limit", "too many requests", "quota")
 KINDS = ("A", "B", "C", "D", "E")
@@ -202,6 +202,7 @@ def run_stage(
     pending = [sample for sample in samples if str(sample.id) not in done]
     outcome = Outcome(stage.name, 0, 0, 0)
     model = model or model_string()
+    outcome.chunks = _chunks_done(stage.log_path)
     while pending:
         chunk = pending[:CHUNK]
         outcome.chunks += 1
@@ -234,7 +235,7 @@ def run_stage(
         if _cap_reached(outcome, stage):
             outcome.stopped = "the cap of the run was reached"
             break
-        if not _errors(stage.log_path):
+        if not _errors(stage.log_path) and not _cut_by_a_guard(stage.log_path):
             concurrency = min(concurrency + 1, CONCURRENCY[1])
     _manifest(stage, model, outcome)
     _give_lock_back()
@@ -248,6 +249,15 @@ def _logs(log_path: Path) -> list[Any]:
         found.extend(logs_in(chunk))
     found.extend(logs_in(log_path))
     return found
+
+
+def _chunks_done(log_path: Path) -> int:
+    """How many chunks the stage holds, so a resume writes after them.
+
+    A chunk that is written over holds the trials of the run before it, and
+    those trials are lost.
+    """
+    return len(list(log_path.glob("chunk-*")))
 
 
 def _rows(log_path: Path) -> list[dict[str, Any]]:
@@ -287,6 +297,16 @@ def _rate_limited_in(texts: list[str]) -> bool:
         if any(marker in lowered for marker in RATE_MARKERS):
             return True
     return False
+
+
+def _cut_by_a_guard(log_path: Path) -> bool:
+    """True when a trial of the stage was cut by the runaway guard.
+
+    The endpoint of MiniMax does not scale past a few calls at once: the calls
+    that wait for their turn are cut by the guard of the trial. The concurrency
+    is therefore only raised while the guard stays quiet.
+    """
+    return any(row.get("hit_guard") for row in _rows(log_path))
 
 
 def _cap_reached(outcome: Outcome, stage: Stage) -> bool:
