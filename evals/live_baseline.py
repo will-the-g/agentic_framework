@@ -514,7 +514,16 @@ def report(stage_names: tuple[str, ...] = ("1", "2", "3", "long")) -> str:
     long_rows = rows_by_stage.get("long", [])
     if long_rows:
         summaries = sum(int(row.get("summary_calls", 0)) for row in long_rows)
+        events = sum(1 for row in long_rows if int(row.get("long_event_turn", 0) or 0) > 0)
+        out = sum(1 for row in long_rows if int(row.get("long_out_of_view", 0) or 0) > 0)
         parts.extend(["## The long track check", "", long_track_report(long_rows), ""])
+        parts.extend(
+            [
+                f"The change arrived in {events} of the {len(long_rows)} trials, and the old "
+                f"value left the view in {out} of them.",
+                "",
+            ]
+        )
         if not summaries:
             parts.extend(
                 [

@@ -30,14 +30,16 @@ def checks(rows: list[dict[str, Any]]) -> list[tuple[str, bool, str]]:
     events = [row for row in trials if int(row.get("long_event_turn", 0) or 0) > 0]
     out_of_view = [
         row
-        for row in events
+        for row in trials
         if 0 < int(row.get("long_out_of_view", 0) or 0)
+        and int(row.get("long_out_of_view", 0) or 0)
         <= int(row.get("long_event_turn", 0) or 0)
     ]
     timing = [
         row
-        for row in events
-        if int(row.get("long_event_growth", 0) or 0)
+        for row in trials
+        if int(row.get("long_event_turn", 0) or 0) > 0
+        and int(row.get("long_event_growth", 0) or 0)
         >= EVENT_WINDOWS * int(row.get("long_window_tokens", 0) or 0)
     ]
     summaries = [
@@ -56,13 +58,13 @@ def checks(rows: list[dict[str, Any]]) -> list[tuple[str, bool, str]]:
         ),
         (
             "the old value was out of view when the change arrived",
-            len(out_of_view) == len(events),
-            f"{len(out_of_view)} of {len(events)} trial(s) had it out of view",
+            len(out_of_view) == len(trials),
+            f"{len(out_of_view)} of {len(trials)} trial(s) had it out of view",
         ),
         (
             "the change arrived a window and a half after the first use",
-            len(timing) == len(events),
-            f"{len(timing)} of {len(events)} trial(s) were late enough",
+            len(timing) == len(trials),
+            f"{len(timing)} of {len(trials)} trial(s) were late enough",
         ),
         (
             "the summary of the condition C was called",
