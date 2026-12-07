@@ -405,6 +405,15 @@ def _attempts(log_path: Path) -> dict[str, int]:
     return counts
 
 
+def _calibration_rows() -> list[dict[str, Any]]:
+    """The rows of every cell of the calibration."""
+    rows: list[dict[str, Any]] = []
+    for effort in CALIBRATION_EFFORTS:
+        for limit in CALIBRATION_LIMITS:
+            rows.extend(_rows(LOGS / "calibration" / f"{effort}-{limit}"))
+    return rows
+
+
 def _preflight(outcome: Outcome) -> bool:
     """The gate of the tasks, read on the data of the calibration.
 
@@ -412,7 +421,7 @@ def _preflight(outcome: Outcome) -> bool:
     baseline that always gets it right means they are saturated; the round stops
     before it spends its calls.
     """
-    checks = preflight(_rows(LOGS / "calibration"))
+    checks = preflight(_calibration_rows())
     if not checks:
         return True
     for gate in checks:
@@ -941,7 +950,7 @@ def _calibration_report() -> None:
     choice = calibration.choose(cells)
     if choice:
         text += f"\nThe study takes: {choice}.\n"
-    rows = _rows(LOGS / "calibration")
+    rows = _calibration_rows()
     gates = preflight(rows)
     if gates:
         text += "\n## The gate of the tasks\n\n"

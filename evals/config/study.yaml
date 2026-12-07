@@ -6,7 +6,7 @@
 # instead of the condition.
 study:
   name: state-kernel-vs-baselines
-  version: 2
+  version: 3
   split: train
   templates:
     - trip_budget
@@ -55,10 +55,18 @@ study:
     - gemini
   # The settings of the calls. They are read by the task, which is the only way
   # they reach the request the provider receives.
+  #
+  # The limit of the output and the reasoning effort are the ones the calibration
+  # of round 0 measured (runs/calibration.md): the pair of a low reasoning effort
+  # and a limit of 16384 output tokens is the only one whose calls are hardly cut
+  # by the limit (0.0%, against 30.6% at 4096) and whose success is the best of
+  # the six (33.3%), and it is the cheapest of them (52,262 billed tokens a
+  # trial). The study is frozen here: a change of a setting needs a new version
+  # of the study and a rebaseline of every cell.
   generate:
-    max_output_tokens: 4096
+    max_output_tokens: 16384
     max_connections: 4
-    reasoning_effort: medium
+    reasoning_effort: low
     temperature: 1.0
     max_retries: 0
   limits:

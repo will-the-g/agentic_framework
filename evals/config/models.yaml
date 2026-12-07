@@ -32,9 +32,11 @@ models:
     api_key_env: MINIMAX_API_KEY
     base_url_env: MINIMAX_BASE_URL
     reasoning_in_output: true
-    reasoning_effort: medium
+    # The pair the calibration of round 0 measured: the calls are hardly cut by
+    # the limit and the success is the best of the six pairs that were run.
+    reasoning_effort: low
     temperature: 1.0
-    max_output_tokens: 4096
+    max_output_tokens: 16384
 
   - name: gemini
     provider: google
