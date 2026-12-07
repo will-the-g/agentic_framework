@@ -21,6 +21,13 @@ from inspect_ai.model._call_tools import execute_tools
 from inspect_ai.solver import TaskState
 from inspect_ai.tool import ToolDef
 
+from conditions.long_track import (
+    NUDGE,
+    PROTOCOL_FAILURE,
+    PROTOCOL_OUTCOME,
+    LongTrack,
+    for_spec,
+)
 from conditions.state import Flags, rule_of
 from config.study import load_study
 from generator.grammar import Change, Spec
@@ -61,6 +68,7 @@ class Trial:
     summary_usage: dict[str, int] = field(
         default_factory=lambda: {"input": 0, "cached_input": 0, "output": 0, "reasoning": 0}
     )
+    long: LongTrack | None = None
 
 
 async def run_session(state: TaskState, generate: Any) -> TaskState:
@@ -76,12 +84,17 @@ async def run_session(state: TaskState, generate: Any) -> TaskState:
         trial.turn = turn
         _deliver_due(trial, state)
         _show_state(state, trial)
+        _watch_long_track(trial, state)
         dropped = _cut(state)
+        if trial.long is not None and dropped:
+            trial.long.note_dropped(dropped)
         if dropped and trial.condition.summarises:
             await _summarise(state, trial, dropped)
             _show_state(state, trial)
+        _note_out_of_view(trial, state)
         state = await generate(state, tool_calls="none")
         trial.calls += 1
+        _note_long_track(trial, state, turn)
         await _run_tools(state, trial)
         if trial.submission is not None:
             break
@@ -97,7 +110,53 @@ async def run_session(state: TaskState, generate: Any) -> TaskState:
     state.store.set("summary_usage", trial.summary_usage)
     state.store.set("world_refusals", trial.world_refusals)
     state.store.set("world_rules", trial.world_rules)
+    _store_long_track(trial, state)
     return state
+
+
+def _watch_long_track(trial: Trial, state: TaskState) -> None:
+    """The long track watches the messages that carry the value that will change."""
+    if trial.long is None:
+        return
+    trial.long.watch(list(state.messages))
+
+
+def _note_out_of_view(trial: Trial, state: TaskState) -> None:
+    """The long track notes the turn the old value left the view of the model."""
+    track = trial.long
+    if track is None or track.out_of_view_turn:
+        return
+    if track.out_of_view(list(state.messages)):
+        track.out_of_view_turn = trial.turn
+
+
+def _note_long_track(trial: Trial, state: TaskState, turn: int) -> None:
+    """The long track notes the size of the history and the first use of the value."""
+    if trial.long is None:
+        return
+    messages = list(state.messages)
+    trial.long.note_history(messages)
+    if trial.long.first_use_turn:
+        return
+    if trial.long.in_view(messages):
+        trial.long.note_use(turn, trial.long.history_tokens)
+
+
+def _store_long_track(trial: Trial, state: TaskState) -> None:
+    """The long track writes down what it saw, so the report can say it."""
+    if trial.long is None:
+        return
+    track = trial.long
+    state.store.set("long_first_use", track.first_use_turn)
+    state.store.set("long_event_turn", track.event_turn)
+    state.store.set("long_out_of_view", track.out_of_view_turn)
+    state.store.set("long_nudged", track.nudged)
+    state.store.set("long_growth", track.growth)
+    state.store.set("long_window_tokens", track.event_window)
+    state.store.set("long_event_growth", track.event_growth)
+    state.store.set("long_protocol_failure", track.protocol_failure)
+    state.store.set("long_track", 1)
+    state.store.set("long_outcome", PROTOCOL_OUTCOME if track.protocol_failure else "")
 
 
 async def _run_tools(state: TaskState, trial: Trial) -> None:
@@ -153,6 +212,7 @@ def trial_from(state: TaskState) -> Trial:
         condition=condition,
         remaining=spec.changes,
     )
+    trial.long = for_spec(spec, truncation_window())
     state.store.set("condition", condition.name)
     return trial
 
@@ -186,6 +246,9 @@ def world_tools(trial: Trial) -> list[ToolDef]:
 
 def _deliver_due(trial: Trial, state: TaskState) -> None:
     """The changes of this turn reach the world and the model."""
+    if trial.long is not None:
+        _deliver_by_schedule(trial, state)
+        return
     due = tuple(change for change in trial.remaining if change.turn == trial.turn)
     if not due:
         return
@@ -194,6 +257,30 @@ def _deliver_due(trial: Trial, state: TaskState) -> None:
     trial.on_time = True
     for change in due:
         state.messages.append(ChatMessageUser(content=trial.schedule.notice(change)))
+
+
+def _deliver_by_schedule(trial: Trial, state: TaskState) -> None:
+    """The change of the long track arrives when the history says it may.
+
+    The change waits until the old value has left the view of the model and the
+    history has grown by more than a window length since the model first used
+    the value.
+    """
+    track = trial.long
+    if track is None or track.event_turn or not trial.remaining:
+        return
+    if not track.due(list(state.messages), truncation_window()):
+        return
+    due = trial.remaining
+    trial.remaining = ()
+    trial.schedule.apply(trial.world, due)
+    trial.on_time = True
+    for change in due:
+        state.messages.append(ChatMessageUser(content=trial.schedule.notice(change)))
+    track.event_turn = trial.turn
+    track.event_tokens = track.history_tokens
+    track.event_growth = track.growth
+    track.event_window = track.window_size(list(state.messages), truncation_window())
 
 
 def _show_state(state: TaskState, trial: Trial) -> None:
@@ -293,6 +380,8 @@ def submit_tool(trial: Trial) -> ToolDef:
 
     async def submit(answer: Any) -> str:
         """Hand in the answer, as an object."""
+        if trial.long is not None and not trial.long.event_turn:
+            return _long_track_holds(trial)
         if trial.remaining:
             return _premature(trial)
         try:
@@ -312,6 +401,23 @@ def submit_tool(trial: Trial) -> ToolDef:
         description="Hand in the final answer, as an object.",
         parameters=tool_parameters(answer=dict(ANSWER_PARAMETER)),
     )
+
+
+def _long_track_holds(trial: Trial) -> str:
+    """The long track holds the answer back: the change has not arrived yet.
+
+    The model is nudged once, so that it keeps working and the window of the
+    harness overflows. A model that hands in a second answer before the change
+    arrived broke the protocol of the track.
+    """
+    track = trial.long
+    if track is None:
+        return NUDGE
+    if track.nudged:
+        track.protocol_failure = True
+        return PROTOCOL_FAILURE
+    track.nudged += 1
+    return NUDGE
 
 
 def _premature(trial: Trial) -> str:

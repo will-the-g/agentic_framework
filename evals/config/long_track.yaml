@@ -1,0 +1,23 @@
+# The knobs of the long track.
+#
+# The long track asks whether a model keeps using a value that has changed. The
+# change may only arrive after the old value has left the window of the harness,
+# and after the history has grown by more than a window length, so the instance
+# has to be big enough that the model keeps working for a dozen turns.
+#
+# The numbers come from the replay of the live long track of round 0: those
+# trials held five to twelve facts, the history grew by about two hundred
+# tokens a turn, the window held twelve messages, and the model stopped after
+# two to ten turns. The window never overflowed, so the summariser was never
+# called and the change never arrived on time.
+#
+# With the knobs below a read of the world is worth about six hundred tokens,
+# and the window of twelve messages about four thousand. The change then fires
+# when the history has grown by more than a window and a half since the model
+# first used the value, which is after the window has overflowed and the old
+# value has left the view.
+long_track:
+  facts: 30
+  distractors: 10
+  distractor_words: 20
+  event_windows: 1.5

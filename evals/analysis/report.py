@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from analysis.gates import conditions_of, gates, summary
+from analysis.infra import counted, failures, note
 from analysis.power import needed_instances
 from analysis.power import table as power_table
 from analysis.stats import paired_difference, pass_k_of
@@ -38,6 +39,8 @@ def report(rows: list[dict[str, Any]]) -> str:
         "",
         condition_table(rows),
         "",
+        note(rows),
+        "",
         difference_table(rows),
         "",
         "## The gates",
@@ -56,8 +59,8 @@ def power_section(rows: list[dict[str, Any]]) -> str:
     state = next((name for name in ("k", "c") if name in present), "")
     if not state or "n" not in present:
         return ""
-    left = [row for row in rows if str(row.get("condition", "")) == state]
-    right = [row for row in rows if str(row.get("condition", "")) == "n"]
+    left = counted(rows, state)
+    right = counted(rows, "n")
     needed = needed_instances(left, right, 0.10)
     return "\n".join(
         [
@@ -78,16 +81,16 @@ def condition_table(rows: list[dict[str, Any]]) -> str:
     """The numbers of every condition of the run."""
     lines = [
         "| condition | trials | success | stale use | over-invalidation | partial | "
-        "calls | tokens | malformed |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "calls | tokens | malformed | infrastructure errors |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for condition in conditions_of(rows):
-        own = [row for row in rows if str(row.get("condition", "")) == condition]
+        own = counted(rows, condition)
         calls = sum(int(row.get("tool_calls", 0)) for row in own)
         refused = sum(int(row.get("refused", 0)) for row in own)
         lines.append(
             "| {name} | {trials} | {success:.1%} | {stale:.1%} | {over:.1%} | {partial:.2f} "
-            "| {calls:.1f} | {tokens:.0f} | {malformed:.1%} |".format(
+            "| {calls:.1f} | {tokens:.0f} | {malformed:.1%} | {infra} |".format(
                 name=condition,
                 trials=len(own),
                 success=_mean(own, "success"),
@@ -97,6 +100,7 @@ def condition_table(rows: list[dict[str, Any]]) -> str:
                 calls=_mean(own, "calls"),
                 tokens=_mean(own, "total"),
                 malformed=refused / calls if calls else 0.0,
+                infra=failures(rows, condition),
             )
         )
     return "\n".join(lines)
@@ -107,7 +111,7 @@ def pass_k_table(rows: list[dict[str, Any]]) -> str:
     header = "| condition | " + " | ".join(f"pass^{k}" for k in PASS_K) + " |"
     lines = [header, "|---|" + "---|" * len(PASS_K)]
     for condition in conditions_of(rows):
-        own = [row for row in rows if str(row.get("condition", "")) == condition]
+        own = counted(rows, condition)
         numbers = [pass_k_of(own, k) for k in PASS_K]
         lines.append(f"| {condition} | " + " | ".join(f"{value:.2f}" for value in numbers) + " |")
     return "\n".join(lines)
@@ -121,8 +125,8 @@ def difference_table(rows: list[dict[str, Any]]) -> str:
     ]
     for left, right, metric in _comparisons(rows):
         difference = paired_difference(
-            [row for row in rows if str(row.get("condition", "")) == left],
-            [row for row in rows if str(row.get("condition", "")) == right],
+            counted(rows, left),
+            counted(rows, right),
             metric=metric,
         )
         lines.append(

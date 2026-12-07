@@ -4,20 +4,24 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from inspect_ai.log import EvalLog, read_eval_log
 
+from analysis import infra
 from scorers.grader import OVER_INVALIDATION, PARTIAL, STALE_USE, SUCCESS
 
 COLUMNS = (
     "instance",
+    "trial_id",
     "template",
     "kind",
     "condition",
     "model",
     "trial",
+    "attempt",
     "success",
     "stale_use",
     "over_invalidation",
@@ -26,6 +30,7 @@ COLUMNS = (
     "cached_input",
     "output",
     "reasoning",
+    "billed",
     "total",
     "calls",
     "turns",
@@ -41,7 +46,21 @@ COLUMNS = (
     "premature",
     "hit_guard",
     "wall_time",
+    "chunk",
+    "chunk_seconds",
+    "latencies",
+    "call_detail",
+    "provider_wait",
+    "stalled",
     "outcome",
+    "long_first_use",
+    "long_event_turn",
+    "long_out_of_view",
+    "long_nudged",
+    "long_growth",
+    "long_window_tokens",
+    "long_event_growth",
+    "long_track",
 )
 
 
@@ -55,14 +74,24 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
         usage = _usage(sample)
         summary = _summary_usage(store)
         flags = list(store.get("flags", []) or [])
+        wall_time = float(getattr(sample, "total_time", 0.0) or 0.0)
+        calls = _calls(sample, store)
+        detail = _call_detail(sample, wall_time)
+        intervals = _call_intervals(sample, wall_time)
+        threshold = infra.stall_seconds()
+        wait = infra.provider_wait(intervals, threshold)
+        stalled = any(infra.is_stall(call, threshold) for call in intervals)
+        cut = _hit_guard(sample)
         rows.append(
             {
                 "instance": str(metadata.get("hash", sample.id)),
+                "trial_id": str(sample.id),
                 "template": str(metadata.get("template", "")),
                 "kind": str(metadata.get("kind", "")),
                 "condition": str(metadata.get("condition", "")),
                 "model": str(log.eval.model),
                 "trial": int(sample.epoch or 1),
+                "attempt": int(metadata.get("attempt", 1) or 1),
                 "success": int(score.get(SUCCESS, 0)),
                 "stale_use": int(score.get(STALE_USE, 0)),
                 "over_invalidation": int(score.get(OVER_INVALIDATION, 0)),
@@ -71,9 +100,13 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
                 "cached_input": usage[1] + summary["cached_input"],
                 "output": usage[2] + summary["output"],
                 "reasoning": usage[3] + summary["reasoning"],
+                "billed": usage[0] + usage[1] + usage[2]
+                + summary["input"]
+                + summary["cached_input"]
+                + summary["output"],
                 "total": usage[4] + summary["input"] + summary["cached_input"]
                 + summary["output"] + summary["reasoning"],
-                "calls": _calls(sample, store) + int(store.get("summary_calls", 0)),
+                "calls": calls + int(store.get("summary_calls", 0)),
                 "turns": int(store.get("turns", 0)),
                 "tool_calls": len(flags),
                 "refused": _refused(flags),
@@ -85,9 +118,26 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
                 "depth": int(metadata.get("depth", 0)),
                 "on_time": _on_time(store),
                 "premature": int(store.get("premature", 0)),
-                "hit_guard": _hit_guard(sample),
-                "wall_time": float(getattr(sample, "total_time", 0.0) or 0.0),
-                "outcome": _outcome(score),
+                "hit_guard": cut,
+                "wall_time": wall_time,
+                "chunk": _chunk_of(log),
+                "chunk_seconds": _chunk_seconds(log),
+                "latencies": [call["seconds"] for call in detail],
+                "call_detail": detail,
+                "provider_wait": wait,
+                "stalled": stalled,
+                "outcome": str(store.get("long_outcome") or "")
+                or infra.outcome_label(
+                    score, infra.is_infrastructure(bool(cut), wall_time, wait, stalled)
+                ),
+                "long_first_use": int(store.get("long_first_use", 0) or 0),
+                "long_event_turn": int(store.get("long_event_turn", 0) or 0),
+                "long_out_of_view": int(store.get("long_out_of_view", 0) or 0),
+                "long_nudged": int(store.get("long_nudged", 0) or 0),
+                "long_growth": int(store.get("long_growth", 0) or 0),
+                "long_window_tokens": int(store.get("long_window_tokens", 0) or 0),
+                "long_event_growth": int(store.get("long_event_growth", 0) or 0),
+                "long_track": int(store.get("long_track", 0) or 0),
             }
         )
     return rows
@@ -181,6 +231,55 @@ def _model_events(sample: Any) -> list[Any]:
     ]
 
 
+def _call_intervals(sample: Any, wall_time: float) -> list[infra.Call]:
+    """When each model call of a trial started and ended, and what it sent.
+
+    A call that answered carries its own duration. A call that was still waiting
+    when the trial ended carries the wait: the trial was held up by the provider
+    until the guard cut it. A call that produced nothing at all is a call the
+    provider never answered.
+    """
+    calls: list[infra.Call] = []
+    for event in _model_events(sample):
+        start = float(getattr(event, "working_start", 0.0) or 0.0)
+        working = getattr(event, "working_time", None)
+        answered = working is not None
+        end = start + float(working or 0.0) if answered else wall_time
+        usage = getattr(getattr(event, "output", None), "usage", None)
+        tokens_in, cached, output, reasoning = _usage_of(usage)
+        calls.append(
+            infra.Call(start, end, answered, bool(tokens_in + cached + output + reasoning))
+        )
+    return calls
+
+
+def _call_detail(sample: Any, wall_time: float) -> list[dict[str, Any]]:
+    """Every model call of a trial: how long it took and what it cost.
+
+    The prompt of a call is the whole history the provider was sent, so the
+    series of the prompts is the growth of the history and of the state message.
+    The visible output is what the provider wrote besides its reasoning.
+    """
+    detail: list[dict[str, Any]] = []
+    events = _model_events(sample)
+    for event, call in zip(events, _call_intervals(sample, wall_time), strict=True):
+        usage = getattr(getattr(event, "output", None), "usage", None)
+        tokens_in, cached, output, reasoning = _usage_of(usage)
+        detail.append(
+            {
+                "seconds": round(call.seconds, 3),
+                "answered": call.answered,
+                "prompt": tokens_in + cached,
+                "input": tokens_in,
+                "cached": cached,
+                "output": output,
+                "reasoning": reasoning,
+                "visible": max(0, output - reasoning),
+            }
+        )
+    return detail
+
+
 def _call_usage(event: Any) -> tuple[int, int, int, int]:
     """The tokens of one model call."""
     usage = getattr(getattr(event, "output", None), "usage", None)
@@ -250,12 +349,29 @@ def _hit_guard(sample: Any) -> str:
     return str(getattr(limit, "type", "guard"))
 
 
-def _outcome(score: dict[str, Any]) -> str:
-    """The label of a trial."""
-    if int(score.get(SUCCESS, 0)):
-        return "success"
-    if int(score.get(STALE_USE, 0)):
-        return "stale_use"
-    if int(score.get(OVER_INVALIDATION, 0)):
-        return "over_invalidation"
-    return "failure"
+def _chunk_of(log: EvalLog) -> str:
+    """The chunk a trial belongs to, so the rows of a chunk can be told apart."""
+    location = getattr(log, "location", "") or ""
+    return Path(str(location)).stem
+
+
+def _chunk_seconds(log: EvalLog) -> float:
+    """How long the chunk of a trial ran, so the throughput can be measured."""
+    stats = getattr(log, "stats", None)
+    started = _moment(getattr(stats, "started_at", None))
+    completed = _moment(getattr(stats, "completed_at", None))
+    if started is None or completed is None:
+        return 0.0
+    return float((completed - started).total_seconds())
+
+
+def _moment(value: Any) -> datetime | None:
+    """A moment of a log, which is a datetime or the text of one."""
+    if isinstance(value, datetime):
+        return value
+    if isinstance(value, str) and value:
+        try:
+            return datetime.fromisoformat(value)
+        except ValueError:
+            return None
+    return None

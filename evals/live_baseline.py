@@ -20,14 +20,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from inspect_ai import eval_set
+from inspect_ai import Task, eval_set
 from inspect_ai.dataset import Sample
-from inspect_ai.model import GenerateConfig
+from inspect_ai.model import GenerateConfig, Model
 
+from analysis import infra, long_check, tokens
 from analysis.exporter import logs_in, rows_from_log
 from analysis.gates import gates, summary
 from analysis.plan import plan
-from analysis.stage_report import baseline_report, long_track_report
+from analysis.stage_report import baseline_report, long_track_report, prediction_section
 from config.env import load_env
 from config.study import load_study, study_hash
 from config.study import models as model_table
@@ -84,9 +85,36 @@ class Outcome:
     rows: list[dict[str, Any]] = field(default_factory=list)
 
 
-def stages() -> dict[str, Stage]:
-    """The stages of round 0, as the study settings name them."""
-    train = tuple(name for name in split_names("train") if name in registry())
+def stages(split: str = "train") -> dict[str, Stage]:
+    """The stages of round 0, as the study settings name them.
+
+    The train split is the one the live stages of round 0 ran. Another split is
+    named in the logs of its own, so a run over it cannot mix its trials with
+    the trials of the train split.
+    """
+    every = _stages(split)
+    if split == "train":
+        return every
+    return {
+        name: Stage(
+            f"{split}-{stage.name}",
+            stage.templates,
+            stage.kinds,
+            stage.instances,
+            stage.epochs,
+            stage.conditions,
+            stage.window,
+            stage.call_cap,
+            stage.half,
+            stage.limit,
+        )
+        for name, stage in every.items()
+    }
+
+
+def _stages(split: str) -> dict[str, Stage]:
+    """The stages of round 0, over the templates of a split."""
+    train = tuple(name for name in split_names(split) if name in registry())
     return {
         "1": Stage("stage1", train, KINDS, 1, 1),
         "2": Stage("stage2", train, KINDS, 2, 1),
@@ -141,6 +169,20 @@ def generate_config(concurrency: int) -> GenerateConfig:
     )
 
 
+def apply_config(task: Task, concurrency: int, on: bool = False) -> None:
+    """The configuration of the calls of a chunk, when the run asks for it.
+
+    A task carries its configuration in `config`. The runner used to set
+    `generate_config`, a name Inspect does not read: the limit of the output and
+    the limit of the concurrency never reached the provider, and the calls wrote
+    as much as the model wanted. The setting is opt-in, because it changes what
+    the model is asked to write.
+    """
+    config = generate_config(concurrency)
+    if on:
+        task.config = config
+
+
 def model_string(name: str = "minimax") -> str:
     """The model string of a model of the table."""
     row = {str(item["name"]): item for item in model_table()}[name]
@@ -189,19 +231,29 @@ def run_stage(
     stage: Stage,
     resume: bool = False,
     concurrency: int = CONCURRENCY[0],
-    model: str = "",
+    model: str | Model = "",
+    rerun_infra: bool = False,
+    apply_the_config: bool = False,
+    watch_events: bool = False,
 ) -> Outcome:
-    """Run a stage in chunks, stopping on a rate limit, a usage limit or a cap."""
+    """Run a stage in chunks, stopping on a rate limit, a usage limit or a cap.
+
+    With `rerun_infra` the stage runs the trials the provider cut short again, and
+    nothing else: the earlier attempt stays in the log, the new one carries the
+    attempt number, and a trial is run at most three times. With
+    `apply_the_config` the limits of the study reach the provider. With
+    `watch_events` a refusal of the provider stops the run, even when the trial
+    itself did not fail.
+    """
     held = _lock_held()
     if held:
         raise RuntimeError(f"another live run holds the lock (process {held})")
     _take_lock()
     stage.log_path.mkdir(parents=True, exist_ok=True)
     samples = queue(stage)
-    done = _done(stage.log_path) if resume else set()
-    pending = [sample for sample in samples if str(sample.id) not in done]
+    pending = _pending(stage, samples, resume, rerun_infra)
     outcome = Outcome(stage.name, 0, 0, 0)
-    model = model or model_string()
+    chosen: str | Model = model if model else model_string()
     outcome.chunks = _chunks_done(stage.log_path)
     while pending:
         chunk = pending[:CHUNK]
@@ -211,10 +263,10 @@ def run_stage(
         if stage.window:
             os.environ["STATEKERNEL_WINDOW"] = str(stage.window)
         task = mixed_task(chunk, stage.epochs)
-        task.generate_config = generate_config(concurrency)
+        apply_config(task, concurrency, apply_the_config)
         eval_set(
             task,
-            model=model,
+            model=chosen,
             log_dir=str(chunk_path),
             display="none",
             max_samples=len(chunk),
@@ -227,8 +279,8 @@ def run_stage(
         outcome.calls = sum(int(item.get("calls", 0)) for item in rows)
         outcome.tokens = sum(int(item.get("total", 0)) for item in rows)
         outcome.concurrency = concurrency
-        pending = [sample for sample in pending if str(sample.id) not in _done(stage.log_path)]
-        if _rate_limited(stage.log_path):
+        pending = _still_pending(stage, pending, rerun_infra)
+        if _rate_limited(stage.log_path, watch_events):
             outcome.rate_limited = True
             outcome.stopped = "the provider rate limited or capped the run"
             break
@@ -237,9 +289,72 @@ def run_stage(
             break
         if not _errors(stage.log_path) and not _cut_by_a_guard(stage.log_path):
             concurrency = min(concurrency + 1, CONCURRENCY[1])
-    _manifest(stage, model, outcome)
+    _manifest(stage, chosen, outcome)
     _give_lock_back()
     return outcome
+
+
+def _pending(
+    stage: Stage, samples: list[Sample], resume: bool, rerun_infra: bool
+) -> list[Sample]:
+    """The trials of a stage that this run has to make."""
+    done = _done(stage.log_path) if resume else set()
+    pending = [sample for sample in samples if str(sample.id) not in done]
+    if not rerun_infra:
+        return pending
+    retries = _infra_retries(stage, samples)
+    known = {str(sample.id) for sample in retries}
+    return retries + [sample for sample in pending if str(sample.id) not in known]
+
+
+def _infra_retries(stage: Stage, samples: list[Sample]) -> list[Sample]:
+    """The trials the provider cut short, with the attempt number they get now.
+
+    A trial that has already been run three times is not run again: the provider
+    does not get more than three chances at a trial.
+    """
+    rows = _rows(stage.log_path)
+    failed = {str(row.get("trial_id", "")) for row in rows if row.get("outcome") == infra.OUTCOME}
+    attempts = _attempts(stage.log_path)
+    retries: list[Sample] = []
+    for sample in samples:
+        trial = str(sample.id)
+        if trial not in failed:
+            continue
+        if attempts.get(trial, 0) >= infra.max_attempts():
+            continue
+        retries.append(_with_attempt(sample, attempts.get(trial, 0) + 1))
+    return retries
+
+
+def _with_attempt(sample: Sample, attempt: int) -> Sample:
+    """The sample of a trial, with the attempt number it is run under."""
+    metadata = dict(sample.metadata or {})
+    metadata["attempt"] = attempt
+    return sample.model_copy(update={"metadata": metadata})
+
+
+def _attempts(log_path: Path) -> dict[str, int]:
+    """How many times each trial of a stage has been run."""
+    counts: dict[str, int] = {}
+    for log in _logs(log_path):
+        for sample in log.samples or []:
+            trial = str(sample.id)
+            counts[trial] = counts.get(trial, 0) + 1
+    return counts
+
+
+def _still_pending(stage: Stage, pending: list[Sample], rerun_infra: bool) -> list[Sample]:
+    """The trials of a chunk that still have to be run.
+
+    A rerun gives every trial one more attempt and stops there: the provider does
+    not get the whole budget of attempts in one go, and a trial that the provider
+    cuts short again is picked up by the next rerun.
+    """
+    if rerun_infra:
+        return []
+    done = _done(stage.log_path)
+    return [sample for sample in pending if str(sample.id) not in done]
 
 
 def _logs(log_path: Path) -> list[Any]:
@@ -273,8 +388,13 @@ def _done(log_path: Path) -> set[str]:
     return {str(sample.id) for log in _logs(log_path) for sample in (log.samples or [])}
 
 
-def _errors(log_path: Path) -> list[str]:
-    """The errors the logs of a stage hold."""
+def _errors(log_path: Path, events: bool = False) -> list[str]:
+    """The errors the logs of a stage hold.
+
+    The errors of the model calls are read too when the run watches them: the
+    provider can refuse a call without the trial failing, and a run that has to
+    stop on a refusal has to see it.
+    """
     found: list[str] = []
     for log in _logs(log_path):
         if log.error is not None:
@@ -282,12 +402,18 @@ def _errors(log_path: Path) -> list[str]:
         for sample in log.samples or []:
             if sample.error is not None:
                 found.append(str(sample.error))
+            if not events:
+                continue
+            for event in getattr(sample, "events", None) or []:
+                error = getattr(event, "error", None)
+                if error:
+                    found.append(str(error))
     return found
 
 
-def _rate_limited(log_path: Path) -> bool:
+def _rate_limited(log_path: Path, events: bool = False) -> bool:
     """True when a log of the stage holds a rate limit or a usage limit."""
-    return _rate_limited_in(_errors(log_path))
+    return _rate_limited_in(_errors(log_path, events))
 
 
 def _rate_limited_in(texts: list[str]) -> bool:
@@ -316,7 +442,7 @@ def _cap_reached(outcome: Outcome, stage: Stage) -> bool:
     return outcome.calls >= int(MAX_CALLS * STOP_SHARE)
 
 
-def _manifest(stage: Stage, model: str, outcome: Outcome) -> dict[str, Any]:
+def _manifest(stage: Stage, model: str | Model, outcome: Outcome) -> dict[str, Any]:
     """The manifest of a stage: what is done, what is not, and how to resume."""
     done = sorted(_done(stage.log_path))
     queued = [str(sample.id) for sample in queue(stage)]
@@ -326,11 +452,16 @@ def _manifest(stage: Stage, model: str, outcome: Outcome) -> dict[str, Any]:
         stage.log_path / "manifest.json", done, not_done, study_hash(settings)
     )
     manifest["stage"] = stage.name
-    manifest["model"] = model
+    manifest["model"] = model if isinstance(model, str) else str(model)
     manifest["calls"] = outcome.calls
     manifest["tokens"] = outcome.tokens
     manifest["stopped"] = outcome.stopped
+    manifest["attempts"] = _attempts(stage.log_path)
+    manifest["max_attempts"] = infra.max_attempts()
     manifest["resume"] = f"python -m live_baseline --stage {stage.name} --resume"
+    manifest["rerun_infra"] = (
+        f"python -m live_baseline --stage {stage.name} --rerun-infra"
+    )
     (stage.log_path / "manifest.json").write_text(
         json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8"
     )
@@ -383,7 +514,16 @@ def report(stage_names: tuple[str, ...] = ("1", "2", "3", "long")) -> str:
     long_rows = rows_by_stage.get("long", [])
     if long_rows:
         summaries = sum(int(row.get("summary_calls", 0)) for row in long_rows)
+        events = sum(1 for row in long_rows if int(row.get("long_event_turn", 0) or 0) > 0)
+        out = sum(1 for row in long_rows if int(row.get("long_out_of_view", 0) or 0) > 0)
         parts.extend(["## The long track check", "", long_track_report(long_rows), ""])
+        parts.extend(
+            [
+                f"The change arrived in {events} of the {len(long_rows)} trials, and the old "
+                f"value left the view in {out} of them.",
+                "",
+            ]
+        )
         if not summaries:
             parts.extend(
                 [
@@ -394,8 +534,25 @@ def report(stage_names: tuple[str, ...] = ("1", "2", "3", "long")) -> str:
                 ]
             )
     parts.extend(_excluded_note())
+    parts.extend(_predictions(rows_by_stage))
     parts.extend(_findings(rows_by_stage))
     return "\n".join(parts)
+
+
+def _predictions(rows_by_stage: dict[str, list[dict[str, Any]]]) -> list[str]:
+    """What every stage would cost again, at the throughput that was observed."""
+    parts: list[str] = []
+    every = stages()
+    for name, rows in rows_by_stage.items():
+        stage = every.get(name)
+        if stage is None:
+            continue
+        samples = queue(stage)
+        trials = {
+            condition: len(samples) // len(stage.conditions) for condition in stage.conditions
+        }
+        parts.append(prediction_section(rows, trials))
+    return parts
 
 
 def _findings(rows_by_stage: dict[str, list[dict[str, Any]]]) -> list[str]:
@@ -404,7 +561,7 @@ def _findings(rows_by_stage: dict[str, list[dict[str, Any]]]) -> list[str]:
     if not rows:
         return []
     cut = [row for row in rows if row.get("hit_guard")]
-    stalled = [row for row in cut if int(row.get("total", 0)) == 0]
+    failed = [row for row in cut if str(row.get("outcome", "")) == infra.OUTCOME]
     calls = sum(int(row.get("calls", 0)) for row in rows)
     tool_calls = sum(int(row.get("tool_calls", 0)) for row in rows)
     refused = sum(int(row.get("refused", 0)) for row in rows)
@@ -414,10 +571,11 @@ def _findings(rows_by_stage: dict[str, list[dict[str, Any]]]) -> list[str]:
         f"The malformed rate of the stage is {refused} of {tool_calls} tool calls "
         f"({refused / tool_calls:.1%}), under the ten per cent the gate asks for.",
         "",
-        f"{len(cut)} of the {len(rows)} trials were cut by the runaway guard, and "
-        f"{len(stalled)} of them never received an answer at all: the calls waited "
-        "for their turn at the endpoint and the guard of the trial cut them. The "
-        "concurrency of the run is now only raised while the guard stays quiet.",
+        f"{len(cut)} of the {len(rows)} trials were cut by the runaway guard. "
+        f"{len(failed)} of them were cut while the provider was not answering: they are "
+        "infrastructure errors, they are not counted in the tables above, and the "
+        "runner can run them again with --rerun-infra. The other "
+        f"{len(cut) - len(failed)} were cut by the agent, which ran out of tokens.",
         "",
         f"The stage spent {calls} model calls on {len(rows)} trials.",
         "",
@@ -445,8 +603,8 @@ def _plan_against_actual(rows_by_stage: dict[str, list[dict[str, Any]]]) -> str:
             * len(stage.conditions)
         )
         calls = sum(int(row.get("calls", 0)) for row in rows)
-        tokens = sum(int(row.get("total", 0)) for row in rows)
-        calls_per_trial, tokens_per_trial = _dry_run_estimate()
+        tokens = sum(int(row.get("billed", 0)) for row in rows)
+        calls_per_trial, tokens_per_trial = _estimates()
         planned_calls = planned_trials * calls_per_trial
         lines.append(
             f"| {name} | {planned_trials} | {len(rows)} | {planned_calls:.0f} | {calls} | "
@@ -461,14 +619,47 @@ def _dry_run_estimate() -> tuple[float, float]:
     The token counts of an offline run are the harness's own estimate, not a
     provider's: they say how the prompt grows, not what a provider will bill.
     """
-    rows: list[dict[str, Any]] = []
-    for log in logs_in(LOGS.parent / "dry" / "oracle"):
-        rows.extend(rows_from_log(log))
+    rows = _dry_run_rows()
     if not rows:
         return 6.5, 9000.0
     calls = sum(float(row.get("calls", 0.0)) for row in rows) / len(rows)
     tokens = sum(float(row.get("total", 0.0)) for row in rows) / len(rows)
     return calls, tokens
+
+
+def _dry_run_rows() -> list[dict[str, Any]]:
+    """The rows of the dry run with the oracle."""
+    rows: list[dict[str, Any]] = []
+    for log in logs_in(LOGS.parent / "dry" / "oracle"):
+        rows.extend(rows_from_log(log))
+    return rows
+
+
+def _estimate_rows(stage: Stage) -> list[dict[str, Any]]:
+    """The rows the plan of a stage is estimated from.
+
+    The estimates come from the live trials that ran after the output limit was
+    put in the request, and not from the dry run with the oracle: the counts of
+    an offline run are the harness's own estimate, not a provider's. A trial a
+    guard cut is left out: it says what the guard does, not what a trial costs.
+    """
+    own = tokens.estimate_rows(_rows(stage.log_path))
+    if own:
+        return own
+    live = tokens.estimate_rows(_rows(stages()["1"].log_path))
+    if live:
+        return live
+    return tokens.estimate_rows(_dry_run_rows())
+
+
+def _estimates() -> tuple[float, float]:
+    """The calls and the tokens a trial costs, from the trials that ran live."""
+    rows = _estimate_rows(stages()["1"])
+    if not rows:
+        return _dry_run_estimate()
+    calls = sum(float(row.get("calls", 0.0)) for row in rows) / len(rows)
+    tokens_ = sum(float(row.get("billed", 0.0)) for row in rows) / len(rows)
+    return calls, tokens_
 
 
 def _excluded_note() -> list[str]:
@@ -492,17 +683,40 @@ def main() -> None:
     """Run a stage of the baseline from the command line."""
     parser = argparse.ArgumentParser(description="Run a stage of the live baseline.")
     parser.add_argument("--stage", default="1")
+    parser.add_argument(
+        "--split",
+        default="train",
+        help="the split of the library to run; the live stages of round 0 ran the train one",
+    )
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument(
+        "--rerun-infra",
+        action="store_true",
+        help="run the trials the provider cut short again, and nothing else",
+    )
+    parser.add_argument(
+        "--apply-config",
+        action="store_true",
+        help="put the limits of the study in the request the provider receives",
+    )
     parser.add_argument("--concurrency", type=int, default=CONCURRENCY[0])
     parser.add_argument("--model", default="", help="the model of the table to run")
     parser.add_argument("--plan", action="store_true", help="print the plan and stop")
     parser.add_argument("--report", action="store_true", help="write the report and stop")
+    parser.add_argument(
+        "--long-check",
+        action="store_true",
+        help="run the long track against a real model and say whether it measured anything",
+    )
     args = parser.parse_args()
     load_env()
     study = dict(load_study().get("study", {}))
     STOPPER.grace_seconds = float(study.get("grace_seconds", 60))
     STOPPER.install()
-    stage = stages()[args.stage]
+    if args.long_check:
+        _long_check(args.model)
+        return
+    stage = stages(args.split)[args.stage]
     if args.plan:
         print(plan_of(stage))
         return
@@ -511,7 +725,14 @@ def main() -> None:
         path.write_text(report(), encoding="utf-8")
         print(f"wrote {path}")
         return
-    outcome = run_stage(stage, args.resume, args.concurrency, args.model)
+    outcome = run_stage(
+        stage,
+        args.resume,
+        args.concurrency,
+        args.model,
+        args.rerun_infra,
+        args.apply_config,
+    )
     print(
         f"{outcome.stage}: {outcome.trials} trials, {outcome.calls} calls, "
         f"{outcome.tokens} tokens, concurrency {outcome.concurrency}"
@@ -522,8 +743,40 @@ def main() -> None:
     print(summary(gates(outcome.rows)))
 
 
+def _long_check(model: str) -> None:
+    """The long check: a run of the long track that says whether it measured anything.
+
+    The run is held to eighty calls, and it stops at the first refusal of the
+    provider. The report says whether the old value was out of the view of the
+    model when the change arrived, whether the summary of the condition C was
+    called, and whether the change arrived late enough. It fails loudly when
+    any of the three did not happen.
+    """
+    stage = Stage(
+        "long-check",
+        tuple(name for name in split_names("train") if name in registry()),
+        ("F",),
+        1,
+        1,
+        ("n", "c", "t", "k"),
+        window=12,
+        call_cap=80,
+        limit=8,
+    )
+    outcome = run_stage(stage, False, CONCURRENCY[0], model, False, False, True)
+    rows = outcome.rows
+    text = long_check.report(rows)
+    path = LOGS.parent / "long_check.md"
+    path.write_text(text, encoding="utf-8")
+    print(text)
+    print(f"wrote {path}")
+    if not long_check.passed(rows):
+        print("the long check FAILED: the long track measured nothing")
+        raise SystemExit(1)
+
+
 def plan_of(stage: Stage) -> str:
-    """The plan of a stage: its trials, and what the dry run says they cost."""
+    """The plan of a stage: its trials, and what the trials that ran say they cost."""
     samples = queue(stage)
     trials = {condition: len(samples) // len(stage.conditions) for condition in stage.conditions}
     return "\n".join(
@@ -533,7 +786,7 @@ def plan_of(stage: Stage) -> str:
             f"Templates: {', '.join(stage.templates)}. Kinds: {', '.join(stage.kinds)}. "
             f"Instances per kind: {stage.instances}. Epochs: {stage.epochs}.",
             "",
-            plan(_rows(stage.log_path), trials),
+            plan(_estimate_rows(stage), trials),
         ]
     )
 

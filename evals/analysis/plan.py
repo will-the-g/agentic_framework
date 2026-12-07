@@ -15,7 +15,11 @@ from analysis.gates import conditions_of
 
 
 def plan(rows: list[dict[str, Any]], trials: dict[str, int]) -> str:
-    """The calls and the tokens a live run would spend, per condition."""
+    """The calls and the tokens a live run would spend, per condition.
+
+    The tokens are the ones the provider bills: the prompt and the completion.
+    The reasoning is inside the completion, so it is not counted twice.
+    """
     lines = [
         "| condition | trials | calls per trial | tokens per trial | calls | tokens |",
         "|---|---|---|---|---|---|",
@@ -26,7 +30,7 @@ def plan(rows: list[dict[str, Any]], trials: dict[str, int]) -> str:
         own = [row for row in rows if str(row.get("condition", "")) == condition]
         count = int(trials.get(condition, 0))
         calls = _mean(own, "calls")
-        tokens = _mean(own, "total")
+        tokens = _mean(own, "billed")
         total_calls += calls * count
         total_tokens += tokens * count
         lines.append(

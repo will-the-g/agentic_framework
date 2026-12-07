@@ -546,7 +546,11 @@ templates:
     question: "The job took {items} {items_word}. Read the hourly rate and how many hours were worked, place the timesheet, and give what the work costs. Answer with the fields value (the cost) and count (the number of {items_word})."
 
 # The splits of the study. The train split is the three the harness was built on:
-# they are the ones the smoke runs and the quick runs use. The held-out split is
-# the rest of the library, and it is where a finished study is checked.
+# they are the ones the smoke runs and the quick runs use, and the ones the live
+# stages of round 0 ran. The held-out split is the rest of the library, and it is
+# where a finished study is checked. The admitted split is every template the
+# battery admits: a later run can pick it up with `--split admitted`, and it
+# does not change the split the live stages are using.
 splits:
   train: [trip_budget, meeting_schedule, shipping_cost]
+  admitted: [trip_budget, meeting_schedule, shipping_cost, trip_distance, trip_fares, cheapest_leg, latest_arrival, meeting_travel, parcel_weight, courier_post, fuel_cost, print_job, catering_order, catering_total, bakery_order, ticket_booking, laundry_service, battery_pack, stock_value, stock_left, budget_left, payroll, biggest_hall, smallest_room, water_usage, donation_total, hourly_total]
