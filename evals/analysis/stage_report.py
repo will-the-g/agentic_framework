@@ -37,8 +37,9 @@ def token_section(rows: list[dict[str, Any]]) -> str:
     parts = [
         "## The tokens",
         "",
-        "The reasoning is inside the completion the provider counts, so a row that adds",
-        "the two counts them twice. The billed column is what the provider charged.",
+        "The reasoning is inside the completion the provider counts, so the total of a",
+        "call is the prompt and the completion, and the reasoning is a part of the",
+        "completion and not a part on top of it.",
         "",
         token_table(rows),
         "",

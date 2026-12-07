@@ -11,6 +11,7 @@ from typing import Any
 from inspect_ai.log import EvalLog, read_eval_log
 
 from analysis import infra
+from config.study import model_name_of, reasoning_in_output
 from scorers.grader import OVER_INVALIDATION, PARTIAL, STALE_USE, SUCCESS
 
 COLUMNS = (
@@ -67,6 +68,7 @@ COLUMNS = (
 def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
     """One row per trial of a log."""
     rows: list[dict[str, Any]] = []
+    reasoning_separate = not reasoning_in_output(model_name_of(str(log.eval.model)))
     for sample in log.samples or []:
         score = _score(sample)
         metadata = sample.metadata or {}
@@ -82,6 +84,7 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
         wait = infra.provider_wait(intervals, threshold)
         stalled = any(infra.is_stall(call, threshold) for call in intervals)
         cut = _hit_guard(sample)
+        reasoning = usage[3] + summary["reasoning"]
         rows.append(
             {
                 "instance": str(metadata.get("hash", sample.id)),
@@ -99,13 +102,16 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
                 "input": usage[0] + summary["input"],
                 "cached_input": usage[1] + summary["cached_input"],
                 "output": usage[2] + summary["output"],
-                "reasoning": usage[3] + summary["reasoning"],
+                "reasoning": reasoning,
                 "billed": usage[0] + usage[1] + usage[2]
                 + summary["input"]
                 + summary["cached_input"]
                 + summary["output"],
-                "total": usage[4] + summary["input"] + summary["cached_input"]
-                + summary["output"] + summary["reasoning"],
+                "total": usage[0] + usage[1] + usage[2]
+                + summary["input"]
+                + summary["cached_input"]
+                + summary["output"]
+                + (reasoning if reasoning_separate else 0),
                 "calls": calls + int(store.get("summary_calls", 0)),
                 "turns": int(store.get("turns", 0)),
                 "tool_calls": len(flags),
