@@ -21,7 +21,7 @@ from typing import Any
 from analysis.exporter import rows_from_log_file
 
 ROOT = Path(__file__).resolve().parents[1]
-VOLATILE = ("wall_time",)
+VOLATILE = ("wall_time", "latencies", "call_detail", "chunk", "chunk_seconds")
 
 SCRIPT = '''
 import sys

@@ -11,10 +11,13 @@ Guarantees guarded here:
 
 from __future__ import annotations
 
+from inspect_ai import Task
+
 from live_baseline import (
     KINDS,
     QUEUE_SEED,
     _rate_limited_in,
+    apply_config,
     queue,
     stages,
 )
@@ -70,3 +73,22 @@ def test_a_rate_limit_is_seen_in_the_text_of_an_error() -> None:
 
 def test_the_queue_seed_is_fixed() -> None:
     assert QUEUE_SEED == 20261205
+
+
+def test_the_configuration_of_a_run_is_off_by_default() -> None:
+    """A run under way keeps the behaviour it started with."""
+    task = Task(name="t")
+
+    apply_config(task, 4)
+
+    assert task.config.max_tokens is None
+
+
+def test_the_limits_of_the_study_reach_the_provider_when_asked() -> None:
+    """The configuration of a task is `config`, and that is the one Inspect reads."""
+    task = Task(name="t")
+
+    apply_config(task, 4, on=True)
+
+    assert task.config.max_tokens == 4096
+    assert task.config.max_connections == 4

@@ -13,10 +13,77 @@ from typing import Any
 from analysis.gates import conditions_of, gates, summary
 from analysis.infra import counted, failures, note
 from analysis.stats import paired_difference
+from analysis.tokens import (
+    OUTPUT_LIMIT,
+    estimate_rows,
+    growth_table,
+    limit_table,
+    over_limit,
+    prediction,
+    throughput,
+    token_table,
+    written,
+)
 
 BUDGETS = (4, 8, 12, 16, 20, 25)
 STATE_CONDITIONS = ("k", "k-", "s")
 PAIRS = (("k", "t"), ("s", "t"))
+
+
+def token_section(rows: list[dict[str, Any]]) -> str:
+    """The token accounting of a stage: what it cost and what made it cost that."""
+    over = over_limit(rows)
+    written_tokens = written(rows)
+    parts = [
+        "## The tokens",
+        "",
+        "The reasoning is inside the completion the provider counts, so a row that adds",
+        "the two counts them twice. The billed column is what the provider charged.",
+        "",
+        token_table(rows),
+        "",
+        "### The growth of the prompt",
+        "",
+        "The prompt of a call is the whole history the provider was sent, so the growth",
+        "of the prompt is the growth of the history and of the state message.",
+        "",
+        growth_table(rows),
+        "",
+        "### The output limit",
+        "",
+        limit_table(rows),
+        "",
+        f"The study names a limit of {OUTPUT_LIMIT} output tokens a call. The calls that",
+        f"wrote past it wrote {over} tokens over it, which is "
+        f"{over / written_tokens:.0%} of everything the calls wrote."
+        if written_tokens
+        else "The study names a limit of 4096 output tokens a call. No call wrote past it.",
+        "",
+    ]
+    return "\n".join(parts)
+
+
+def prediction_section(rows: list[dict[str, Any]], trials: dict[str, int]) -> str:
+    """What a run of the given trials would cost, at the throughput observed."""
+    kept = estimate_rows(rows)
+    per_minute = throughput(rows)
+    forecast = prediction(kept, trials, per_minute)
+    lines = [
+        "## What the next run would cost",
+        "",
+        "The estimates come from the trials of this stage that measured the agent, and",
+        "the hours from the throughput the run was observed to make its calls at.",
+        "",
+        "| trials | calls | tokens billed | hours |",
+        "|---|---|---|---|",
+        f"| {sum(trials.values())} | {forecast['calls']:.0f} | {forecast['tokens']:.0f} | "
+        f"{forecast['hours']:.1f} |",
+        "",
+        f"The run made {per_minute:.1f} calls a minute over the chunks that a guard did",
+        "not cut.",
+        "",
+    ]
+    return "\n".join(lines)
 
 
 def baseline_report(
@@ -79,6 +146,8 @@ def stage_report(rows: list[dict[str, Any]], name: str) -> str:
         budget_table(rows),
         "",
         difference_table(rows),
+        "",
+        token_section(rows),
         "",
         "## The gates",
         "",

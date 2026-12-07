@@ -60,6 +60,23 @@ def test_the_columns_are_separate_and_the_total_is_their_sum() -> None:
     assert row["total"] == 1 + 1200 + 300 + 120
 
 
+def test_the_billed_tokens_are_the_prompt_and_the_completion() -> None:
+    """The reasoning is inside the completion, so it is not billed twice."""
+    sample = _sample(
+        _usage(
+            input_tokens=1,
+            input_tokens_cache_read=1200,
+            input_tokens_cache_write=0,
+            output_tokens=300,
+            reasoning_tokens=120,
+        )
+    )
+
+    row = rows_from_log(_log(sample))[0]
+
+    assert row["billed"] == 1 + 1200 + 300
+
+
 def test_the_cached_tokens_are_counted_once() -> None:
     sample = _sample(
         _usage(

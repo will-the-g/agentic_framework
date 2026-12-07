@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +30,7 @@ COLUMNS = (
     "cached_input",
     "output",
     "reasoning",
+    "billed",
     "total",
     "calls",
     "turns",
@@ -44,7 +46,10 @@ COLUMNS = (
     "premature",
     "hit_guard",
     "wall_time",
+    "chunk",
+    "chunk_seconds",
     "latencies",
+    "call_detail",
     "provider_wait",
     "outcome",
 )
@@ -62,6 +67,7 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
         flags = list(store.get("flags", []) or [])
         wall_time = float(getattr(sample, "total_time", 0.0) or 0.0)
         calls = _calls(sample, store)
+        detail = _call_detail(sample, wall_time)
         wait = infra.provider_wait(_call_intervals(sample, wall_time), infra.stall_seconds())
         cut = _hit_guard(sample)
         rows.append(
@@ -82,6 +88,10 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
                 "cached_input": usage[1] + summary["cached_input"],
                 "output": usage[2] + summary["output"],
                 "reasoning": usage[3] + summary["reasoning"],
+                "billed": usage[0] + usage[1] + usage[2]
+                + summary["input"]
+                + summary["cached_input"]
+                + summary["output"],
                 "total": usage[4] + summary["input"] + summary["cached_input"]
                 + summary["output"] + summary["reasoning"],
                 "calls": calls + int(store.get("summary_calls", 0)),
@@ -98,7 +108,10 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
                 "premature": int(store.get("premature", 0)),
                 "hit_guard": cut,
                 "wall_time": wall_time,
-                "latencies": _latencies(sample, wall_time),
+                "chunk": _chunk_of(log),
+                "chunk_seconds": _chunk_seconds(log),
+                "latencies": [call["seconds"] for call in detail],
+                "call_detail": detail,
                 "provider_wait": wait,
                 "outcome": infra.outcome_label(
                     score, infra.is_infrastructure(bool(cut), wall_time, wait)
@@ -213,9 +226,31 @@ def _call_intervals(sample: Any, wall_time: float) -> list[infra.Call]:
     return calls
 
 
-def _latencies(sample: Any, wall_time: float) -> list[float]:
-    """The seconds each model call of a trial took."""
-    return [round(call.seconds, 3) for call in _call_intervals(sample, wall_time)]
+def _call_detail(sample: Any, wall_time: float) -> list[dict[str, Any]]:
+    """Every model call of a trial: how long it took and what it cost.
+
+    The prompt of a call is the whole history the provider was sent, so the
+    series of the prompts is the growth of the history and of the state message.
+    The visible output is what the provider wrote besides its reasoning.
+    """
+    detail: list[dict[str, Any]] = []
+    events = _model_events(sample)
+    for event, call in zip(events, _call_intervals(sample, wall_time), strict=True):
+        usage = getattr(getattr(event, "output", None), "usage", None)
+        tokens_in, cached, output, reasoning = _usage_of(usage)
+        detail.append(
+            {
+                "seconds": round(call.seconds, 3),
+                "answered": call.answered,
+                "prompt": tokens_in + cached,
+                "input": tokens_in,
+                "cached": cached,
+                "output": output,
+                "reasoning": reasoning,
+                "visible": max(0, output - reasoning),
+            }
+        )
+    return detail
 
 
 def _call_usage(event: Any) -> tuple[int, int, int, int]:
@@ -285,3 +320,31 @@ def _hit_guard(sample: Any) -> str:
     if limit is None:
         return ""
     return str(getattr(limit, "type", "guard"))
+
+
+def _chunk_of(log: EvalLog) -> str:
+    """The chunk a trial belongs to, so the rows of a chunk can be told apart."""
+    location = getattr(log, "location", "") or ""
+    return Path(str(location)).stem
+
+
+def _chunk_seconds(log: EvalLog) -> float:
+    """How long the chunk of a trial ran, so the throughput can be measured."""
+    stats = getattr(log, "stats", None)
+    started = _moment(getattr(stats, "started_at", None))
+    completed = _moment(getattr(stats, "completed_at", None))
+    if started is None or completed is None:
+        return 0.0
+    return float((completed - started).total_seconds())
+
+
+def _moment(value: Any) -> datetime | None:
+    """A moment of a log, which is a datetime or the text of one."""
+    if isinstance(value, datetime):
+        return value
+    if isinstance(value, str) and value:
+        try:
+            return datetime.fromisoformat(value)
+        except ValueError:
+            return None
+    return None
