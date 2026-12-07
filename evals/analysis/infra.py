@@ -103,9 +103,23 @@ def outcome_label(score: dict[str, Any], infrastructure: bool) -> str:
     return "failure"
 
 
-def counted(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The rows that measure the agent: the infrastructure errors are not among them."""
-    return [row for row in rows if str(row.get("outcome", "")) != OUTCOME]
+def counted(rows: list[dict[str, Any]], condition: str = "") -> list[dict[str, Any]]:
+    """The rows that measure the agent: the infrastructure errors are not among them.
+
+    With a condition named, the rows of that condition.
+    """
+    kept = [row for row in rows if str(row.get("outcome", "")) != OUTCOME]
+    if condition:
+        kept = [row for row in kept if str(row.get("condition", "")) == condition]
+    return kept
+
+
+def failures(rows: list[dict[str, Any]], condition: str = "") -> int:
+    """How many trials were infrastructure errors, of a condition when one is named."""
+    own = [row for row in rows if str(row.get("outcome", "")) == OUTCOME]
+    if condition:
+        own = [row for row in own if str(row.get("condition", "")) == condition]
+    return len(own)
 
 
 def share(rows: list[dict[str, Any]]) -> float:

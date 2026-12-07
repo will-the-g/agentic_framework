@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from analysis.gates import conditions_of, gates, summary
+from analysis.infra import counted, failures, note
 from analysis.stats import paired_difference
 
 BUDGETS = (4, 8, 12, 16, 20, 25)
@@ -45,7 +46,7 @@ def long_track_report(rows: list[dict[str, Any]]) -> str:
         "|---|---|---|---|---|---|",
     ]
     for condition in conditions_of(rows):
-        own = [row for row in rows if str(row.get("condition", "")) == condition]
+        own = counted(rows, condition)
         lines.append(
             "| {name} | {trials} | {summaries} | {calls:.1f} "
             "| {tokens:.0f} | {success:.0%} |".format(
@@ -66,6 +67,8 @@ def stage_report(rows: list[dict[str, Any]], name: str) -> str:
         f"## {name}",
         "",
         condition_table(rows),
+        "",
+        note(rows),
         "",
         refusals_table(rows),
         "",
@@ -90,11 +93,11 @@ def condition_table(rows: list[dict[str, Any]]) -> str:
     lines = [
         "| condition | trials | success | stale use (A-C) | over-invalidation (E) | malformed "
         "| world refusals | tokens per run | calls per run | guard hits | wall time "
-        "| event on time | premature |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| event on time | premature | infrastructure errors |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for condition in conditions_of(rows):
-        own = _of(rows, condition)
+        own = counted(rows, condition)
         calls = sum(int(row.get("tool_calls", 0)) for row in own)
         refused = sum(int(row.get("refused", 0)) for row in own)
         changed = [row for row in own if str(row.get("kind", "")) in ("A", "B", "C")]
@@ -102,7 +105,7 @@ def condition_table(rows: list[dict[str, Any]]) -> str:
         lines.append(
             "| {name} | {trials} | {success:.1%} | {stale:.1%} | {over:.1%} "
             "| {malformed:.1%} | {world} | {tokens:.0f} | {calls:.1f} | {guard} "
-            "| {wall:.1f} | {on_time} | {premature} |".format(
+            "| {wall:.1f} | {on_time} | {premature} | {infra} |".format(
                 name=condition,
                 trials=len(own),
                 success=_mean(own, "success"),
@@ -116,6 +119,7 @@ def condition_table(rows: list[dict[str, Any]]) -> str:
                 wall=_mean(own, "wall_time"),
                 on_time=_share(own, "on_time"),
                 premature=sum(1 for row in own if int(row.get("premature", 0))),
+                infra=failures(rows, condition),
             )
         )
     return "\n".join(lines)
@@ -128,7 +132,7 @@ def refusals_table(rows: list[dict[str, Any]]) -> str:
         if condition not in STATE_CONDITIONS:
             continue
         rules: dict[str, int] = {}
-        for row in _of(rows, condition):
+        for row in counted(rows, condition):
             for rule, count in dict(row.get("rules", {})).items():
                 rules[rule] = rules.get(rule, 0) + int(count)
         if not rules:
@@ -144,7 +148,7 @@ def kind_table(rows: list[dict[str, Any]]) -> str:
     lines = ["| condition | " + " | ".join(f"kind {kind}" for kind in "ABCDE") + " |"]
     lines.append("|---" * 6 + "|")
     for condition in conditions_of(rows):
-        own = _of(rows, condition)
+        own = counted(rows, condition)
         cells = [
             _share_of(own, lambda row, kind=kind: str(row.get("kind", "")) == kind)
             for kind in "ABCDE"
@@ -159,7 +163,7 @@ def depth_table(rows: list[dict[str, Any]]) -> str:
     lines = ["| condition | " + " | ".join(f"depth {depth}" for depth in depths) + " |"]
     lines.append("|---" * (len(depths) + 1) + "|")
     for condition in conditions_of(rows):
-        own = _of(rows, condition)
+        own = counted(rows, condition)
         cells = [
             _share_of(own, lambda row, depth=depth: int(row.get("depth", 0)) == depth)
             for depth in depths
@@ -173,7 +177,7 @@ def budget_table(rows: list[dict[str, Any]]) -> str:
     lines = ["| condition | " + " | ".join(f"<= {budget} calls" for budget in BUDGETS) + " |"]
     lines.append("|---" * (len(BUDGETS) + 1) + "|")
     for condition in conditions_of(rows):
-        own = _of(rows, condition)
+        own = counted(rows, condition)
         cells = [
             _share_of(
                 own,
@@ -198,8 +202,8 @@ def difference_table(rows: list[dict[str, Any]]) -> str:
     for left, right in PAIRS:
         for metric in ("success", "stale_use", "partial"):
             difference = paired_difference(
-                _of(rows, left, kinds=("A", "B", "C")),
-                _of(rows, right, kinds=("A", "B", "C")),
+                _of(counted(rows), left, kinds=("A", "B", "C")),
+                _of(counted(rows), right, kinds=("A", "B", "C")),
                 metric=metric,
             )
             lines.append(
