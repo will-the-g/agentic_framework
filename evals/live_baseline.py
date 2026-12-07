@@ -85,9 +85,36 @@ class Outcome:
     rows: list[dict[str, Any]] = field(default_factory=list)
 
 
-def stages() -> dict[str, Stage]:
-    """The stages of round 0, as the study settings name them."""
-    train = tuple(name for name in split_names("train") if name in registry())
+def stages(split: str = "train") -> dict[str, Stage]:
+    """The stages of round 0, as the study settings name them.
+
+    The train split is the one the live stages of round 0 ran. Another split is
+    named in the logs of its own, so a run over it cannot mix its trials with
+    the trials of the train split.
+    """
+    every = _stages(split)
+    if split == "train":
+        return every
+    return {
+        name: Stage(
+            f"{split}-{stage.name}",
+            stage.templates,
+            stage.kinds,
+            stage.instances,
+            stage.epochs,
+            stage.conditions,
+            stage.window,
+            stage.call_cap,
+            stage.half,
+            stage.limit,
+        )
+        for name, stage in every.items()
+    }
+
+
+def _stages(split: str) -> dict[str, Stage]:
+    """The stages of round 0, over the templates of a split."""
+    train = tuple(name for name in split_names(split) if name in registry())
     return {
         "1": Stage("stage1", train, KINDS, 1, 1),
         "2": Stage("stage2", train, KINDS, 2, 1),
@@ -633,6 +660,11 @@ def main() -> None:
     """Run a stage of the baseline from the command line."""
     parser = argparse.ArgumentParser(description="Run a stage of the live baseline.")
     parser.add_argument("--stage", default="1")
+    parser.add_argument(
+        "--split",
+        default="train",
+        help="the split of the library to run; the live stages of round 0 ran the train one",
+    )
     parser.add_argument("--resume", action="store_true")
     parser.add_argument(
         "--rerun-infra",
@@ -653,7 +685,7 @@ def main() -> None:
     study = dict(load_study().get("study", {}))
     STOPPER.grace_seconds = float(study.get("grace_seconds", 60))
     STOPPER.install()
-    stage = stages()[args.stage]
+    stage = stages(args.split)[args.stage]
     if args.plan:
         print(plan_of(stage))
         return

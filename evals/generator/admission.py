@@ -17,7 +17,7 @@ from generator.grammar import (
     Spec,
 )
 from generator.instances import Instance, generate
-from generator.library import library, place_tool, read_tool
+from generator.library import library, place_tool, read_tool, split_names
 
 SEEDS = (1, 2)
 
@@ -85,13 +85,35 @@ def library_failures(seeds: tuple[int, ...] = SEEDS) -> list[tuple[str, str, int
     return found
 
 
+def split_of(template: str) -> str:
+    """The split of the library a template is in."""
+    return "train" if template in set(split_names("train")) else "held out"
+
+
 def report(seeds: tuple[int, ...] = SEEDS) -> str:
-    """The library as a table: every template, its chain and whether it is admitted."""
-    lines = ["| template | chain | admitted |", "|---|---|---|"]
+    """The library as a table: every template, its chain, its split and its verdict."""
+    lines = [
+        "| template | chain | split | admitted | the checks that did not pass |",
+        "|---|---|---|---|---|",
+    ]
     for name, definition in library().items():
-        ok = all(admitted(name, kind, seed) for kind in KINDS for seed in seeds)
-        lines.append(f"| {name} | {definition.shape} | {'yes' if ok else 'no'} |")
+        failed = _failed(name, seeds)
+        lines.append(
+            f"| {name} | {definition.shape} | {split_of(name)} | "
+            f"{'yes' if not failed else 'no'} | {'; '.join(failed) or 'none'} |"
+        )
     return "\n".join(lines)
+
+
+def _failed(template: str, seeds: tuple[int, ...]) -> list[str]:
+    """The checks a template does not pass, and what each of them found."""
+    found: list[str] = []
+    for kind in KINDS:
+        for seed in seeds:
+            for check in admit(template, kind, seed):
+                if not check.passed:
+                    found.append(f"{kind}/{seed}: {check.name} ({check.detail})")
+    return found
 
 
 def main() -> None:

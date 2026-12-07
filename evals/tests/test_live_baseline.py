@@ -65,6 +65,16 @@ def test_the_stages_hold_the_trials_the_study_asks_for() -> None:
     assert every["long"].conditions == ("n", "c", "t", "k")
 
 
+def test_another_split_runs_in_its_own_logs() -> None:
+    """A run over another split cannot mix its trials with the train split."""
+    every = stages("admitted")
+
+    assert every["1"].name == "admitted-stage1"
+    assert every["1"].templates != stages()["1"].templates
+    assert len(every["1"].templates) == 27
+    assert stages()["1"].name == "stage1"
+
+
 def test_a_rate_limit_is_seen_in_the_text_of_an_error() -> None:
     assert _rate_limited_in(["Error code: 429 - too many requests"])
     assert _rate_limited_in(["Token Plan usage limit reached"])

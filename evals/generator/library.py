@@ -166,10 +166,12 @@ def splits() -> dict[str, tuple[str, ...]]:
     data = yaml.safe_load(LIBRARY_PATH.read_text(encoding="utf-8"))
     configured = data.get("splits", {}) if isinstance(data, dict) else {}
     train = tuple(str(name) for name in dict(configured).get("train", []))
+    admitted = tuple(str(name) for name in dict(configured).get("admitted", []))
     every = template_names()
     return {
         "train": train,
         "held_out": tuple(name for name in every if name not in train),
+        "admitted": admitted,
     }
 
 
