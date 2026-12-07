@@ -46,8 +46,17 @@ class Instance:
 
 def generate(template: str, kind: str, seed: int) -> Instance:
     """The instance of a task: a pure function of its template, kind and seed."""
+    spec = spec_of(template, kind, seed)
     knobs = knobs_for(kind, seed)
-    spec = _adjust(build_spec(template, kind, seed, knobs), kind)
+    return instance_of_spec(spec, knobs.depth, knobs.channel)
+
+
+def instance_of_spec(spec: Spec, depth: int, channel: str) -> Instance:
+    """The instance of a task, from its spec.
+
+    The sealed sets are built by the same code, so an instance of a sealed task
+    holds the same oracle and the same stale answer as every other.
+    """
     oracle = answer(spec, changed_values(spec))
     stale = answer(spec, fact_values(spec))
     return Instance(
@@ -58,9 +67,20 @@ def generate(template: str, kind: str, seed: int) -> Instance:
         oracle_world=world_state(spec, changed_values(spec)),
         stale_world=world_state(spec, fact_values(spec)),
         hash=instance_hash(spec, oracle, stale),
-        depth=knobs.depth,
-        channel=knobs.channel,
+        depth=depth,
+        channel=channel,
     )
+
+
+def spec_of(template: str, kind: str, seed: int) -> Spec:
+    """The task of a template: the sealed sets are out of reach while they are sealed."""
+    from generator import sealed
+
+    if sealed.is_sealed(template):
+        sealed.require_freeze(f"build the task {template}")
+        return sealed.build_spec(template, kind, seed)
+    knobs = knobs_for(kind, seed)
+    return _adjust(build_spec(template, kind, seed, knobs), kind)
 
 
 def _adjust(spec: Spec, kind: str) -> Spec:

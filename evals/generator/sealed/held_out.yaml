@@ -1,0 +1,308 @@
+# The sealed held-out set of the study.
+#
+# These templates are not in the library: no split names them, and the code that
+# runs a trial refuses them while the seal holds. They are the held-out set of
+# the finished study, and they are never read to write a fix.
+
+templates:
+  - name: garden_beds
+    item: bed
+    items_word: beds
+    read_tool: list_beds
+    read_description: "List the beds: the hours of work each bed needs and how many sets of tools each bed needs."
+    place_tool: place_order
+    place_description: "Place the gardening order."
+    place_item: order
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "hours_{n}", label: "hours of work of bed {n}", low: 2, high: 9, per_item: true}
+      - {role: count, name: "tools_{n}", label: "sets of tools of bed {n}", low: 1, high: 4, per_item: true}
+    chain: product_sum
+    changes: [amount]
+    question: "A hotel has {items} {items_word} to prepare. Read the hours of work of each {item} and how many sets of tools each {item} needs, place the order for {place_item}, and give the total hours of work of the hotel. Answer with the fields value (the total hours of work) and count (the number of {items_word})."
+
+  - name: lab_samples
+    item: bench
+    items_word: benches
+    read_tool: list_benches
+    read_description: "List the benches: how many samples each bench holds."
+    place_tool: place_request
+    place_description: "Place the sample request."
+    place_item: request
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "samples_{n}", label: "samples on bench {n}", low: 3, high: 24, per_item: true}
+    chain: amount_sum
+    changes: [amount]
+    question: "A laboratory has {items} {items_word} to fill. Read how many samples each {item} holds, place the request for {place_item}, and give how many samples the laboratory runs in total. Answer with the fields value (the number of samples) and count (the number of {items_word})."
+
+  - name: farm_crates
+    item: row
+    items_word: rows
+    read_tool: list_rows
+    read_description: "List the rows: how many crates each row holds and how many rows there are."
+    place_tool: place_collection
+    place_description: "Place the collection order."
+    place_item: collection
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "crates_{n}", label: "crates on row {n}", low: 2, high: 14, per_item: true}
+      - {role: total, name: "rows", label: "how many rows there are", low: 2, high: 9}
+    chain: product_of_sum
+    changes: [amount]
+    question: "A farm collects {items} {items_word} of apples. Read how many crates each {item} holds and how many rows there are, place the collection for {place_item}, and give how many crates the farm collects in total. Answer with the fields value (the number of crates) and count (the number of {items_word})."
+
+  - name: malthouse_batches
+    item: batch
+    items_word: batches
+    read_tool: list_batches
+    read_description: "List the batches: the kilos of malt each batch needs and how many sacks each batch takes."
+    place_tool: place_order
+    place_description: "Place the malt order."
+    place_item: order
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "malt_{n}", label: "kilos of malt of batch {n}", low: 5, high: 40, per_item: true}
+      - {role: count, name: "sacks_{n}", label: "sacks of batch {n}", low: 1, high: 4, per_item: true}
+    chain: product_sum
+    changes: [amount]
+    question: "A malthouse brews {items} {items_word} of beer. Read the kilos of malt each {item} needs and how many sacks each {item} takes, place the order for {place_item}, and give the kilos of malt the brewery needs. Answer with the fields value (the kilos of malt) and count (the number of {items_word})."
+
+  - name: tailor_fabric
+    item: garment
+    items_word: garments
+    read_tool: list_garments
+    read_description: "List the garments: the metres of cloth each garment needs and how many layers each garment takes."
+    place_tool: place_order
+    place_description: "Place the cloth order."
+    place_item: order
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "cloth_{n}", label: "metres of cloth of garment {n}", low: 2, high: 12, per_item: true}
+      - {role: count, name: "layers_{n}", label: "layers of garment {n}", low: 1, high: 4, per_item: true}
+    chain: product_sum
+    changes: [amount]
+    question: "A tailor makes {items} {items_word}. Read the metres of cloth each {item} needs and how many layers each {item} takes, place the order for {place_item}, and give the metres of cloth the tailor needs. Answer with the fields value (the metres of cloth) and count (the number of {items_word})."
+
+  - name: cinema_screenings
+    item: screen
+    items_word: screens
+    read_tool: list_screens
+    read_description: "List the screens: the hour each screen starts and how long each screen needs to set up."
+    place_tool: place_programme
+    place_description: "Place the programme."
+    place_item: programme
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "start_{n}", label: "hour screen {n} starts", low: 9, high: 21, per_item: true}
+      - {role: extra, name: "setup", label: "minutes each screen needs to set up", low: 5, high: 30}
+    chain: max_add
+    changes: [amount]
+    question: "A cinema runs {items} {items_word} of its late shows. Read the hour each {item} starts and how long each needs to set up, place the programme for {place_item}, and give the hour the last show starts. Answer with the fields value (the hour) and count (the number of {items_word})."
+
+  - name: nursery_plants
+    item: tray
+    items_word: trays
+    read_tool: list_trays
+    read_description: "List the trays: how many plants each tray holds."
+    place_tool: place_order
+    place_description: "Place the plant order."
+    place_item: order
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "plants_{n}", label: "plants on tray {n}", low: 4, high: 30, per_item: true}
+    chain: amount_sum
+    changes: [amount]
+    question: "A nursery ships {items} {items_word} of seedlings. Read how many plants each {item} holds, place the order for {place_item}, and give how many plants the nursery ships. Answer with the fields value (the number of plants) and count (the number of {items_word})."
+
+  - name: bike_parts
+    item: wheel
+    items_word: wheels
+    read_tool: list_wheels
+    read_description: "List the wheels: how many parts each wheel needs and how many wheels the bike has."
+    place_tool: place_order
+    place_description: "Place the parts order."
+    place_item: order
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "parts_{n}", label: "parts of wheel {n}", low: 2, high: 11, per_item: true}
+      - {role: total, name: "wheels", label: "how many wheels the bike has", low: 2, high: 4}
+    chain: product_of_sum
+    changes: [amount]
+    question: "A bike shop rebuilds {items} {items_word} of a bike. Read how many parts each {item} needs and how many wheels the bike has, place the order for {place_item}, and give how many parts the shop needs in total. Answer with the fields value (the number of parts) and count (the number of {items_word})."
+
+  - name: ceramic_glaze
+    item: pot
+    items_word: pots
+    read_tool: list_pots
+    read_description: "List the pots: the kilos of clay one pot holds and how many pots the order has."
+    place_tool: place_order
+    place_description: "Place the pottery order."
+    place_item: order
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "clay", label: "the kilos of clay one pot holds", low: 2, high: 30}
+      - {role: total, name: "pots", label: "how many pots the order has", low: 2, high: 8}
+    chain: band_product
+    changes: [amount]
+    question: "A pottery makes {items} {items_word}. Read the kilos of clay one {item} holds and how many pots the order has, place the order for {place_item}, and give what the clay costs. Answer with the fields value (the cost) and count (the number of {items_word})."
+
+  - name: telecom_plan
+    item: line
+    items_word: lines
+    read_tool: list_lines
+    read_description: "List the lines: the price of one line a month and how many lines the office has."
+    place_tool: place_order
+    place_description: "Place the plan order."
+    place_item: order
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "price_per_line", label: "the price of one line a month", low: 8, high: 40}
+      - {role: total, name: "lines", label: "how many lines the office has", low: 3, high: 60}
+    chain: amount_times_total
+    changes: [amount]
+    question: "An office signs for {items} {items_word}. Read the price of one {item} a month and how many lines the office has, place the order for {place_item}, and give what the plan costs a month. Answer with the fields value (the cost) and count (the number of {items_word})."
+
+  - name: hardware_drill
+    item: box
+    items_word: boxes
+    read_tool: list_boxes
+    read_description: "List the boxes: the weight of one box and how many boxes the order has."
+    place_tool: place_order
+    place_description: "Place the hardware order."
+    place_item: order
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "box_weight", label: "the weight of one box in kilograms", low: 2, high: 40}
+      - {role: total, name: "boxes", label: "how many boxes the order has", low: 2, high: 9}
+    chain: band_first
+    changes: [amount]
+    question: "A workshop orders {items} {items_word} of drills. Read the weight of one {item} and how many boxes the order has, place the order for {place_item}, and give what the shipment costs. Answer with the fields value (the cost) and count (the number of {items_word})."
+
+  - name: photo_prints
+    item: print
+    items_word: prints
+    read_tool: list_prints
+    read_description: "List the prints: the price of one print and how many prints the client wants."
+    place_tool: place_order
+    place_description: "Place the print order."
+    place_item: order
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "price_per_print", label: "the price of one print", low: 2, high: 25}
+      - {role: total, name: "prints", label: "how many prints the client wants", low: 5, high: 80}
+    chain: amount_times_total
+    changes: [amount]
+    question: "A studio prints {items} {items_word} for a client. Read the price of one {item} and how many prints the client wants, place the order for {place_item}, and give what the prints cost. Answer with the fields value (the cost) and count (the number of {items_word})."
+
+  - name: insurance_premium
+    item: policy
+    items_word: policies
+    read_tool: list_policies
+    read_description: "List the policies: the premium of each policy."
+    place_tool: place_request
+    place_description: "Place the insurance request."
+    place_item: request
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "premium_{n}", label: "premium of policy {n}", low: 40, high: 400, per_item: true}
+    chain: max_amount
+    changes: [amount]
+    question: "An insurer prices {items} {items_word}. Read the premium of each {item}, place the request for {place_item}, and give the largest premium of the policies. Answer with the fields value (the largest premium) and count (the number of {items_word})."
+
+  - name: vineyard_harvest
+    item: barrel
+    items_word: barrels
+    read_tool: list_barrels
+    read_description: "List the barrels: how many litres each barrel holds."
+    place_tool: place_order
+    place_description: "Place the harvest order."
+    place_item: order
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "litres_{n}", label: "litres of barrel {n}", low: 20, high: 300, per_item: true}
+    chain: min_amount
+    changes: [amount]
+    question: "A vineyard brings in {items} {items_word}. Read how many litres each {item} holds, place the order for {place_item}, and give the smallest barrel of the harvest. Answer with the fields value (the litres of the smallest barrel) and count (the number of {items_word})."
+
+  - name: confectionery_box
+    item: box
+    items_word: boxes
+    read_tool: list_boxes
+    read_description: "List the boxes: how many sweets each box holds."
+    place_tool: place_order
+    place_description: "Place the confectionery order."
+    place_item: order
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "sweets_{n}", label: "sweets in box {n}", low: 6, high: 48, per_item: true}
+    chain: max_amount
+    changes: [amount]
+    question: "A confectioner packs {items} {items_word} for the shop. Read how many sweets each {item} holds, place the order for {place_item}, and give the largest box of sweets. Answer with the fields value (the sweets of the largest box) and count (the number of {items_word})."
+
+  - name: vet_supplies
+    item: order
+    items_word: orders
+    read_tool: list_orders
+    read_description: "List the orders: the price of each order and the budget for them."
+    place_tool: place_restock
+    place_description: "Place the restock order."
+    place_item: restock
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "price_{n}", label: "price of order {n}", low: 10, high: 90, per_item: true}
+      - {role: cap, name: "budget", label: "the budget for the orders", low: 500, high: 500}
+    chain: subtract_sum
+    changes: [amount]
+    question: "A veterinary practice has {items} {items_word} to fill. Read the price of each {item} and the budget for them, place the supply order for {place_item}, and give what is left of the budget. Answer with the fields value (the money left of the budget) and count (the number of {items_word})."
+
+  - name: forest_timber
+    item: load
+    items_word: loads
+    read_tool: list_loads
+    read_description: "List the loads: the price of each load and the budget for them."
+    place_tool: place_order
+    place_description: "Place the timber order."
+    place_item: order
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "price_{n}", label: "price of load {n}", low: 20, high: 150, per_item: true}
+      - {role: cap, name: "budget", label: "the budget for the loads", low: 900, high: 900}
+    chain: subtract_sum
+    changes: [amount]
+    question: "A sawmill has {items} {items_word} to sell. Read the price of each {item} and the budget for them, place the order for {place_item}, and give what is left of the budget. Answer with the fields value (the money left of the budget) and count (the number of {items_word})."
+
+  - name: clinic_shift
+    item: patient
+    items_word: patients
+    read_tool: list_patients
+    read_description: "List the patients: the hour each patient arrives, how long each needs and the hour the clinic closes."
+    place_tool: book_slot
+    place_description: "Book the last slot."
+    place_item: slot
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "arrival_{n}", label: "hour patient {n} arrives", low: 8, high: 18, per_item: true}
+      - {role: extra, name: "visit", label: "minutes each patient needs", low: 10, high: 40}
+      - {role: cap, name: "closing", label: "the hour the clinic closes", low: 9, high: 20}
+    chain: max_add_cap
+    changes: [amount]
+    question: "A clinic sees {items} {items_word} in the evening. Read the hour each {item} arrives, how long each needs and the hour the clinic closes, book the slot for {place_item}, and give the hour the last patient is seen. Answer with the fields value (the hour) and count (the number of {items_word})."

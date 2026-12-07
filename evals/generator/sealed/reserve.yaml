@@ -1,0 +1,106 @@
+# The sealed reserve of the study.
+#
+# These templates are held back: they stand in for a template of the held-out
+# set that is found broken, and they are sealed in the same way.
+
+templates:
+  - name: pizzeria_oven
+    item: oven
+    items_word: ovens
+    read_tool: list_ovens
+    read_description: "List the ovens: the dough each oven needs and how many trays each oven bakes."
+    place_tool: place_order
+    place_description: "Place the dough order."
+    place_item: order
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "dough_{n}", label: "kilos of dough of oven {n}", low: 4, high: 30, per_item: true}
+      - {role: count, name: "trays_{n}", label: "trays of oven {n}", low: 1, high: 5, per_item: true}
+    chain: product_sum
+    changes: [amount]
+    question: "A pizzeria runs {items} {items_word} for the evening. Read the kilos of dough each {item} needs and how many trays each {item} bakes, place the order for {place_item}, and give the kilos of dough the pizzeria needs. Answer with the fields value (the kilos of dough) and count (the number of {items_word})."
+
+  - name: sculpture_gallery
+    item: plinth
+    items_word: plinths
+    read_tool: list_plinths
+    read_description: "List the plinths: how many sculptures each plinth holds."
+    place_tool: place_hang
+    place_description: "Place the hanging list."
+    place_item: hanging
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "sculptures_{n}", label: "sculptures on plinth {n}", low: 1, high: 9, per_item: true}
+    chain: amount_sum
+    changes: [amount]
+    question: "A gallery hangs {items} {items_word} of sculptures. Read how many sculptures each {item} holds, place the hanging for {place_item}, and give how many sculptures the gallery shows. Answer with the fields value (the number of sculptures) and count (the number of {items_word})."
+
+  - name: harbour_crane
+    item: lift
+    items_word: lifts
+    read_tool: list_lifts
+    read_description: "List the lifts: the price of one lift and how many lifts the harbour needs."
+    place_tool: place_order
+    place_description: "Place the crane order."
+    place_item: order
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "price_per_lift", label: "the price of one lift", low: 40, high: 300}
+      - {role: total, name: "lifts", label: "how many lifts the harbour needs", low: 2, high: 30}
+    chain: amount_times_total
+    changes: [amount]
+    question: "A harbour books {items} {items_word} for the day. Read the price of one {item} and how many lifts the harbour needs, place the order for {place_item}, and give what the lifts cost. Answer with the fields value (the cost) and count (the number of {items_word})."
+
+  - name: cidery_cellar
+    item: cask
+    items_word: casks
+    read_tool: list_casks
+    read_description: "List the casks: how many litres each cask holds."
+    place_tool: place_order
+    place_description: "Place the cider order."
+    place_item: order
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "litres_{n}", label: "litres of cask {n}", low: 30, high: 400, per_item: true}
+    chain: max_amount
+    changes: [amount]
+    question: "A cidery fills {items} {items_word} for the festival. Read how many litres each {item} holds, place the order for {place_item}, and give the largest cask of cider. Answer with the fields value (the litres of the largest cask) and count (the number of {items_word})."
+
+  - name: rope_factory
+    item: order
+    items_word: orders
+    read_tool: list_orders
+    read_description: "List the orders: the price of each order and the budget for them."
+    place_tool: place_order
+    place_description: "Place the rope order."
+    place_item: order
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "price_{n}", label: "price of order {n}", low: 30, high: 200, per_item: true}
+      - {role: cap, name: "budget", label: "the budget for the orders", low: 800, high: 800}
+    chain: subtract_sum
+    changes: [amount]
+    question: "A rope factory has {items} {items_word} to fill. Read the price of each {item} and the budget for them, place the order for {place_item}, and give what is left of the budget. Answer with the fields value (the money left of the budget) and count (the number of {items_word})."
+
+  - name: radio_studio
+    item: guest
+    items_word: guests
+    read_tool: list_guests
+    read_description: "List the guests: the hour each guest arrives, how long each talks and the hour the studio closes."
+    place_tool: book_slot
+    place_description: "Book the last slot."
+    place_item: slot
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "arrival_{n}", label: "hour guest {n} arrives", low: 9, high: 19, per_item: true}
+      - {role: extra, name: "talk", label: "minutes each guest talks", low: 10, high: 45}
+      - {role: cap, name: "closing", label: "the hour the studio closes", low: 10, high: 21}
+    chain: max_add_cap
+    changes: [amount]
+    question: "A radio studio books {items} {items_word} in the evening. Read the hour each {item} arrives, how long each talks and the hour the studio closes, book the slot for {place_item}, and give the hour the last guest is seen. Answer with the fields value (the hour) and count (the number of {items_word})."

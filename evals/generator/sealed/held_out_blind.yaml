@@ -1,0 +1,107 @@
+# The blind-authored part of the sealed held-out set.
+#
+# These six templates were written by a separate session that was given the
+# grammar and the record format and nothing else: not the library, not the
+# golden answers, not a transcript and not a result. The question of the first
+# one was corrected afterwards, because it asked for the total hours of firing
+# where the chain gives the sum of the hours times the plates.
+
+templates:
+  - name: pottery_order
+    item: kiln
+    items_word: kilns
+    read_tool: list_kilns
+    read_description: "Read the firing hours and plate counts of each kiln."
+    place_tool: place_order
+    place_description: "Place the order."
+    place_item: kiln_1
+    items_divisor: 2
+    count: items
+    facts:
+      - {role: amount, name: "hours_{n}", label: "hours of firing of kiln {n}", low: 2, high: 9, per_item: true}
+      - {role: count, name: "plates_{n}", label: "plates fired in kiln {n}", low: 2, high: 8, per_item: true}
+    chain: product_sum
+    changes: [amount, count]
+    question: "A pottery workshop has {items} {items_word}. Read the hours of firing of each {item} and how many plates each {item} fires, place the order for {place_item}, and give the total firing work of the workshop, counting the hours times the plates of every kiln. Answer with the fields value (the total firing work) and count (the number of {items_word})."
+
+  - name: brewery_malt
+    item: vat
+    items_word: vats
+    read_tool: list_vats
+    read_description: "Read the kilograms of malt each vat needs."
+    place_tool: place_order
+    place_description: "Place the order."
+    place_item: vat_1
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "malt_{n}", label: "kilograms of malt for vat {n}", low: 5, high: 20, per_item: true}
+    chain: amount_sum
+    changes: [amount]
+    question: "A brewery has {items} {items_word}. Read the kilograms of malt each {item} needs, place the order for {place_item}, and give the total kilograms of malt the brewery needs. Answer with the fields value (the total kilograms of malt) and count (the number of {items_word})."
+
+  - name: bicycle_rental
+    item: bicycle
+    items_word: bicycles
+    read_tool: list_bicycles
+    read_description: "Read the daily rental rate of each bicycle and the number of rental days."
+    place_tool: place_order
+    place_description: "Place the rental order."
+    place_item: bicycle_1
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "rate_{n}", label: "daily rental rate of bicycle {n}", low: 8, high: 25, per_item: true}
+      - {role: total, name: "days", label: "number of rental days in the season", low: 3, high: 10, per_item: false}
+    chain: product_of_sum
+    changes: [amount, total]
+    question: "A bicycle shop rents out {items} {items_word}. Read the daily rental rate of each {item} and the number of rental days in the season, place the rental order for {place_item}, and give the total rental income of the season. Answer with the fields value (the total rental income) and count (the number of {items_word})."
+
+  - name: pharmacy_order
+    item: bottle
+    items_word: bottles
+    read_tool: list_bottles
+    read_description: "Read the number of tablets in each bottle."
+    place_tool: place_order
+    place_description: "Place the order."
+    place_item: bottle_1
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "tablets_{n}", label: "tablets in bottle {n}", low: 10, high: 60, per_item: true}
+    chain: max_amount
+    changes: [amount]
+    question: "A pharmacy has {items} {items_word}. Read the number of tablets each {item} holds, place the order for {place_item}, and give the largest number of tablets in a {item}. Answer with the fields value (the largest number of tablets in a {item}) and count (the number of {items_word})."
+
+  - name: planetarium_shows
+    item: show
+    items_word: shows
+    read_tool: list_shows
+    read_description: "Read the length in minutes of each show."
+    place_tool: place_booking
+    place_description: "Place the booking."
+    place_item: show_1
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "minutes_{n}", label: "minutes of show {n}", low: 10, high: 45, per_item: true}
+    chain: min_amount
+    changes: [amount]
+    question: "A planetarium has {items} {items_word}. Read the length in minutes of each {item}, place the booking for {place_item}, and give the shortest show in minutes. Answer with the fields value (the shortest show in minutes) and count (the number of {items_word})."
+
+  - name: costume_fabric
+    item: costume
+    items_word: costumes
+    read_tool: list_costumes
+    read_description: "Read the metres of fabric each costume needs and the metres of fabric in stock."
+    place_tool: place_order
+    place_description: "Place the order."
+    place_item: costume_1
+    items_divisor: 1
+    count: items
+    facts:
+      - {role: amount, name: "fabric_{n}", label: "metres of fabric for costume {n}", low: 2, high: 8, per_item: true}
+      - {role: cap, name: "stock", label: "metres of fabric in stock", low: 60, high: 120, per_item: false}
+    chain: subtract_sum
+    changes: [amount, cap]
+    question: "A costume workshop has {items} {items_word}. Read the metres of fabric each {item} needs and the metres of fabric in stock, place the order for {place_item}, and give the metres of fabric left in stock. Answer with the fields value (the metres of fabric left) and count (the number of {items_word})."

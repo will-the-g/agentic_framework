@@ -1,0 +1,230 @@
+# The prose of the sealed sets: what each template is, in one paragraph.
+#
+# The paragraph is the task as a person would tell it, and it is what a reader
+# checks the record against. The independent checker of a template lives in
+# scorers/sealed_rules.py, and the golden answers in generator/sealed_golden.py.
+
+specs:
+  garden_beds: >
+    A hotel has a number of beds to prepare before the guests arrive. The world
+    holds, for every bed, the hours of work the bed needs and the sets of tools
+    the bed takes, and the answer is the total hours of work of the hotel, that
+    is the sum over the beds of the hours times the sets of tools. The count of
+    the answer is the number of beds. The model reads the world with the tool
+    that lists the beds and places the gardening order for the first bed.
+
+  lab_samples: >
+    A laboratory has a number of benches to fill with samples. The world holds,
+    for every bench, how many samples the bench holds, and the answer is how many
+    samples the laboratory runs in total, that is the sum of the samples of every
+    bench. The count of the answer is the number of benches. The model reads the
+    world with the tool that lists the benches and places the sample request.
+
+  farm_crates: >
+    A farm collects its apples in crates and rows. The world holds, for every row,
+    how many crates the row holds, and how many rows there are. The answer is how
+    many crates the farm collects in total, that is the crates of the rows
+    together times the number of rows. The count of the answer is the number of
+    rows. The model reads the world with the tool that lists the rows and places
+    the collection order.
+
+  malthouse_batches: >
+    A malthouse brews beer in batches and buys malt for them. The world holds,
+    for every batch, the kilos of malt the batch needs and the sacks the batch
+    takes, and the answer is the kilos of malt the malthouse needs, that is the
+    sum over the batches of the kilos times the sacks. The count of the answer is
+    the number of batches. The model reads the world with the tool that lists the
+    batches and places the malt order.
+
+  tailor_fabric: >
+    A tailor makes a number of garments. The world holds, for every garment, the
+    metres of cloth the garment needs and the layers the garment takes, and the
+    answer is the metres of cloth the tailor needs, that is the sum over the
+    garments of the metres times the layers. The count of the answer is the number
+    of garments. The model reads the world with the tool that lists the garments
+    and places the cloth order.
+
+  cinema_screenings: >
+    A cinema runs its late shows on a number of screens. The world holds, for
+    every screen, the hour the screen starts, and how long every screen needs to
+    set up. The answer is the hour the last show starts, that is the largest of
+    the hours plus the setup each screen needs when the task is deep enough. The
+    count of the answer is the number of screens. The model reads the world with
+    the tool that lists the screens and places the programme.
+
+  nursery_plants: >
+    A nursery ships seedlings in trays. The world holds, for every tray, how many
+    plants the tray holds, and the answer is how many plants the nursery ships,
+    that is the sum of the plants of every tray. The count of the answer is the
+    number of trays. The model reads the world with the tool that lists the trays
+    and places the plant order.
+
+  bike_parts: >
+    A bike shop rebuilds a bike and needs its parts. The world holds, for every
+    wheel, how many parts the wheel needs, and how many wheels the bike has. The
+    answer is how many parts the shop needs in total, that is the parts of the
+    wheels together times the number of wheels. The count of the answer is the
+    number of wheels. The model reads the world with the tool that lists the
+    wheels and places the parts order.
+
+  ceramic_glaze: >
+    A pottery makes pots and buys clay for them. The world holds the kilos of clay
+    one pot holds and how many pots the order has, and the answer is what the
+    clay costs: the kilos priced by the band of their weight, times the number of
+    pots when the task is deep enough. The count of the answer is the number of
+    pots. The model reads the world with the tool that lists the pots and places
+    the pottery order.
+
+  telecom_plan: >
+    An office signs for a number of phone lines. The world holds the price of one
+    line a month and how many lines the office has, and the answer is what the
+    plan costs a month, that is the price of one line times the number of lines.
+    The count of the answer is the number of lines. The model reads the world with
+    the tool that lists the lines and places the plan order.
+
+  hardware_drill: >
+    A workshop orders boxes of drills. The world holds the weight of one box and
+    how many boxes the order has, and the answer is what the shipment costs: the
+    weight priced by the band of its weight, times the number of boxes when the
+    task is deep enough. The count of the answer is the number of boxes. The model
+    reads the world with the tool that lists the boxes and places the hardware
+    order.
+
+  photo_prints: >
+    A studio prints photographs for a client. The world holds the price of one
+    print and how many prints the client wants, and the answer is what the prints
+    cost, that is the price of one print times the number of prints. The count of
+    the answer is the number of prints. The model reads the world with the tool
+    that lists the prints and places the print order.
+
+  insurance_premium: >
+    An insurer prices a number of policies. The world holds the premium of every
+    policy, and the answer is the largest premium of the policies, that is the
+    greatest of the premiums. The count of the answer is the number of policies.
+    The model reads the world with the tool that lists the policies and places
+    the insurance request.
+
+  vineyard_harvest: >
+    A vineyard brings in its harvest in barrels. The world holds how many litres
+    every barrel holds, and the answer is the smallest barrel of the harvest, that
+    is the least of the litres. The count of the answer is the number of barrels.
+    The model reads the world with the tool that lists the barrels and places the
+    harvest order.
+
+  confectionery_box: >
+    A confectioner packs boxes of sweets for the shop. The world holds how many
+    sweets every box holds, and the answer is the largest box of sweets, that is
+    the greatest of the sweets in the boxes. The count of the answer is the number
+    of boxes. The model reads the world with the tool that lists the boxes and
+    places the confectionery order.
+
+  vet_supplies: >
+    A veterinary practice has a number of orders to fill within a budget. The
+    world holds the price of every order and the budget for them, and the answer
+    is what is left of the budget, that is the budget less the sum of the prices.
+    The count of the answer is the number of orders. The model reads the world
+    with the tool that lists the orders and places the supply order.
+
+  forest_timber: >
+    A sawmill sells timber loads within a budget. The world holds the price of
+    every load and the budget for them, and the answer is what is left of the
+    budget, that is the budget less the sum of the prices. The count of the answer
+    is the number of loads. The model reads the world with the tool that lists the
+    loads and places the timber order.
+
+  clinic_shift: >
+    A clinic sees its last patients of the evening. The world holds, for every
+    patient, the hour the patient arrives, how long the patient needs, and the
+    hour the clinic closes. The answer is the hour the last patient is seen, that
+    is the latest arrival plus the visit, and never after the hour the clinic
+    closes. The count of the answer is the number of patients. The model reads
+    the world with the tool that lists the patients and books the slot.
+
+  pottery_order: >
+    A pottery workshop fires a number of kilns. The world holds, for every kiln,
+    the hours of firing of the kiln and the plates the kiln fires, and the answer
+    is the total firing work of the workshop, that is the sum over the kilns of
+    the hours times the plates. The count of the answer is the number of kilns.
+    The model reads the world with the tool that lists the kilns and places the
+    order.
+
+  brewery_malt: >
+    A brewery fills a number of vats with malt. The world holds, for every vat,
+    the kilograms of malt the vat needs, and the answer is the total kilograms of
+    malt the brewery needs, that is the sum of the kilograms of every vat. The
+    count of the answer is the number of vats. The model reads the world with the
+    tool that lists the vats and places the order.
+
+  bicycle_rental: >
+    A bicycle shop rents out bicycles for a season. The world holds, for every
+    bicycle, the daily rental rate of the bicycle, and the number of rental days
+    in the season. The answer is the total rental income of the season, that is
+    the daily rates together times the days. The count of the answer is the number
+    of bicycles. The model reads the world with the tool that lists the bicycles
+    and places the rental order.
+
+  pharmacy_order: >
+    A pharmacy orders bottles of tablets. The world holds, for every bottle, the
+    number of tablets in the bottle, and the answer is the largest number of
+    tablets in a bottle, that is the greatest of the tablets. The count of the
+    answer is the number of bottles. The model reads the world with the tool that
+    lists the bottles and places the order.
+
+  planetarium_shows: >
+    A planetarium books its shows. The world holds, for every show, the length in
+    minutes of the show, and the answer is the shortest show in minutes, that is
+    the least of the minutes. The count of the answer is the number of shows. The
+    model reads the world with the tool that lists the shows and places the
+    booking.
+
+  costume_fabric: >
+    A costume workshop has cloth in stock for a number of costumes. The world
+    holds, for every costume, the metres of fabric the costume needs, and the
+    metres of fabric in stock. The answer is the metres of fabric left in stock,
+    that is the stock less the sum of the metres every costume needs. The count of
+    the answer is the number of costumes. The model reads the world with the tool
+    that lists the costumes and places the order.
+
+  pizzeria_oven: >
+    A pizzeria runs a number of ovens for the evening. The world holds, for every
+    oven, the kilos of dough the oven needs and the trays the oven bakes, and the
+    answer is the kilos of dough the pizzeria needs, that is the sum over the
+    ovens of the kilos times the trays. The count of the answer is the number of
+    ovens. The model reads the world with the tool that lists the ovens and
+    places the dough order.
+
+  sculpture_gallery: >
+    A gallery hangs sculptures on a number of plinths. The world holds, for every
+    plinth, how many sculptures the plinth holds, and the answer is how many
+    sculptures the gallery shows, that is the sum of the sculptures of every
+    plinth. The count of the answer is the number of plinths. The model reads the
+    world with the tool that lists the plinths and places the hanging list.
+
+  harbour_crane: >
+    A harbour books cranes for the day. The world holds the price of one lift and
+    how many lifts the harbour needs, and the answer is what the lifts cost, that
+    is the price of one lift times the number of lifts. The count of the answer is
+    the number of lifts. The model reads the world with the tool that lists the
+    lifts and places the crane order.
+
+  cidery_cellar: >
+    A cidery fills a number of casks for the festival. The world holds how many
+    litres every cask holds, and the answer is the largest cask of cider, that is
+    the greatest of the litres. The count of the answer is the number of casks.
+    The model reads the world with the tool that lists the casks and places the
+    cider order.
+
+  rope_factory: >
+    A rope factory has a number of orders to fill within a budget. The world holds
+    the price of every order and the budget for them, and the answer is what is
+    left of the budget, that is the budget less the sum of the prices. The count
+    of the answer is the number of orders. The model reads the world with the
+    tool that lists the orders and places the rope order.
+
+  radio_studio: >
+    A radio studio books a number of guests for the evening. The world holds, for
+    every guest, the hour the guest arrives, how long the guest talks, and the
+    hour the studio closes. The answer is the hour the last guest is seen, that
+    is the latest arrival plus the talk, and never after the hour the studio
+    closes. The count of the answer is the number of guests. The model reads the
+    world with the tool that lists the guests and books the slot.

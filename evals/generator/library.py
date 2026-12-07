@@ -186,6 +186,12 @@ def library() -> dict[str, TemplateDef]:
     return templates
 
 
+def shapes_of() -> dict[str, tuple[ChainVariant, ...]]:
+    """The chains of the library, shared by the templates that use them."""
+    data = yaml.safe_load(LIBRARY_PATH.read_text(encoding="utf-8"))
+    return _shapes(data.get("shapes", {}) if isinstance(data, dict) else {})
+
+
 def template_names() -> tuple[str, ...]:
     """The names of the templates, in the order of the library."""
     return tuple(library())
@@ -263,7 +269,17 @@ def place_tool(name: str) -> tuple[str, str]:
 
 def build_spec(name: str, kind: str, seed: int, knobs: Knobs) -> Spec:
     """The task of a template, drawn from its seed."""
-    definition = library()[name]
+    return build_spec_from(library()[name], kind, seed, knobs)
+
+
+def build_spec_from(
+    definition: TemplateDef, kind: str, seed: int, knobs: Knobs
+) -> Spec:
+    """The task of a record, drawn from its seed.
+
+    The compiler reads a record and not a name, so a sealed set is compiled by
+    the same code as the library.
+    """
     rng = random.Random(seed)
     items = max(1, knobs.facts // definition.items_divisor)
     facts = _facts(definition, items, rng)
@@ -280,7 +296,7 @@ def build_spec(name: str, kind: str, seed: int, knobs: Knobs) -> Spec:
         extra,
     )
     return Spec(
-        template=name,
+        template=definition.name,
         kind=kind,
         facts=tuple(facts),
         chain=tuple(chain),
@@ -594,12 +610,20 @@ def _moving_change(
     """The first target whose change moves the answer, and the value it takes.
 
     A target is tried with several values: a change that lands inside the same
-    band or under the same cap may leave the answer alone.
+    band or under the same cap may leave the answer alone. The values below the
+    current one are tried too, because the answer of a chain that takes the
+    smallest of its facts moves when that fact gets smaller.
     """
     before = answer_from(chain, extra, values)
     for name in targets:
         for _ in range(VALUES_PER_TARGET):
             value = values[name] + float(rng.randint(1, 9))
+            after = answer_from(chain, extra, {**values, name: value})
+            if after != before:
+                return name, value
+    for name in targets:
+        for _ in range(VALUES_PER_TARGET):
+            value = values[name] - float(rng.randint(1, 9))
             after = answer_from(chain, extra, {**values, name: value})
             if after != before:
                 return name, value

@@ -136,6 +136,22 @@ def _stages(split: str) -> dict[str, Stage]:
     }
 
 
+def round_zero_stages() -> dict[str, Stage]:
+    """The stages of round 0 under the configuration of the study.
+
+    The train stage holds the sixteen train templates, the kinds A to E, one
+    instance and one epoch, under the six conditions of the study. The validation
+    stage holds the eight validation templates the same way, and its transcripts
+    are scores and nothing else.
+    """
+    train = tuple(name for name in split_names("train") if name in registry())
+    validation = tuple(name for name in split_names("validation") if name in registry())
+    return {
+        "r0": Stage("round0-train", train, KINDS, 1, 1, CONDITIONS),
+        "r0v": Stage("round0-validation", validation, KINDS, 1, 1, CONDITIONS),
+    }
+
+
 def queue(stage: Stage) -> list[Sample]:
     """Every trial of a stage, interleaved and shuffled with the fixed seed."""
     samples: list[Sample] = []
@@ -801,7 +817,9 @@ def main() -> None:
     if args.long_check:
         _long_check(args.model)
         return
-    stage = stages(args.split)[args.stage]
+    stage = stages(args.split)[args.stage] if args.stage in stages(args.split) else (
+        round_zero_stages()[args.stage]
+    )
     if args.plan:
         print(plan_of(stage))
         return
@@ -858,7 +876,7 @@ def _calibration(model: str) -> None:
             CALIBRATION_CONDITIONS,
             resume="python -m live_baseline --calibrate",
         )
-        if _done(stage.log_path):
+        if _finished(stage):
             continue
         print(f"the cell {name}: {planned(trials)}")
         outcome = run_stage(
@@ -874,6 +892,12 @@ def _calibration(model: str) -> None:
             print("the provider rate limited the run: the calibration stops here")
             break
     _calibration_report()
+
+
+def _finished(stage: Stage) -> bool:
+    """True when every trial of a stage has run."""
+    done = _done(stage.log_path)
+    return all(str(sample.id) in done for sample in queue(stage))
 
 
 def _calibration_report() -> None:

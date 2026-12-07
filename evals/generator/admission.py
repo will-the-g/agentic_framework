@@ -9,6 +9,7 @@ and the model can act on it.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from generator.grammar import (
     KIND_IRRELEVANT,
@@ -34,19 +35,40 @@ class Check:
 def admit(template: str, kind: str, seed: int) -> list[Check]:
     """The checks of one task of the library."""
     instance = generate(template, kind, seed)
+    return admit_instance(
+        instance,
+        lambda: generate(template, kind, seed),
+        read_tool(template)[0],
+        place_tool(template)[0],
+    )
+
+
+def admit_instance(
+    instance: Instance, rebuild: Any, read_name: str = "", place_name: str = ""
+) -> list[Check]:
+    """The checks of one task, whatever path built it.
+
+    The sealed sets are tasks of the same kind, and the battery checks them the
+    same way: the only thing they may not do is let a model near them.
+    """
     spec = instance.spec
     return [
-        _deterministic(template, kind, seed, instance),
+        _deterministic(instance, rebuild),
         _the_chain_closes(spec),
         _the_answer_holds_two_fields(instance),
         _the_facts_have_distinct_names(spec),
         _the_question_names_the_item_to_place(spec),
-        _the_world_has_its_tools(template),
-        _the_change_moves_the_answer(instance, kind),
-        _the_irrelevant_change_moves_nothing(instance, kind),
-        _there_is_no_change_without_a_change(instance, kind),
-        _the_change_is_where_it_belongs(spec, kind),
+        _the_world_has_its_tools(read_name, place_name),
+        _the_change_moves_the_answer(instance, kind_of(instance)),
+        _the_irrelevant_change_moves_nothing(instance, kind_of(instance)),
+        _there_is_no_change_without_a_change(instance, kind_of(instance)),
+        _the_change_is_where_it_belongs(spec, kind_of(instance)),
     ]
+
+
+def kind_of(instance: Instance) -> str:
+    """The kind of a task."""
+    return instance.spec.kind
 
 
 def failures(template: str, kind: str, seed: int) -> list[str]:
@@ -156,9 +178,9 @@ def main() -> None:
         print(f"not admitted: {template} {kind} {seed}: {name}")
 
 
-def _deterministic(template: str, kind: str, seed: int, instance: Instance) -> Check:
+def _deterministic(instance: Instance, rebuild: Any) -> Check:
     """The same task, drawn twice, is the same task."""
-    again = generate(template, kind, seed)
+    again = rebuild()
     return Check(
         "the same seed gives the same task",
         again.hash == instance.hash,
@@ -212,10 +234,8 @@ def _the_question_names_the_item_to_place(spec: Spec) -> Check:
     )
 
 
-def _the_world_has_its_tools(template: str) -> Check:
+def _the_world_has_its_tools(read_name: str, place_name: str) -> Check:
     """The template has a tool to read the world and a tool to change it."""
-    read_name, _ = read_tool(template)
-    place_name, _ = place_tool(template)
     return Check(
         "the template has a read tool and a place tool",
         bool(read_name) and bool(place_name) and read_name != place_name,
