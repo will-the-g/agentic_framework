@@ -29,7 +29,7 @@ def plan(rows: list[dict[str, Any]], trials: dict[str, int]) -> str:
     total_calls = 0.0
     total_tokens = 0.0
     overall = _mean(rows, "calls"), _mean(rows, "billed")
-    for condition in conditions_of(rows) or list(trials):
+    for condition in _conditions(rows, trials):
         own = [row for row in rows if str(row.get("condition", "")) == condition]
         count = int(trials.get(condition, 0))
         calls = _mean(own, "calls") if own else overall[0]
@@ -52,6 +52,15 @@ def trials_per_condition(
     """The trials of a run, for the conditions of the study."""
     count = templates * kinds * instances * epochs
     return {condition: count for condition in ("n", "t", "p", "s", "k", "k-")}
+
+
+def _conditions(rows: list[dict[str, Any]], trials: dict[str, int]) -> list[str]:
+    """The conditions of the plan: the ones the rows hold and the ones the run wants."""
+    names = list(conditions_of(rows))
+    for name in trials:
+        if name not in names:
+            names.append(name)
+    return names
 
 
 def _mean(rows: list[dict[str, Any]], metric: str) -> float:

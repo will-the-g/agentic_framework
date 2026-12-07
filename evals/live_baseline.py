@@ -773,7 +773,7 @@ def _estimate_rows(stage: Stage) -> list[dict[str, Any]]:
     own = tokens.estimate_rows(_rows(stage.log_path))
     if own:
         return own
-    calibration = tokens.estimate_rows(_rows(LOGS / "calibration"))
+    calibration = tokens.estimate_rows(_calibration_rows())
     if calibration:
         return calibration
     pilot = tokens.estimate_rows(_rows(PILOT / "stage1"))
