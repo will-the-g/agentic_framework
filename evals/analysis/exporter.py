@@ -9,15 +9,18 @@ from typing import Any
 
 from inspect_ai.log import EvalLog, read_eval_log
 
+from analysis import infra
 from scorers.grader import OVER_INVALIDATION, PARTIAL, STALE_USE, SUCCESS
 
 COLUMNS = (
     "instance",
+    "trial_id",
     "template",
     "kind",
     "condition",
     "model",
     "trial",
+    "attempt",
     "success",
     "stale_use",
     "over_invalidation",
@@ -41,6 +44,8 @@ COLUMNS = (
     "premature",
     "hit_guard",
     "wall_time",
+    "latencies",
+    "provider_wait",
     "outcome",
 )
 
@@ -55,14 +60,20 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
         usage = _usage(sample)
         summary = _summary_usage(store)
         flags = list(store.get("flags", []) or [])
+        wall_time = float(getattr(sample, "total_time", 0.0) or 0.0)
+        calls = _calls(sample, store)
+        wait = infra.provider_wait(_call_intervals(sample, wall_time), infra.stall_seconds())
+        cut = _hit_guard(sample)
         rows.append(
             {
                 "instance": str(metadata.get("hash", sample.id)),
+                "trial_id": str(sample.id),
                 "template": str(metadata.get("template", "")),
                 "kind": str(metadata.get("kind", "")),
                 "condition": str(metadata.get("condition", "")),
                 "model": str(log.eval.model),
                 "trial": int(sample.epoch or 1),
+                "attempt": int(metadata.get("attempt", 1) or 1),
                 "success": int(score.get(SUCCESS, 0)),
                 "stale_use": int(score.get(STALE_USE, 0)),
                 "over_invalidation": int(score.get(OVER_INVALIDATION, 0)),
@@ -73,7 +84,7 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
                 "reasoning": usage[3] + summary["reasoning"],
                 "total": usage[4] + summary["input"] + summary["cached_input"]
                 + summary["output"] + summary["reasoning"],
-                "calls": _calls(sample, store) + int(store.get("summary_calls", 0)),
+                "calls": calls + int(store.get("summary_calls", 0)),
                 "turns": int(store.get("turns", 0)),
                 "tool_calls": len(flags),
                 "refused": _refused(flags),
@@ -85,9 +96,13 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
                 "depth": int(metadata.get("depth", 0)),
                 "on_time": _on_time(store),
                 "premature": int(store.get("premature", 0)),
-                "hit_guard": _hit_guard(sample),
-                "wall_time": float(getattr(sample, "total_time", 0.0) or 0.0),
-                "outcome": _outcome(score),
+                "hit_guard": cut,
+                "wall_time": wall_time,
+                "latencies": _latencies(sample, wall_time),
+                "provider_wait": wait,
+                "outcome": infra.outcome_label(
+                    score, infra.is_infrastructure(bool(cut), wall_time, wait)
+                ),
             }
         )
     return rows
@@ -181,6 +196,28 @@ def _model_events(sample: Any) -> list[Any]:
     ]
 
 
+def _call_intervals(sample: Any, wall_time: float) -> list[infra.Call]:
+    """When each model call of a trial started and ended.
+
+    A call that answered carries its own duration. A call that was still waiting
+    when the trial ended carries the wait: the trial was held up by the provider
+    until the guard cut it.
+    """
+    calls: list[infra.Call] = []
+    for event in _model_events(sample):
+        start = float(getattr(event, "working_start", 0.0) or 0.0)
+        working = getattr(event, "working_time", None)
+        answered = working is not None
+        end = start + float(working or 0.0) if answered else wall_time
+        calls.append(infra.Call(start, end, answered))
+    return calls
+
+
+def _latencies(sample: Any, wall_time: float) -> list[float]:
+    """The seconds each model call of a trial took."""
+    return [round(call.seconds, 3) for call in _call_intervals(sample, wall_time)]
+
+
 def _call_usage(event: Any) -> tuple[int, int, int, int]:
     """The tokens of one model call."""
     usage = getattr(getattr(event, "output", None), "usage", None)
@@ -248,14 +285,3 @@ def _hit_guard(sample: Any) -> str:
     if limit is None:
         return ""
     return str(getattr(limit, "type", "guard"))
-
-
-def _outcome(score: dict[str, Any]) -> str:
-    """The label of a trial."""
-    if int(score.get(SUCCESS, 0)):
-        return "success"
-    if int(score.get(STALE_USE, 0)):
-        return "stale_use"
-    if int(score.get(OVER_INVALIDATION, 0)):
-        return "over_invalidation"
-    return "failure"
