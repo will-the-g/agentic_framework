@@ -41,8 +41,14 @@ def power_of(
     metric: str = "success",
     runs: int = RUNS,
     seed: int = SEED,
+    templates: int = 0,
 ) -> Power:
-    """The chance that a study of that size sees an effect of that size."""
+    """The chance that a study of that size sees an effect of that size.
+
+    The study is resampled over the templates it will use: a design over
+    twenty-four templates draws twenty-four of them, with replacement, the way the
+    clustered standard error of the analysis reads them.
+    """
     clusters = _clusters(rows_a, rows_b, metric)
     if not clusters:
         return Power(instances, effect, 0.0)
@@ -50,7 +56,7 @@ def power_of(
     rng = random.Random(seed)
     seen = 0
     for _ in range(runs):
-        drawn = _draw(shifted, instances, rng)
+        drawn = _draw(shifted, instances, rng, templates)
         if _excludes_zero(drawn, metric):
             seen += 1
     return Power(instances, effect, seen / runs if runs else 0.0)
@@ -64,12 +70,14 @@ def needed_instances(
     metric: str = "success",
     runs: int = RUNS,
     seed: int = SEED,
+    power: float = POWER,
+    templates: int = 0,
 ) -> Power:
     """The smallest size whose power reaches the wanted level."""
     best = Power(0, effect, 0.0)
     for size in sizes:
-        found = power_of(rows_a, rows_b, effect, size, metric, runs, seed)
-        if found.power >= POWER:
+        found = power_of(rows_a, rows_b, effect, size, metric, runs, seed, templates)
+        if found.power >= power:
             return found
         best = found
     return best
@@ -137,17 +145,26 @@ def _shifted(
 
 
 def _draw(
-    clusters: dict[str, list[tuple[float, float, str]]], instances: int, rng: random.Random
+    clusters: dict[str, list[tuple[float, float, str]]],
+    instances: int,
+    rng: random.Random,
+    templates: int = 0,
 ) -> list[tuple[float, float, str]]:
     """Draw the paired differences of a study of that size.
 
     The templates are drawn with replacement, and the instances inside them with
-    it, the way the clustered standard error of the analysis reads them.
+    it, the way the clustered standard error of the analysis reads them. A design
+    over a given number of templates draws that many of them.
     """
     names = list(clusters)
     if not names:
         return []
     drawn: list[tuple[float, float, str]] = []
+    if templates:
+        for _ in range(templates):
+            name = names[rng.randrange(len(names))]
+            drawn.extend(clusters[name])
+        return drawn[:instances]
     while len(drawn) < instances:
         name = names[rng.randrange(len(names))]
         drawn.extend(clusters[name])
@@ -165,3 +182,73 @@ def _excludes_zero(drawn: list[tuple[float, float, str]], metric: str) -> bool:
     ]
     difference = paired_difference(rows, other, metric)
     return difference.low > 0.0 or difference.high < 0.0
+
+
+HELDOUT_TEMPLATES = 24
+EFFECTS = (0.10, 0.15)
+CALLS_PER_MINUTE = 10.0
+CALLS_PER_TRIAL = 8
+
+
+def design_report(rows: list[dict[str, Any]]) -> str:
+    """The size the design needs, and what the held-out tracks will cost.
+
+    The design is over twenty-four templates, and the effects the study asks
+    about are ten points (the short track) and fifteen points (the long one).
+    The time is the observed throughput of MiniMax.
+    """
+    lines = [
+        "| comparison | the effect | the instances the design needs | the power |",
+        "|---|---|---|---|",
+    ]
+    for left, right in (("k", "t"), ("s", "t"), ("k", "n")):
+        for effect in EFFECTS:
+            found = needed_instances(
+                _of_kinds(rows, left),
+                _of_kinds(rows, right),
+                effect,
+                power=0.90,
+                templates=HELDOUT_TEMPLATES,
+            )
+            lines.append(
+                f"| {left} - {right} | {effect:+.0%} | {found.instances} | {found.power:.0%} |"
+            )
+    lines.append("")
+    trials = 8 * 5 * 1 * 6
+    calls = trials * CALLS_PER_TRIAL
+    hours = calls / CALLS_PER_MINUTE / 60.0
+    lines.append(
+        f"The held-out short track is {trials} trials, about {calls} model calls and about "
+        f"{hours:.1f} hours on MiniMax alone at {CALLS_PER_MINUTE:.0f} calls a minute."
+    )
+    long_trials = 8 * 1 * 1 * 4
+    long_calls = long_trials * CALLS_PER_TRIAL
+    long_hours = long_calls / CALLS_PER_MINUTE / 60.0
+    lines.append(
+        f"The held-out long track is {long_trials} trials, about {long_calls} model calls and "
+        f"about {long_hours:.1f} hours."
+    )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _of_kinds(rows: list[dict[str, Any]], condition: str) -> list[dict[str, Any]]:
+    """The rows of a condition, on the kinds where a change matters."""
+    return [
+        row
+        for row in rows
+        if str(row.get("condition", "")) == condition
+        and str(row.get("kind", "")) in ("A", "B", "C")
+    ]
+
+
+def main() -> None:
+    """The power of the design, read on the data of the run."""
+    from analysis.iteration import round_rows
+
+    rows = round_rows(0, "n", "train")
+    print(design_report(rows))
+
+
+if __name__ == "__main__":
+    main()
