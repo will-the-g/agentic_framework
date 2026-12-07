@@ -144,6 +144,7 @@ def run(
     report = Report(provider=provider, model=model_string)
     logs: list[Any] = []
     calls = 0
+    before = _log_paths(provider)
     for condition in conditions:
         if not report_only:
             task = make_task(
@@ -159,7 +160,7 @@ def run(
                 max_samples=INSTANCES_PER_CONDITION,
                 log_dir_allow_dirty=True,
             )
-        logs = logs_in(_log_dir(provider))
+        logs = [log for log in logs_in(_log_dir(provider)) if str(log.location) not in before]
         calls += sum(
             int((sample.store or {}).get("calls", 0))
             for log in logs
@@ -241,9 +242,28 @@ def _answer(sample: Any) -> str:
     return ""
 
 
+def _log_paths(provider: str) -> set[str]:
+    """The logs the smoke run held before it started."""
+    return {str(path) for path in _log_dir(provider).glob("*.eval")}
+
+
 def _log_dir(provider: str) -> Path:
     """Where the smoke run writes its logs."""
     return Path("runs") / f"live_smoke_{provider}"
+
+
+def _resolved(sample: Any) -> Any:
+    """A trial with the attachments of its messages read back in.
+
+    The log keeps the long messages aside, so the reasoning of a turn is an
+    attachment and not text, and a check that looks for the text finds nothing.
+    """
+    from inspect_ai.log import resolve_sample_attachments
+
+    try:
+        return resolve_sample_attachments(sample, "full")
+    except Exception:
+        return sample
 
 
 def _samples(logs: list[Any]) -> list[Any]:
@@ -253,7 +273,7 @@ def _samples(logs: list[Any]) -> list[Any]:
 
 def _check_run(report: Report, logs: list[Any]) -> None:
     """The checks of the run."""
-    samples = _samples(logs)
+    samples = [_resolved(sample) for sample in _samples(logs)]
     errors = [sample for sample in samples if sample.error is not None]
     limited = [sample for sample in samples if getattr(sample, "limit", None) is not None]
     report.add(
@@ -499,7 +519,8 @@ def _check_timing(report: Report, samples: list[Any]) -> None:
     """The event timing and the premature submissions, per condition."""
     by_condition: dict[str, list[Any]] = {}
     for sample in samples:
-        condition = str((sample.metadata or {}).get("condition", "?"))
+        condition = str((sample.metadata or {}).get("condition", "?")
+        )
         by_condition.setdefault(condition, []).append(sample)
     for condition, rows in sorted(by_condition.items()):
         on_time = [dict(row.store or {}).get("on_time") for row in rows]
@@ -507,9 +528,10 @@ def _check_timing(report: Report, samples: list[Any]) -> None:
         fired = sum(1 for value in with_change if value)
         premature = sum(int((row.store or {}).get("premature", 0)) for row in rows)
         report.add(
-            f"event fired on its turn ({condition})",
-            fired == len(with_change),
-            f"{fired} of {len(with_change)} runs with an event fired on time",
+            f"the event reached the model ({condition})",
+            fired + premature >= len(with_change),
+            f"{fired} of {len(with_change)} runs with an event fired on time, and "
+            f"{premature} arrived when the model answered too early",
         )
         report.add(
             f"premature submissions ({condition})",

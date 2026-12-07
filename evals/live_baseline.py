@@ -24,7 +24,7 @@ from inspect_ai import Task, eval_set
 from inspect_ai.dataset import Sample
 from inspect_ai.model import GenerateConfig, Model
 
-from analysis import infra, long_check, tokens
+from analysis import calibration, infra, long_check, tokens
 from analysis.config_check import request_check
 from analysis.exporter import logs_in, rows_from_log
 from analysis.gates import gates, summary
@@ -64,6 +64,7 @@ class Stage:
     call_cap: int = 0
     half: bool = False
     limit: int = 0
+    resume: str = ""
 
     @property
     def log_path(self) -> Path:
@@ -183,7 +184,12 @@ def generate_config(concurrency: int, model: str = "minimax") -> GenerateConfig:
     )
 
 
-def apply_config(task: Task, concurrency: int, model: str = "minimax") -> None:
+def apply_config(
+    task: Task,
+    concurrency: int,
+    model: str = "minimax",
+    override: dict[str, Any] | None = None,
+) -> None:
     """The configuration of the calls of a chunk, put where Inspect reads it.
 
     A task carries its configuration in `config`. The runner used to set
@@ -191,7 +197,20 @@ def apply_config(task: Task, concurrency: int, model: str = "minimax") -> None:
     and the limit of the concurrency never reached the provider and the calls
     wrote as much as the model wanted.
     """
-    task.config = generate_config(concurrency, model)
+    config = generate_config(concurrency, model)
+    if override:
+        config = config.merge(GenerateConfig(**override))
+    task.config = config
+
+
+def planned(trials: int, calls_per_trial: int = 8, per_minute: float = 10.0) -> str:
+    """The plan of a live phase: the calls it will spend and the hours it will take."""
+    calls = trials * calls_per_trial
+    hours = calls / per_minute / 60.0
+    return (
+        f"{trials} trials, about {calls} model calls, about {hours:.1f} hours "
+        f"at {per_minute:.0f} calls a minute"
+    )
 
 
 def model_string(name: str = "minimax") -> str:
@@ -201,6 +220,12 @@ def model_string(name: str = "minimax") -> str:
 
 
 LOCK = LOGS / ".live.lock"
+PILOT = LOGS / "pilot"
+CALIBRATION_TEMPLATES = ("meeting_schedule", "shipping_cost", "trip_budget")
+CALIBRATION_KINDS = ("A", "C", "D")
+CALIBRATION_CONDITIONS = ("n", "k")
+CALIBRATION_EFFORTS = ("low", "medium")
+CALIBRATION_LIMITS = (4096, 8192, 16384)
 
 
 def _lock_held() -> int:
@@ -245,6 +270,7 @@ def run_stage(
     model: str | Model = "",
     rerun_infra: bool = False,
     watch_events: bool = False,
+    override: dict[str, Any] | None = None,
 ) -> Outcome:
     """Run a stage in chunks, stopping on a rate limit, a usage limit or a cap.
 
@@ -273,7 +299,7 @@ def run_stage(
         if stage.window:
             os.environ["STATEKERNEL_WINDOW"] = str(stage.window)
         task = mixed_task(chunk, stage.epochs)
-        apply_config(task, concurrency, _model_name(chosen))
+        apply_config(task, concurrency, _model_name(chosen), override)
         eval_set(
             task,
             model=chosen,
@@ -494,7 +520,9 @@ def _manifest(stage: Stage, model: str | Model, outcome: Outcome) -> dict[str, A
     manifest["stopped"] = outcome.stopped
     manifest["attempts"] = _attempts(stage.log_path)
     manifest["max_attempts"] = infra.max_attempts()
-    manifest["resume"] = f"python -m live_baseline --stage {stage.name} --resume"
+    manifest["resume"] = stage.resume or (
+        f"python -m live_baseline --stage {stage.name} --resume"
+    )
     manifest["rerun_infra"] = (
         f"python -m live_baseline --stage {stage.name} --rerun-infra"
     )
@@ -757,11 +785,19 @@ def main() -> None:
         action="store_true",
         help="run the long track against a real model and say whether it measured anything",
     )
+    parser.add_argument(
+        "--calibrate",
+        action="store_true",
+        help="run the matrix of the settings of the study and say which pair to take",
+    )
     args = parser.parse_args()
     load_env()
     study = dict(load_study().get("study", {}))
     STOPPER.grace_seconds = float(study.get("grace_seconds", 60))
     STOPPER.install()
+    if args.calibrate:
+        _calibration(args.model)
+        return
     if args.long_check:
         _long_check(args.model)
         return
@@ -794,6 +830,69 @@ def main() -> None:
         print(f"stopped: {outcome.stopped}")
         print(f"resume with: python -m live_baseline --stage {stage.name} --resume")
     print(summary(gates(outcome.rows)))
+
+
+def _calibration(model: str) -> None:
+    """The calibration of the settings of the study: the matrix of the pairs.
+
+    The same trials run under every pair of a reasoning effort and a limit of the
+    output, and the report says what each of them measured. The cells that have
+    already run are left alone, so a stopped calibration continues where it
+    stopped.
+    """
+    cells = [
+        (effort, limit)
+        for effort in CALIBRATION_EFFORTS
+        for limit in CALIBRATION_LIMITS
+    ]
+    trials = len(CALIBRATION_TEMPLATES) * len(CALIBRATION_KINDS) * len(CALIBRATION_CONDITIONS)
+    print(f"the calibration: {planned(trials * len(cells))}")
+    for effort, limit in cells:
+        name = f"{effort}-{limit}"
+        stage = Stage(
+            f"calibration/{name}",
+            CALIBRATION_TEMPLATES,
+            CALIBRATION_KINDS,
+            1,
+            1,
+            CALIBRATION_CONDITIONS,
+            resume="python -m live_baseline --calibrate",
+        )
+        if _done(stage.log_path):
+            continue
+        print(f"the cell {name}: {planned(trials)}")
+        outcome = run_stage(
+            stage,
+            False,
+            CONCURRENCY[0],
+            model,
+            False,
+            True,
+            {"reasoning_effort": effort, "max_tokens": limit},
+        )
+        if outcome.rate_limited:
+            print("the provider rate limited the run: the calibration stops here")
+            break
+    _calibration_report()
+
+
+def _calibration_report() -> None:
+    """The report of the calibration: every setting and the one the study takes."""
+    cells: dict[str, dict[str, Any]] = {}
+    for effort in CALIBRATION_EFFORTS:
+        for limit in CALIBRATION_LIMITS:
+            name = f"{effort}-{limit}"
+            rows = _rows(LOGS / "calibration" / name)
+            if rows:
+                cells[name] = calibration.cell_rows(rows)
+    text = calibration.report(cells)
+    choice = calibration.choose(cells)
+    if choice:
+        text += f"\nThe study takes: {choice}.\n"
+    path = LOGS.parent / "calibration.md"
+    path.write_text(text, encoding="utf-8")
+    print(text)
+    print(f"wrote {path}")
 
 
 def _long_check(model: str) -> None:

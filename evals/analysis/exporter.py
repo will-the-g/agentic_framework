@@ -51,6 +51,8 @@ COLUMNS = (
     "chunk_seconds",
     "latencies",
     "call_detail",
+    "truncated_calls",
+    "empty_calls",
     "provider_wait",
     "stalled",
     "outcome",
@@ -130,6 +132,8 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
                 "chunk_seconds": _chunk_seconds(log),
                 "latencies": [call["seconds"] for call in detail],
                 "call_detail": detail,
+                "truncated_calls": _truncated(sample),
+                "empty_calls": _empty(sample),
                 "provider_wait": wait,
                 "stalled": stalled,
                 "outcome": str(store.get("long_outcome") or "")
@@ -353,6 +357,34 @@ def _hit_guard(sample: Any) -> str:
     if limit is None:
         return ""
     return str(getattr(limit, "type", "guard"))
+
+
+def _truncated(sample: Any) -> int:
+    """The calls the provider cut short because the output limit was reached."""
+    count = 0
+    for event in _model_events(sample):
+        reason = str(getattr(getattr(event, "output", None), "stop_reason", "") or "")
+        if reason == "length":
+            count += 1
+    return count
+
+
+def _empty(sample: Any) -> int:
+    """The calls the model answered with neither text nor a tool call."""
+    count = 0
+    for event in _model_events(sample):
+        output = getattr(event, "output", None)
+        if output is None:
+            continue
+        completion = str(getattr(output, "completion", "") or "").strip()
+        calls = [
+            call
+            for choice in getattr(output, "choices", None) or []
+            for call in getattr(choice.message, "tool_calls", None) or []
+        ]
+        if not completion and not calls:
+            count += 1
+    return count
 
 
 def _chunk_of(log: EvalLog) -> str:
