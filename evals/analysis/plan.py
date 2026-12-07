@@ -18,7 +18,9 @@ def plan(rows: list[dict[str, Any]], trials: dict[str, int]) -> str:
     """The calls and the tokens a live run would spend, per condition.
 
     The tokens are the ones the provider bills: the prompt and the completion.
-    The reasoning is inside the completion, so it is not counted twice.
+    The reasoning is inside the completion, so it is not counted twice. A
+    condition the rows do not hold is estimated by the mean of the conditions they
+    do hold.
     """
     lines = [
         "| condition | trials | calls per trial | tokens per trial | calls | tokens |",
@@ -26,11 +28,12 @@ def plan(rows: list[dict[str, Any]], trials: dict[str, int]) -> str:
     ]
     total_calls = 0.0
     total_tokens = 0.0
+    overall = _mean(rows, "calls"), _mean(rows, "billed")
     for condition in conditions_of(rows) or list(trials):
         own = [row for row in rows if str(row.get("condition", "")) == condition]
         count = int(trials.get(condition, 0))
-        calls = _mean(own, "calls")
-        tokens = _mean(own, "billed")
+        calls = _mean(own, "calls") if own else overall[0]
+        tokens = _mean(own, "billed") if own else overall[1]
         total_calls += calls * count
         total_tokens += tokens * count
         lines.append(

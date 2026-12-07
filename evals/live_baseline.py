@@ -731,17 +731,22 @@ def _dry_run_rows() -> list[dict[str, Any]]:
 def _estimate_rows(stage: Stage) -> list[dict[str, Any]]:
     """The rows the plan of a stage is estimated from.
 
-    The estimates come from the live trials that ran after the output limit was
-    put in the request, and not from the dry run with the oracle: the counts of
-    an offline run are the harness's own estimate, not a provider's. A trial a
-    guard cut is left out: it says what the guard does, not what a trial costs.
+    The estimates come from the live trials that ran under the configuration of
+    the study, and not from the dry run with the oracle: the counts of an offline
+    run are the harness's own estimate, not a provider's. The calibration comes
+    first, then the pilot, which ran without a limit in the request and says too
+    much. A trial a guard cut is left out: it says what the guard does, not what
+    a trial costs.
     """
     own = tokens.estimate_rows(_rows(stage.log_path))
     if own:
         return own
-    live = tokens.estimate_rows(_rows(stages()["1"].log_path))
-    if live:
-        return live
+    calibration = tokens.estimate_rows(_rows(LOGS / "calibration"))
+    if calibration:
+        return calibration
+    pilot = tokens.estimate_rows(_rows(PILOT / "stage1"))
+    if pilot:
+        return pilot
     return tokens.estimate_rows(_dry_run_rows())
 
 
