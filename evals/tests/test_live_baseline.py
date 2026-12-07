@@ -93,7 +93,7 @@ def test_the_limits_of_the_study_reach_the_provider() -> None:
 
     apply_config(task, 4)
 
-    assert task.config.max_tokens == 4096
+    assert task.config.max_tokens == 16384
     assert task.config.max_connections == 4
 
 
@@ -101,6 +101,6 @@ def test_the_settings_of_the_study_are_the_ones_of_the_model() -> None:
     """A model of the table may hold a pair of its own."""
     settings = generate_settings("minimax")
 
-    assert settings["max_output_tokens"] == 4096
-    assert settings["reasoning_effort"] == "medium"
+    assert settings["max_output_tokens"] == 16384
+    assert settings["reasoning_effort"] == "low"
     assert settings["max_connections"] == 4
