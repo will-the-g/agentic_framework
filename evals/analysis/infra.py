@@ -2,16 +2,24 @@
 
 A trial that a runaway guard cuts because the endpoint stopped answering does not
 measure the agent; it measures the provider. The rule is post-hoc and it reads the
-log of the trial: a model call that never answered, or one that took longer than
-the stall threshold, is provider wait. A trial that was cut by a guard and whose
-wall time was mostly provider wait is an infrastructure error. Every other trial
-that a guard cut is an agent failure: the agent ran out of tokens or out of turns.
+log of the trial.
+
+A model call is a stall when the trial ended with the call still waiting, when the
+provider had sent nothing back at all, and when it had been waiting for longer
+than the stall threshold. The provider wait of a trial is the time it spent
+waiting on such calls, joined, so a trial with several calls waiting at once is
+not counted twice.
+
+A trial is an infrastructure error when a guard cut it and the provider was the
+reason: either the trial ended with a stall waiting, or the provider wait is more
+than the stall share of the wall time. Every other trial that a guard cut is an
+agent failure: the agent ran out of tokens or out of turns.
 
 The thresholds are settings, and they come from the run they describe. In stage 1
 the longest call that answered took 228.7 seconds, so a call that is still waiting
-after 240 seconds has not answered in a time at which any call of the run answered:
-it is a stall. A trial that spent more than 60% of its wall time waiting for the
-provider was not measuring the agent.
+after 240 seconds has not answered in a time at which any call of the run
+answered: it is a stall. A trial that spent more than 60% of its wall time
+waiting for the provider was not measuring the agent.
 
     python -m live_baseline --stage 1 --rerun-infra
 """
@@ -33,16 +41,18 @@ OUTCOME = "infrastructure_error"
 
 
 class Call(NamedTuple):
-    """One model call of a trial: when it started, when it ended, and whether it answered."""
+    """One model call of a trial: when it started, when it ended, and what it sent."""
 
     start: float
     end: float
     answered: bool
+    produced: bool
 
     @property
     def seconds(self) -> float:
         """How long the call took, or how long the trial waited for it."""
         return max(0.0, self.end - self.start)
+
 
 def stall_seconds() -> float:
     """The latency above which a model call counts as a provider stall."""
@@ -59,14 +69,24 @@ def max_attempts() -> int:
     return int(_number(ATTEMPTS_ENV, float(MAX_ATTEMPTS)))
 
 
-def provider_wait(calls: list[Call], threshold: float) -> float:
-    """The seconds the trial spent waiting on calls that did not answer in time.
+def is_stall(call: Call, threshold: float) -> bool:
+    """True when a call is a provider stall.
 
-    A call that was still waiting when the trial ended carries the wait it was
-    held up for. The intervals of the slow calls are joined, so a trial that had
-    several calls waiting at once is not counted more than once.
+    A call that had not answered when the trial ended, that the provider had
+    sent nothing back for, and that had been waiting for longer than the
+    threshold. A call that answered slowly is not a stall: the model wrote a lot,
+    and that is the agent's doing.
     """
-    slow = sorted((call.start, call.end) for call in calls if call.seconds > threshold)
+    return not call.answered and not call.produced and call.seconds > threshold
+
+
+def provider_wait(calls: list[Call], threshold: float) -> float:
+    """The seconds the trial spent waiting on calls that did not answer.
+
+    The intervals of the stalls are joined, so a trial that had several calls
+    waiting at once is not counted more than once.
+    """
+    slow = sorted((call.start, call.end) for call in calls if is_stall(call, threshold))
     if not slow:
         return 0.0
     total = 0.0
@@ -81,9 +101,15 @@ def provider_wait(calls: list[Call], threshold: float) -> float:
     return total
 
 
-def is_infrastructure(cut_by_guard: bool, wall_time: float, wait: float) -> bool:
+def is_infrastructure(
+    cut_by_guard: bool, wall_time: float, wait: float, stalled: bool
+) -> bool:
     """True when the trial was cut by the provider rather than by the agent."""
-    if not cut_by_guard or wall_time <= 0:
+    if not cut_by_guard:
+        return False
+    if stalled:
+        return True
+    if wall_time <= 0:
         return False
     return wait / wall_time > stall_share()
 

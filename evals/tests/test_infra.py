@@ -49,7 +49,7 @@ def _log(samples: list[Any]) -> Any:
 
 
 def test_a_call_that_never_answered_is_provider_wait() -> None:
-    calls = [infra.Call(0.0, 2.0, True), infra.Call(2.0, 900.0, False)]
+    calls = [infra.Call(0.0, 2.0, True, True), infra.Call(2.0, 900.0, False, False)]
 
     wait = infra.provider_wait(calls, infra.stall_seconds())
 
@@ -57,19 +57,28 @@ def test_a_call_that_never_answered_is_provider_wait() -> None:
 
 
 def test_the_calls_that_waited_at_once_are_counted_once() -> None:
-    calls = [infra.Call(10.0, 900.0, False), infra.Call(10.0, 900.0, False)]
+    calls = [infra.Call(10.0, 900.0, False, False), infra.Call(10.0, 900.0, False, False)]
 
     wait = infra.provider_wait(calls, infra.stall_seconds())
 
     assert wait == 890.0
 
 
+def test_a_call_that_answered_slowly_is_not_a_stall() -> None:
+    """The model wrote a lot, and that is the agent's doing."""
+    calls = [infra.Call(0.0, 900.0, True, True)]
+
+    assert infra.provider_wait(calls, infra.stall_seconds()) == 0.0
+    assert not infra.is_stall(calls[0], infra.stall_seconds())
+
+
 def test_a_trial_the_provider_cut_is_an_infrastructure_error() -> None:
-    sample = _sample([_event(0.0, 1.0), _event(1.0, 900.0, )], 900.0)
+    sample = _sample([_event(0.0, 1.0), _event(1.0, None)], 900.0)
 
     row = rows_from_log(_log([sample]))[0]
 
     assert row["hit_guard"] == "time"
+    assert row["stalled"]
     assert row["outcome"] == "infrastructure_error"
 
 
@@ -84,7 +93,7 @@ def test_a_trial_the_agent_blew_up_stays_a_failure() -> None:
 
 
 def test_a_trial_that_was_not_cut_is_never_an_infrastructure_error() -> None:
-    sample = _sample([_event(0.0, 900.0, )], 900.0, guard="")
+    sample = _sample([_event(0.0, None)], 900.0, guard="")
 
     row = rows_from_log(_log([sample]))[0]
 

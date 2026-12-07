@@ -51,6 +51,7 @@ COLUMNS = (
     "latencies",
     "call_detail",
     "provider_wait",
+    "stalled",
     "outcome",
 )
 
@@ -68,7 +69,10 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
         wall_time = float(getattr(sample, "total_time", 0.0) or 0.0)
         calls = _calls(sample, store)
         detail = _call_detail(sample, wall_time)
-        wait = infra.provider_wait(_call_intervals(sample, wall_time), infra.stall_seconds())
+        intervals = _call_intervals(sample, wall_time)
+        threshold = infra.stall_seconds()
+        wait = infra.provider_wait(intervals, threshold)
+        stalled = any(infra.is_stall(call, threshold) for call in intervals)
         cut = _hit_guard(sample)
         rows.append(
             {
@@ -113,8 +117,9 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
                 "latencies": [call["seconds"] for call in detail],
                 "call_detail": detail,
                 "provider_wait": wait,
+                "stalled": stalled,
                 "outcome": infra.outcome_label(
-                    score, infra.is_infrastructure(bool(cut), wall_time, wait)
+                    score, infra.is_infrastructure(bool(cut), wall_time, wait, stalled)
                 ),
             }
         )
@@ -210,11 +215,12 @@ def _model_events(sample: Any) -> list[Any]:
 
 
 def _call_intervals(sample: Any, wall_time: float) -> list[infra.Call]:
-    """When each model call of a trial started and ended.
+    """When each model call of a trial started and ended, and what it sent.
 
     A call that answered carries its own duration. A call that was still waiting
     when the trial ended carries the wait: the trial was held up by the provider
-    until the guard cut it.
+    until the guard cut it. A call that produced nothing at all is a call the
+    provider never answered.
     """
     calls: list[infra.Call] = []
     for event in _model_events(sample):
@@ -222,7 +228,11 @@ def _call_intervals(sample: Any, wall_time: float) -> list[infra.Call]:
         working = getattr(event, "working_time", None)
         answered = working is not None
         end = start + float(working or 0.0) if answered else wall_time
-        calls.append(infra.Call(start, end, answered))
+        usage = getattr(getattr(event, "output", None), "usage", None)
+        tokens_in, cached, output, reasoning = _usage_of(usage)
+        calls.append(
+            infra.Call(start, end, answered, bool(tokens_in + cached + output + reasoning))
+        )
     return calls
 
 
