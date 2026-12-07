@@ -214,7 +214,7 @@ def _mean(rows: list[dict[str, Any]], metric: str) -> float:
 
 def report(conditions: tuple[str, ...] = ("n", "t", "p", "s", "k", "k-")) -> str:
     """The report of the iteration loop: the rounds, the changes and the curves."""
-    from analysis import iteration
+    from analysis import failure_modes, iteration
 
     baseline = iteration.round_rows(0, "n", "train")
     parts = [
@@ -248,6 +248,9 @@ def report(conditions: tuple[str, ...] = ("n", "t", "p", "s", "k", "k-")) -> str
         "## The refusals of the kernel, by rule",
         "",
         iteration.rejection_table(baseline, ("k", "k-", "s")),
+        "## The failure modes of the model with the tool",
+        "",
+        failure_modes.taxonomy(baseline),
         "## The paired differences",
         "",
         iteration.difference_table(baseline),
@@ -259,6 +262,29 @@ def report(conditions: tuple[str, ...] = ("n", "t", "p", "s", "k", "k-")) -> str
         iteration.gates_section(baseline),
     ]
     return "\n".join(parts)
+
+
+def failure_modes_report(
+    conditions: tuple[str, ...] = ("k", "k-", "s"), round: int = 0
+) -> str:
+    """The file of the failure modes: what the model gets wrong with the tool."""
+    from analysis import failure_modes, iteration
+
+    rows = iteration.round_rows(round, "k", "train")
+    text = "\n".join(
+        [
+            "# The failure modes of the model with the tool",
+            "",
+            "Every refusal of the kernel, by the operation that was refused and by the",
+            "rule it was refused by, and how it is read: a mistake of the model, or a",
+            "defect of the kernel.",
+            "",
+            failure_modes.taxonomy(rows, conditions),
+        ]
+    )
+    target = RUNS / "kernel_failure_modes.md"
+    target.write_text(text, encoding="utf-8")
+    return text
 
 
 def main() -> None:
@@ -300,6 +326,8 @@ def main() -> None:
         target = RUNS / "iteration_report.md"
         target.write_text(text, encoding="utf-8")
         print(f"wrote {target}")
+        print(failure_modes_report())
+        print(f"wrote {RUNS / 'kernel_failure_modes.md'}")
         return
     for instance in round_instances(args.round):
         print(instance.spec.template, instance.spec.kind, instance.depth, instance.hash[:8])
