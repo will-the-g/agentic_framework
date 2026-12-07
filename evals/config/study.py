@@ -11,6 +11,7 @@ from typing import Any
 import yaml
 
 STUDY_PATH = Path(__file__).resolve().parent / "study.yaml"
+LONG_TRACK_PATH = Path(__file__).resolve().parent / "long_track.yaml"
 PROMPT_DIR = Path(__file__).resolve().parent / "prompts"
 
 
@@ -21,6 +22,21 @@ def load_study(path: Path | None = None) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError("the study file does not hold a mapping")
     return data
+
+
+def long_track(path: Path | None = None) -> dict[str, Any]:
+    """The knobs of the long track: how big its instances are and when its change fires.
+
+    They are in a file of their own, and not in the settings of the study: the
+    live stages of a round are recorded with the hash of the study, and the
+    knobs of the long track do not belong to the hash of a round that ran
+    without them.
+    """
+    target = path if path is not None else LONG_TRACK_PATH
+    data = yaml.safe_load(target.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("the long track file does not hold a mapping")
+    return dict(data.get("long_track", {}))
 
 
 def study_hash(study: dict[str, Any]) -> str:

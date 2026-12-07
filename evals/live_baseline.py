@@ -24,7 +24,7 @@ from inspect_ai import Task, eval_set
 from inspect_ai.dataset import Sample
 from inspect_ai.model import GenerateConfig, Model
 
-from analysis import infra, tokens
+from analysis import infra, long_check, tokens
 from analysis.exporter import logs_in, rows_from_log
 from analysis.gates import gates, summary
 from analysis.plan import plan
@@ -234,13 +234,16 @@ def run_stage(
     model: str | Model = "",
     rerun_infra: bool = False,
     apply_the_config: bool = False,
+    watch_events: bool = False,
 ) -> Outcome:
     """Run a stage in chunks, stopping on a rate limit, a usage limit or a cap.
 
     With `rerun_infra` the stage runs the trials the provider cut short again, and
     nothing else: the earlier attempt stays in the log, the new one carries the
     attempt number, and a trial is run at most three times. With
-    `apply_the_config` the limits of the study reach the provider.
+    `apply_the_config` the limits of the study reach the provider. With
+    `watch_events` a refusal of the provider stops the run, even when the trial
+    itself did not fail.
     """
     held = _lock_held()
     if held:
@@ -277,7 +280,7 @@ def run_stage(
         outcome.tokens = sum(int(item.get("total", 0)) for item in rows)
         outcome.concurrency = concurrency
         pending = _still_pending(stage, pending, rerun_infra)
-        if _rate_limited(stage.log_path):
+        if _rate_limited(stage.log_path, watch_events):
             outcome.rate_limited = True
             outcome.stopped = "the provider rate limited or capped the run"
             break
@@ -385,8 +388,13 @@ def _done(log_path: Path) -> set[str]:
     return {str(sample.id) for log in _logs(log_path) for sample in (log.samples or [])}
 
 
-def _errors(log_path: Path) -> list[str]:
-    """The errors the logs of a stage hold."""
+def _errors(log_path: Path, events: bool = False) -> list[str]:
+    """The errors the logs of a stage hold.
+
+    The errors of the model calls are read too when the run watches them: the
+    provider can refuse a call without the trial failing, and a run that has to
+    stop on a refusal has to see it.
+    """
     found: list[str] = []
     for log in _logs(log_path):
         if log.error is not None:
@@ -394,12 +402,18 @@ def _errors(log_path: Path) -> list[str]:
         for sample in log.samples or []:
             if sample.error is not None:
                 found.append(str(sample.error))
+            if not events:
+                continue
+            for event in getattr(sample, "events", None) or []:
+                error = getattr(event, "error", None)
+                if error:
+                    found.append(str(error))
     return found
 
 
-def _rate_limited(log_path: Path) -> bool:
+def _rate_limited(log_path: Path, events: bool = False) -> bool:
     """True when a log of the stage holds a rate limit or a usage limit."""
-    return _rate_limited_in(_errors(log_path))
+    return _rate_limited_in(_errors(log_path, events))
 
 
 def _rate_limited_in(texts: list[str]) -> bool:
@@ -680,11 +694,19 @@ def main() -> None:
     parser.add_argument("--model", default="", help="the model of the table to run")
     parser.add_argument("--plan", action="store_true", help="print the plan and stop")
     parser.add_argument("--report", action="store_true", help="write the report and stop")
+    parser.add_argument(
+        "--long-check",
+        action="store_true",
+        help="run the long track against a real model and say whether it measured anything",
+    )
     args = parser.parse_args()
     load_env()
     study = dict(load_study().get("study", {}))
     STOPPER.grace_seconds = float(study.get("grace_seconds", 60))
     STOPPER.install()
+    if args.long_check:
+        _long_check(args.model)
+        return
     stage = stages(args.split)[args.stage]
     if args.plan:
         print(plan_of(stage))
@@ -710,6 +732,38 @@ def main() -> None:
         print(f"stopped: {outcome.stopped}")
         print(f"resume with: python -m live_baseline --stage {stage.name} --resume")
     print(summary(gates(outcome.rows)))
+
+
+def _long_check(model: str) -> None:
+    """The long check: a run of the long track that says whether it measured anything.
+
+    The run is held to eighty calls, and it stops at the first refusal of the
+    provider. The report says whether the old value was out of the view of the
+    model when the change arrived, whether the summary of the condition C was
+    called, and whether the change arrived late enough. It fails loudly when
+    any of the three did not happen.
+    """
+    stage = Stage(
+        "long-check",
+        tuple(name for name in split_names("train") if name in registry()),
+        ("F",),
+        1,
+        1,
+        ("n", "c", "t", "k"),
+        window=12,
+        call_cap=80,
+        limit=8,
+    )
+    outcome = run_stage(stage, False, CONCURRENCY[0], model, False, False, True)
+    rows = outcome.rows
+    text = long_check.report(rows)
+    path = LOGS.parent / "long_check.md"
+    path.write_text(text, encoding="utf-8")
+    print(text)
+    print(f"wrote {path}")
+    if not long_check.passed(rows):
+        print("the long check FAILED: the long track measured nothing")
+        raise SystemExit(1)
 
 
 def plan_of(stage: Stage) -> str:

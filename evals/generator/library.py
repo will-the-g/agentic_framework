@@ -17,6 +17,7 @@ from typing import Any
 
 import yaml
 
+from config.study import long_track
 from generator.grammar import (
     KIND_IRRELEVANT,
     KIND_LATE,
@@ -39,6 +40,19 @@ ROLES = ("amount", "count", "total", "extra", "cap")
 VALUES_PER_TARGET = 8
 LATE_TURN = (12, 18)
 
+DISTRACTOR_SENTENCES = (
+    "the meeting room is on the second floor",
+    "the printer is out of ink again",
+    "the kettle in the kitchen is broken",
+    "the office moves on the first of the month",
+    "the parking is full before nine",
+    "the coffee machine needs descaling",
+    "the door of the store sticks in the rain",
+    "the training is on friday afternoon",
+    "the phone of the desk does not ring",
+    "the plant of the window needs water",
+)
+
 
 @dataclass(frozen=True)
 class Knobs:
@@ -50,6 +64,7 @@ class Knobs:
     timing: int
     channel: str
     distractors: int
+    distractor_words: int = 0
 
 
 @dataclass(frozen=True)
@@ -105,11 +120,27 @@ class TemplateDef:
 
 
 def knobs_for(kind: str, seed: int) -> Knobs:
-    """The knobs of a task, drawn from its seed and its kind."""
+    """The knobs of a task, drawn from its seed and its kind.
+
+    The kind of the long track takes its size from the knobs of the long track:
+    its instances have to fill the window of the harness, or the change never
+    arrives after the old value has left the view.
+    """
     rng = random.Random(seed * 7919 + len(kind))
     changes = 2 if kind == KIND_TOOL and rng.random() < 0.5 else 1
     channel = _channel_for(kind, rng)
     depth = rng.randint(KNOB_DEPTH[0], KNOB_DEPTH[1])
+    if kind == KIND_LATE:
+        track = long_track()
+        return Knobs(
+            facts=int(track.get("facts", 30)),
+            depth=depth,
+            changes=changes,
+            timing=_timing_for(kind, depth, rng),
+            channel=channel,
+            distractors=int(track.get("distractors", 10)),
+            distractor_words=int(track.get("distractor_words", 20)),
+        )
     return Knobs(
         facts=rng.randint(KNOB_FACTS[0], KNOB_FACTS[1]),
         depth=depth,
@@ -203,7 +234,7 @@ def build_spec(name: str, kind: str, seed: int, knobs: Knobs) -> Spec:
     rng = random.Random(seed)
     items = max(1, knobs.facts // definition.items_divisor)
     facts = _facts(definition, items, rng)
-    facts.extend(_distractors(knobs.distractors, rng))
+    facts.extend(_distractors(knobs.distractors, rng, knobs.distractor_words))
     chain = tuple(_chain(definition, knobs.depth, items))
     extra = {"count": _count_value(definition, items, facts)}
     changes = _changes(
@@ -453,12 +484,31 @@ def _question(definition: TemplateDef, items: int) -> str:
     )
 
 
-def _distractors(count: int, rng: random.Random) -> list[Fact]:
-    """Facts that nothing depends on: they are there to be read and ignored."""
+def _distractors(count: int, rng: random.Random, words: int = 0) -> list[Fact]:
+    """Facts that nothing depends on: they are there to be read and ignored.
+
+    The long track gives them a text of their own, so that a read of the world
+    fills the window of the harness and the model has to keep working.
+    """
     return [
-        Fact(f"note_{index}", float(rng.randint(1, 99)), f"a note about nothing ({index})")
+        Fact(f"note_{index}", float(rng.randint(1, 99)), _distractor_label(index, words))
         for index in range(1, count + 1)
     ]
+
+
+def _distractor_label(index: int, words: int) -> str:
+    """The text of a note that nothing depends on."""
+    if words <= 0:
+        return f"a note about nothing ({index})"
+    parts: list[str] = []
+    count = 0
+    position = index
+    while count < words:
+        sentence = DISTRACTOR_SENTENCES[position % len(DISTRACTOR_SENTENCES)]
+        parts.append(sentence)
+        count += len(sentence.split())
+        position += 1
+    return f"a note about nothing ({index}): " + " ".join(parts)
 
 
 def _changes(

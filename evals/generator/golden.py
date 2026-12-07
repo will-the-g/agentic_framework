@@ -347,30 +347,6 @@ def build_golden() -> list[dict[str, Any]]:
     return rows
 
 
-def disagreements(
-    templates: tuple[str, ...] = TEMPLATES,
-    kinds: tuple[str, ...] = KINDS,
-    seeds: tuple[int, ...] = SEEDS,
-) -> list[str]:
-    """The tasks where the golden answer and the compiled oracle disagree.
-
-    The two are computed by two implementations: the compiler of the library and
-    the plain arithmetic of this file. Where they differ, one of them is wrong.
-    """
-    found: list[str] = []
-    for template in templates:
-        for kind in kinds:
-            for seed in seeds:
-                instance = generate(template, kind, seed)
-                if expected_answer(instance) != instance.oracle:
-                    found.append(f"{template} {kind} {seed}: the answers differ")
-                if expected_world(instance) != instance.oracle_world:
-                    found.append(f"{template} {kind} {seed}: the worlds differ")
-                if stale_answer(instance) != instance.stale:
-                    found.append(f"{template} {kind} {seed}: the stale answers differ")
-    return found
-
-
 def write_golden(path: Path = GOLDEN_PATH) -> None:
     """Write the golden rows as data."""
     path.write_text(json.dumps(build_golden(), indent=2, sort_keys=True), encoding="utf-8")

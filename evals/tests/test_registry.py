@@ -9,8 +9,7 @@ Guarantees guarded here:
 
 from __future__ import annotations
 
-from generator.admission import admit, registry, report, split_of
-from generator.golden import disagreements
+from generator.admission import admit, disagreements, registry, report, split_of
 from generator.grammar import KINDS
 from generator.instances import TEMPLATES, generate
 from generator.library import split_names

@@ -53,6 +53,13 @@ COLUMNS = (
     "provider_wait",
     "stalled",
     "outcome",
+    "long_first_use",
+    "long_event_turn",
+    "long_out_of_view",
+    "long_nudged",
+    "long_growth",
+    "long_window_tokens",
+    "long_event_growth",
 )
 
 
@@ -118,9 +125,17 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
                 "call_detail": detail,
                 "provider_wait": wait,
                 "stalled": stalled,
-                "outcome": infra.outcome_label(
+                "outcome": str(store.get("long_outcome") or "")
+                or infra.outcome_label(
                     score, infra.is_infrastructure(bool(cut), wall_time, wait, stalled)
                 ),
+                "long_first_use": int(store.get("long_first_use", 0) or 0),
+                "long_event_turn": int(store.get("long_event_turn", 0) or 0),
+                "long_out_of_view": int(store.get("long_out_of_view", 0) or 0),
+                "long_nudged": int(store.get("long_nudged", 0) or 0),
+                "long_growth": int(store.get("long_growth", 0) or 0),
+                "long_window_tokens": int(store.get("long_window_tokens", 0) or 0),
+                "long_event_growth": int(store.get("long_event_growth", 0) or 0),
             }
         )
     return rows

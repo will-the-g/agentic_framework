@@ -90,6 +90,34 @@ def split_of(template: str) -> str:
     return "train" if template in set(split_names("train")) else "held out"
 
 
+def disagreements(
+    templates: tuple[str, ...] | None = None,
+    kinds: tuple[str, ...] = KINDS,
+    seeds: tuple[int, ...] = SEEDS,
+) -> list[str]:
+    """The tasks where the golden answer and the compiled oracle disagree.
+
+    The two are computed by two implementations: the compiler of the library and
+    the plain arithmetic of the golden answers. Where they differ, one of them
+    is wrong.
+    """
+    from generator.golden import expected_answer, expected_world, stale_answer
+
+    names = templates if templates is not None else tuple(library())
+    found: list[str] = []
+    for template in names:
+        for kind in kinds:
+            for seed in seeds:
+                instance = generate(template, kind, seed)
+                if expected_answer(instance) != instance.oracle:
+                    found.append(f"{template} {kind} {seed}: the answers differ")
+                if expected_world(instance) != instance.oracle_world:
+                    found.append(f"{template} {kind} {seed}: the worlds differ")
+                if stale_answer(instance) != instance.stale:
+                    found.append(f"{template} {kind} {seed}: the stale answers differ")
+    return found
+
+
 def report(seeds: tuple[int, ...] = SEEDS) -> str:
     """The library as a table: every template, its chain, its split and its verdict."""
     lines = [
