@@ -22,8 +22,9 @@ from typing import Any
 
 from inspect_ai import eval_set
 from inspect_ai.dataset import Sample
-from inspect_ai.model import GenerateConfig
+from inspect_ai.model import GenerateConfig, Model
 
+from analysis import infra
 from analysis.exporter import logs_in, rows_from_log
 from analysis.gates import gates, summary
 from analysis.plan import plan
@@ -189,19 +190,24 @@ def run_stage(
     stage: Stage,
     resume: bool = False,
     concurrency: int = CONCURRENCY[0],
-    model: str = "",
+    model: str | Model = "",
+    rerun_infra: bool = False,
 ) -> Outcome:
-    """Run a stage in chunks, stopping on a rate limit, a usage limit or a cap."""
+    """Run a stage in chunks, stopping on a rate limit, a usage limit or a cap.
+
+    With `rerun_infra` the stage runs the trials the provider cut short again, and
+    nothing else: the earlier attempt stays in the log, the new one carries the
+    attempt number, and a trial is run at most three times.
+    """
     held = _lock_held()
     if held:
         raise RuntimeError(f"another live run holds the lock (process {held})")
     _take_lock()
     stage.log_path.mkdir(parents=True, exist_ok=True)
     samples = queue(stage)
-    done = _done(stage.log_path) if resume else set()
-    pending = [sample for sample in samples if str(sample.id) not in done]
+    pending = _pending(stage, samples, resume, rerun_infra)
     outcome = Outcome(stage.name, 0, 0, 0)
-    model = model or model_string()
+    chosen: str | Model = model if model else model_string()
     outcome.chunks = _chunks_done(stage.log_path)
     while pending:
         chunk = pending[:CHUNK]
@@ -214,7 +220,7 @@ def run_stage(
         task.generate_config = generate_config(concurrency)
         eval_set(
             task,
-            model=model,
+            model=chosen,
             log_dir=str(chunk_path),
             display="none",
             max_samples=len(chunk),
@@ -227,7 +233,7 @@ def run_stage(
         outcome.calls = sum(int(item.get("calls", 0)) for item in rows)
         outcome.tokens = sum(int(item.get("total", 0)) for item in rows)
         outcome.concurrency = concurrency
-        pending = [sample for sample in pending if str(sample.id) not in _done(stage.log_path)]
+        pending = _still_pending(stage, pending, rerun_infra)
         if _rate_limited(stage.log_path):
             outcome.rate_limited = True
             outcome.stopped = "the provider rate limited or capped the run"
@@ -237,9 +243,72 @@ def run_stage(
             break
         if not _errors(stage.log_path) and not _cut_by_a_guard(stage.log_path):
             concurrency = min(concurrency + 1, CONCURRENCY[1])
-    _manifest(stage, model, outcome)
+    _manifest(stage, chosen, outcome)
     _give_lock_back()
     return outcome
+
+
+def _pending(
+    stage: Stage, samples: list[Sample], resume: bool, rerun_infra: bool
+) -> list[Sample]:
+    """The trials of a stage that this run has to make."""
+    done = _done(stage.log_path) if resume else set()
+    pending = [sample for sample in samples if str(sample.id) not in done]
+    if not rerun_infra:
+        return pending
+    retries = _infra_retries(stage, samples)
+    known = {str(sample.id) for sample in retries}
+    return retries + [sample for sample in pending if str(sample.id) not in known]
+
+
+def _infra_retries(stage: Stage, samples: list[Sample]) -> list[Sample]:
+    """The trials the provider cut short, with the attempt number they get now.
+
+    A trial that has already been run three times is not run again: the provider
+    does not get more than three chances at a trial.
+    """
+    rows = _rows(stage.log_path)
+    failed = {str(row.get("trial_id", "")) for row in rows if row.get("outcome") == infra.OUTCOME}
+    attempts = _attempts(stage.log_path)
+    retries: list[Sample] = []
+    for sample in samples:
+        trial = str(sample.id)
+        if trial not in failed:
+            continue
+        if attempts.get(trial, 0) >= infra.max_attempts():
+            continue
+        retries.append(_with_attempt(sample, attempts.get(trial, 0) + 1))
+    return retries
+
+
+def _with_attempt(sample: Sample, attempt: int) -> Sample:
+    """The sample of a trial, with the attempt number it is run under."""
+    metadata = dict(sample.metadata or {})
+    metadata["attempt"] = attempt
+    return sample.model_copy(update={"metadata": metadata})
+
+
+def _attempts(log_path: Path) -> dict[str, int]:
+    """How many times each trial of a stage has been run."""
+    counts: dict[str, int] = {}
+    for log in _logs(log_path):
+        for sample in log.samples or []:
+            trial = str(sample.id)
+            counts[trial] = counts.get(trial, 0) + 1
+    return counts
+
+
+def _still_pending(stage: Stage, pending: list[Sample], rerun_infra: bool) -> list[Sample]:
+    """The trials of a chunk that still have to be run.
+
+    A rerun gives every trial one more attempt and stops there: the provider does
+    not get the whole budget of attempts in one go, and a trial that the provider
+    cuts short again is picked up by the next rerun.
+    """
+    if rerun_infra:
+        return []
+    done = _done(stage.log_path)
+    return [sample for sample in pending if str(sample.id) not in done]
 
 
 def _logs(log_path: Path) -> list[Any]:
@@ -316,7 +385,7 @@ def _cap_reached(outcome: Outcome, stage: Stage) -> bool:
     return outcome.calls >= int(MAX_CALLS * STOP_SHARE)
 
 
-def _manifest(stage: Stage, model: str, outcome: Outcome) -> dict[str, Any]:
+def _manifest(stage: Stage, model: str | Model, outcome: Outcome) -> dict[str, Any]:
     """The manifest of a stage: what is done, what is not, and how to resume."""
     done = sorted(_done(stage.log_path))
     queued = [str(sample.id) for sample in queue(stage)]
@@ -326,11 +395,16 @@ def _manifest(stage: Stage, model: str, outcome: Outcome) -> dict[str, Any]:
         stage.log_path / "manifest.json", done, not_done, study_hash(settings)
     )
     manifest["stage"] = stage.name
-    manifest["model"] = model
+    manifest["model"] = model if isinstance(model, str) else str(model)
     manifest["calls"] = outcome.calls
     manifest["tokens"] = outcome.tokens
     manifest["stopped"] = outcome.stopped
+    manifest["attempts"] = _attempts(stage.log_path)
+    manifest["max_attempts"] = infra.max_attempts()
     manifest["resume"] = f"python -m live_baseline --stage {stage.name} --resume"
+    manifest["rerun_infra"] = (
+        f"python -m live_baseline --stage {stage.name} --rerun-infra"
+    )
     (stage.log_path / "manifest.json").write_text(
         json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8"
     )
@@ -493,6 +567,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run a stage of the live baseline.")
     parser.add_argument("--stage", default="1")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument(
+        "--rerun-infra",
+        action="store_true",
+        help="run the trials the provider cut short again, and nothing else",
+    )
     parser.add_argument("--concurrency", type=int, default=CONCURRENCY[0])
     parser.add_argument("--model", default="", help="the model of the table to run")
     parser.add_argument("--plan", action="store_true", help="print the plan and stop")
@@ -511,7 +590,7 @@ def main() -> None:
         path.write_text(report(), encoding="utf-8")
         print(f"wrote {path}")
         return
-    outcome = run_stage(stage, args.resume, args.concurrency, args.model)
+    outcome = run_stage(stage, args.resume, args.concurrency, args.model, args.rerun_infra)
     print(
         f"{outcome.stage}: {outcome.trials} trials, {outcome.calls} calls, "
         f"{outcome.tokens} tokens, concurrency {outcome.concurrency}"
