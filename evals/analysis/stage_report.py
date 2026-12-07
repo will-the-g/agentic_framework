@@ -172,9 +172,9 @@ def condition_table(rows: list[dict[str, Any]]) -> str:
     """The outcome of every condition of the run."""
     lines = [
         "| condition | trials | success | stale use (A-C) | over-invalidation (E) | malformed "
-        "| world refusals | tokens per run | calls per run | guard hits | wall time "
-        "| event on time | premature | infrastructure errors |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| world refusals | tokens per run | tokens per success | calls per run | guard hits "
+        "| wall time | event on time | premature | infrastructure errors |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for condition in conditions_of(rows):
         own = counted(rows, condition)
@@ -182,10 +182,12 @@ def condition_table(rows: list[dict[str, Any]]) -> str:
         refused = sum(int(row.get("refused", 0)) for row in own)
         changed = [row for row in own if str(row.get("kind", "")) in ("A", "B", "C")]
         irrelevant = [row for row in own if str(row.get("kind", "")) == "E"]
+        successes = sum(int(row.get("success", 0)) for row in own)
+        tokens = sum(int(row.get("billed", 0)) for row in own)
         lines.append(
             "| {name} | {trials} | {success:.1%} | {stale:.1%} | {over:.1%} "
-            "| {malformed:.1%} | {world} | {tokens:.0f} | {calls:.1f} | {guard} "
-            "| {wall:.1f} | {on_time} | {premature} | {infra} |".format(
+            "| {malformed:.1%} | {world} | {tokens:.0f} | {per_success:.0f} | {calls:.1f} "
+            "| {guard} | {wall:.1f} | {on_time} | {premature} | {infra} |".format(
                 name=condition,
                 trials=len(own),
                 success=_mean(own, "success"),
@@ -193,7 +195,8 @@ def condition_table(rows: list[dict[str, Any]]) -> str:
                 over=_mean(irrelevant, "over_invalidation"),
                 malformed=refused / calls if calls else 0.0,
                 world=sum(int(row.get("world_refusals", 0)) for row in own),
-                tokens=_mean(own, "total"),
+                tokens=tokens / len(own) if own else 0.0,
+                per_success=(tokens / successes) if successes else 0.0,
                 calls=_mean(own, "calls"),
                 guard=sum(1 for row in own if row.get("hit_guard")),
                 wall=_mean(own, "wall_time"),

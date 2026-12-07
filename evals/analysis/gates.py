@@ -40,6 +40,84 @@ def gates(rows: list[dict[str, Any]]) -> list[Gate]:
     return checks
 
 
+def preflight(rows: list[dict[str, Any]]) -> list[Gate]:
+    """The gate of the tasks, read on the data of the calibration.
+
+    The baseline has to be in the middle: a baseline that never gets it right
+    means the tasks are broken, and a baseline that always gets it right means
+    they are saturated and the conditions have nothing to be different.
+    """
+    own = [
+        row
+        for row in rows
+        if str(row.get("condition", "")) == "n"
+        and str(row.get("kind", "")) in ("A", "B", "C")
+    ]
+    if not own:
+        return [Gate("the baseline is in the middle", False, "the run holds no baseline trials")]
+    success = sum(int(row.get("success", 0)) for row in own) / len(own)
+    return [
+        Gate(
+            "the baseline is in the middle",
+            0.0 < success < 1.0,
+            f"N scored {success:.1%} on the kinds A to C, over {len(own)} trial(s)",
+        )
+    ]
+
+
+def task_gate(rows: list[dict[str, Any]], infra_limit: float = 0.05) -> list[Gate]:
+    """The gate of the tasks, read on the data of a round.
+
+    The iteration stops when the tasks are broken or saturated, when a kind is
+    impossible for every condition, or when the provider fails so often that the
+    numbers of the round are not the numbers of the conditions.
+    """
+    checks: list[Gate] = []
+    counted = [row for row in rows if str(row.get("outcome", "")) != "infrastructure_error"]
+    own = [
+        row
+        for row in counted
+        if str(row.get("condition", "")) == "n"
+        and str(row.get("kind", "")) in ("A", "B", "C")
+    ]
+    if own:
+        success = sum(int(row.get("success", 0)) for row in own) / len(own)
+        checks.append(
+            Gate(
+                "the baseline is in the middle",
+                0.0 < success < 1.0,
+                f"N scored {success:.1%} on the kinds A to C, over {len(own)} trial(s)",
+            )
+        )
+    for kind in ("A", "B", "C", "D", "E"):
+        of_kind = [row for row in counted if str(row.get("kind", "")) == kind]
+        if not of_kind:
+            continue
+        solved: set[str] = set()
+        for condition in conditions_of(of_kind):
+            own = [row for row in of_kind if str(row.get("condition", "")) == condition]
+            if sum(int(row.get("success", 0)) for row in own) > 0:
+                solved.add(condition)
+        checks.append(
+            Gate(
+                f"the kind {kind} is possible for every condition",
+                len(solved) == len(conditions_of(of_kind)),
+                f"{len(solved)} of {len(conditions_of(of_kind))} condition(s) solved it once",
+            )
+        )
+    if rows:
+        failed = sum(1 for row in rows if str(row.get("outcome", "")) == "infrastructure_error")
+        share = failed / len(rows)
+        checks.append(
+            Gate(
+                f"the infrastructure errors under {infra_limit:.0%}",
+                share <= infra_limit,
+                f"{failed} of {len(rows)} trial(s) were cut by the provider",
+            )
+        )
+    return checks
+
+
 def conditions_of(rows: list[dict[str, Any]]) -> list[str]:
     """The conditions a run holds rows for, in the order they appear."""
     seen: list[str] = []

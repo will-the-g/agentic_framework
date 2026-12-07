@@ -212,11 +212,60 @@ def _mean(rows: list[dict[str, Any]], metric: str) -> float:
     return sum(float(row.get(metric, 0.0)) for row in rows) / len(rows)
 
 
+def report(conditions: tuple[str, ...] = ("n", "t", "p", "s", "k", "k-")) -> str:
+    """The report of the iteration loop: the rounds, the changes and the curves."""
+    from analysis import iteration
+
+    baseline = iteration.round_rows(0, "n", "train")
+    parts = [
+        "# The iteration loop",
+        "",
+        "MiniMax, the OpenAI-compatible endpoint, the shared tool shape. The rounds",
+        "are three per condition, and the changes are logged with the transcripts",
+        "that motivated them.",
+        "",
+        "## The changes by round",
+        "",
+        iteration.change_table(),
+        "## The learning curves",
+        "",
+        iteration.learning_curves(conditions),
+        "## The cost of the trials",
+        "",
+        iteration.cost_table(conditions),
+        "## The gap between the train and the validation instances",
+        "",
+        iteration.overfitting_table(conditions),
+        "## The success by kind",
+        "",
+        iteration.kind_table(baseline),
+        "## The success by depth",
+        "",
+        iteration.depth_table(baseline),
+        "## The success within a budget of calls",
+        "",
+        iteration.budget_table(baseline),
+        "## The refusals of the kernel, by rule",
+        "",
+        iteration.rejection_table(baseline, ("k", "k-", "s")),
+        "## The paired differences",
+        "",
+        iteration.difference_table(baseline),
+        "## The power of the design",
+        "",
+        iteration.power_table(baseline),
+        "## The gates",
+        "",
+        iteration.gates_section(baseline),
+    ]
+    return "\n".join(parts)
+
+
 def main() -> None:
     """Run the iteration loop from the command line."""
     parser = argparse.ArgumentParser(description="The iteration loop of the study.")
     parser.add_argument(
-        "command", choices=("log-change", "parity", "instances", "round")
+        "command", choices=("log-change", "parity", "instances", "round", "report")
     )
     parser.add_argument("--condition", default="")
     parser.add_argument("--round", type=int, default=0)
@@ -245,6 +294,12 @@ def main() -> None:
         return
     if args.command == "round":
         print(json.dumps(run_round(args.condition, args.round, args.model), indent=2))
+        return
+    if args.command == "report":
+        text = report()
+        target = RUNS / "iteration_report.md"
+        target.write_text(text, encoding="utf-8")
+        print(f"wrote {target}")
         return
     for instance in round_instances(args.round):
         print(instance.spec.template, instance.spec.kind, instance.depth, instance.hash[:8])

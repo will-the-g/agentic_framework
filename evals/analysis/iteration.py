@@ -255,6 +255,35 @@ def gates_section(rows: list[dict[str, Any]]) -> str:
     return summary(gates(rows))
 
 
+def overfitting_table(conditions: tuple[str, ...]) -> str:
+    """The gap between the train instances and the validation ones, per condition.
+
+    The gap of K is flagged when it is more than five points above the average of
+    the baselines, which are the conditions that keep no state.
+    """
+    lines = [
+        "| condition | train | validation | the gap |",
+        "|---|---|---|---|",
+    ]
+    gaps: dict[str, float] = {}
+    for condition in conditions:
+        train = _mean(round_rows(0, condition, "train"), "success")
+        validation = _mean(round_rows(0, condition, "validation"), "success")
+        gaps[condition] = train - validation
+        lines.append(f"| {condition} | {train:.1%} | {validation:.1%} | {gaps[condition]:+.1%} |")
+    baselines = [gaps[name] for name in ("n", "t", "p", "s") if name in gaps]
+    if baselines and "k" in gaps:
+        average = sum(baselines) / len(baselines)
+        flagged = gaps["k"] > average + 0.05
+        lines.append("")
+        lines.append(
+            f"The gap of K is {gaps['k']:+.1%} and the average of the baselines is "
+            f"{average:+.1%}: {'K is flagged' if flagged else 'K is not flagged'}."
+        )
+    lines.append("")
+    return "\n".join(lines)
+
+
 def _of_kinds(rows: list[dict[str, Any]], condition: str) -> list[dict[str, Any]]:
     """The rows of a condition, on the kinds where a change matters."""
     return [
