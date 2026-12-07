@@ -14,12 +14,20 @@ from __future__ import annotations
 
 from typing import Any
 
+from analysis.infra import latest
+
 TRUNCATED_SHARE = 0.02
 SUCCESS_MARGIN = 0.05
 
 
 def cell_rows(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """What one setting of the calibration measured."""
+    """What one setting of the calibration measured.
+
+    Only the last attempt of every trial counts: a trial that was run again
+    keeps its earlier attempt in the log, and the earlier attempt is not what the
+    setting measured.
+    """
+    rows = latest(rows)
     calls = sum(int(row.get("calls", 0)) for row in rows)
     tool_calls = sum(int(row.get("tool_calls", 0)) for row in rows)
     refused = sum(int(row.get("refused", 0)) for row in rows)

@@ -129,6 +129,18 @@ def outcome_label(score: dict[str, Any], infrastructure: bool) -> str:
     return "failure"
 
 
+def latest(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The last attempt of every trial of a run.
+
+    A trial that was run again keeps its earlier attempt in the log, and the
+    earlier attempt is not what the run measured.
+    """
+    last: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        last[str(row.get("trial_id", ""))] = row
+    return list(last.values())
+
+
 def counted(rows: list[dict[str, Any]], condition: str = "") -> list[dict[str, Any]]:
     """The rows that measure the agent: the infrastructure errors are not among them.
 

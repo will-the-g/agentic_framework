@@ -362,11 +362,15 @@ def _hit_guard(sample: Any) -> str:
 
 
 def _truncated(sample: Any) -> int:
-    """The calls the provider cut short because the output limit was reached."""
+    """The calls the provider cut short because the output limit was reached.
+
+    The providers name the reason differently: the OpenAI-compatible ones say
+    `length` and some say `max_tokens`.
+    """
     count = 0
     for event in _model_events(sample):
         reason = str(getattr(getattr(event, "output", None), "stop_reason", "") or "")
-        if reason == "length":
+        if reason in ("length", "max_tokens"):
             count += 1
     return count
 
