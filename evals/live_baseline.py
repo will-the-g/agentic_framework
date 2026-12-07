@@ -25,12 +25,13 @@ from inspect_ai.dataset import Sample
 from inspect_ai.model import GenerateConfig, Model
 
 from analysis import infra, long_check, tokens
+from analysis.config_check import request_check
 from analysis.exporter import logs_in, rows_from_log
 from analysis.gates import gates, summary
 from analysis.plan import plan
 from analysis.stage_report import baseline_report, long_track_report, prediction_section
 from config.env import load_env
-from config.study import load_study, study_hash
+from config.study import generate_settings, load_study, study_hash
 from config.study import models as model_table
 from generator.admission import registry
 from generator.instances import generate
@@ -82,6 +83,7 @@ class Outcome:
     concurrency: int = CONCURRENCY[0]
     chunks: int = 0
     rate_limited: bool = False
+    config_check: str = ""
     rows: list[dict[str, Any]] = field(default_factory=list)
 
 
@@ -157,30 +159,39 @@ def model_settings() -> dict[str, Any]:
     return rows["minimax"]
 
 
-def generate_config(concurrency: int) -> GenerateConfig:
-    """The configuration of the calls of a chunk."""
-    row = model_settings()
+def model_name_of(model: str) -> str:
+    """The name of the model of the table a model string names.
+
+    The OpenAI-compatible strings carry the name of the service, so the settings
+    of the model are found; the others fall back to the model the study runs.
+    """
+    parts = model.split("/")
+    if len(parts) >= 2 and parts[0] == "openai-api":
+        return parts[1]
+    return "minimax"
+
+
+def generate_config(concurrency: int, model: str = "minimax") -> GenerateConfig:
+    """The configuration of the calls of a chunk: the settings of the study."""
+    settings = generate_settings(model)
     return GenerateConfig(
-        temperature=float(row.get("temperature", 1.0)),
-        reasoning_effort=str(row.get("reasoning_effort", "medium")),
-        max_tokens=int(row.get("max_output_tokens", 4096)),
-        max_connections=concurrency,
-        max_retries=0,
+        temperature=float(settings.get("temperature", 1.0)),
+        reasoning_effort=str(settings.get("reasoning_effort", "medium")),
+        max_tokens=int(settings.get("max_output_tokens", 4096)),
+        max_connections=int(settings.get("max_connections", concurrency)),
+        max_retries=int(settings.get("max_retries", 0)),
     )
 
 
-def apply_config(task: Task, concurrency: int, on: bool = False) -> None:
-    """The configuration of the calls of a chunk, when the run asks for it.
+def apply_config(task: Task, concurrency: int, model: str = "minimax") -> None:
+    """The configuration of the calls of a chunk, put where Inspect reads it.
 
     A task carries its configuration in `config`. The runner used to set
-    `generate_config`, a name Inspect does not read: the limit of the output and
-    the limit of the concurrency never reached the provider, and the calls wrote
-    as much as the model wanted. The setting is opt-in, because it changes what
-    the model is asked to write.
+    `generate_config`, a name Inspect does not read, so the limit of the output
+    and the limit of the concurrency never reached the provider and the calls
+    wrote as much as the model wanted.
     """
-    config = generate_config(concurrency)
-    if on:
-        task.config = config
+    task.config = generate_config(concurrency, model)
 
 
 def model_string(name: str = "minimax") -> str:
@@ -233,7 +244,6 @@ def run_stage(
     concurrency: int = CONCURRENCY[0],
     model: str | Model = "",
     rerun_infra: bool = False,
-    apply_the_config: bool = False,
     watch_events: bool = False,
 ) -> Outcome:
     """Run a stage in chunks, stopping on a rate limit, a usage limit or a cap.
@@ -241,7 +251,6 @@ def run_stage(
     With `rerun_infra` the stage runs the trials the provider cut short again, and
     nothing else: the earlier attempt stays in the log, the new one carries the
     attempt number, and a trial is run at most three times. With
-    `apply_the_config` the limits of the study reach the provider. With
     `watch_events` a refusal of the provider stops the run, even when the trial
     itself did not fail.
     """
@@ -255,6 +264,7 @@ def run_stage(
     outcome = Outcome(stage.name, 0, 0, 0)
     chosen: str | Model = model if model else model_string()
     outcome.chunks = _chunks_done(stage.log_path)
+    checked = False
     while pending:
         chunk = pending[:CHUNK]
         outcome.chunks += 1
@@ -263,7 +273,7 @@ def run_stage(
         if stage.window:
             os.environ["STATEKERNEL_WINDOW"] = str(stage.window)
         task = mixed_task(chunk, stage.epochs)
-        apply_config(task, concurrency, apply_the_config)
+        apply_config(task, concurrency, _model_name(chosen))
         eval_set(
             task,
             model=chosen,
@@ -279,6 +289,10 @@ def run_stage(
         outcome.calls = sum(int(item.get("calls", 0)) for item in rows)
         outcome.tokens = sum(int(item.get("total", 0)) for item in rows)
         outcome.concurrency = concurrency
+        if not checked:
+            checked = True
+            if not _check_the_request(stage, outcome):
+                break
         pending = _still_pending(stage, pending, rerun_infra)
         if _rate_limited(stage.log_path, watch_events):
             outcome.rate_limited = True
@@ -342,6 +356,28 @@ def _attempts(log_path: Path) -> dict[str, int]:
             trial = str(sample.id)
             counts[trial] = counts.get(trial, 0) + 1
     return counts
+
+
+def _check_the_request(stage: Stage, outcome: Outcome) -> bool:
+    """The first request of a run has to carry the limits of the study.
+
+    The check reads the logs of the stage: a request without the limit of the
+    output means the configuration of the task did not reach the provider, and
+    the run stops before it spends the rest of its calls.
+    """
+    passed, detail = request_check(_logs(stage.log_path))
+    outcome.config_check = detail
+    if passed:
+        return True
+    outcome.stopped = f"the request did not carry the limits of the study: {detail}"
+    return False
+
+
+def _model_name(model: str | Model) -> str:
+    """The name of the model of the table a run calls."""
+    if isinstance(model, str):
+        return model_name_of(model)
+    return "minimax"
 
 
 def _still_pending(stage: Stage, pending: list[Sample], rerun_infra: bool) -> list[Sample]:
@@ -468,6 +504,13 @@ def _manifest(stage: Stage, model: str | Model, outcome: Outcome) -> dict[str, A
     return manifest
 
 
+def _log_path_of(stage: Stage, pilot: bool = False) -> Path:
+    """Where the logs of a stage are: its own, or the ones of the pilot."""
+    if not pilot:
+        return stage.log_path
+    return LOGS / "pilot" / stage.name
+
+
 def stage_one_gate(rows: list[dict[str, Any]]) -> tuple[bool, str]:
     """The gate of stage 1: the baseline must not sit at 0% or at 100%.
 
@@ -487,15 +530,21 @@ def stage_one_gate(rows: list[dict[str, Any]]) -> tuple[bool, str]:
     return passed, f"N scored {success:.1%} on the kinds A to C, over {len(own)} trial(s)"
 
 
-def report(stage_names: tuple[str, ...] = ("1", "2", "3", "long")) -> str:
-    """The report of the baseline: every stage, the plan and what it cost."""
+def report(
+    stage_names: tuple[str, ...] = ("1", "2", "3", "long"), pilot: bool = False
+) -> str:
+    """The report of the baseline: every stage, the plan and what it cost.
+
+    With `pilot` the report reads the logs of the pilot of round 0, which ran
+    before the configuration of the study reached the provider.
+    """
     every = stages()
     rows_by_stage: dict[str, list[dict[str, Any]]] = {}
     for name in stage_names:
         stage = every.get(name)
         if stage is None:
             continue
-        rows = _rows(stage.log_path)
+        rows = _rows(_log_path_of(stage, pilot))
         if rows:
             rows_by_stage[name] = rows
     planned = _plan_against_actual(rows_by_stage)
@@ -694,15 +743,15 @@ def main() -> None:
         action="store_true",
         help="run the trials the provider cut short again, and nothing else",
     )
-    parser.add_argument(
-        "--apply-config",
-        action="store_true",
-        help="put the limits of the study in the request the provider receives",
-    )
     parser.add_argument("--concurrency", type=int, default=CONCURRENCY[0])
     parser.add_argument("--model", default="", help="the model of the table to run")
     parser.add_argument("--plan", action="store_true", help="print the plan and stop")
     parser.add_argument("--report", action="store_true", help="write the report and stop")
+    parser.add_argument(
+        "--pilot",
+        action="store_true",
+        help="read the logs of the pilot of round 0, which ran before the configuration",
+    )
     parser.add_argument(
         "--long-check",
         action="store_true",
@@ -721,8 +770,10 @@ def main() -> None:
         print(plan_of(stage))
         return
     if args.report:
-        path = LOGS.parent / "baseline_round0_minimax.md"
-        path.write_text(report(), encoding="utf-8")
+        path = LOGS.parent / (
+            "baseline_pilot_minimax.md" if args.pilot else "baseline_round0_config.md"
+        )
+        path.write_text(report(pilot=bool(args.pilot)), encoding="utf-8")
         print(f"wrote {path}")
         return
     outcome = run_stage(
@@ -731,12 +782,14 @@ def main() -> None:
         args.concurrency,
         args.model,
         args.rerun_infra,
-        args.apply_config,
+        True,
     )
     print(
         f"{outcome.stage}: {outcome.trials} trials, {outcome.calls} calls, "
         f"{outcome.tokens} tokens, concurrency {outcome.concurrency}"
     )
+    if outcome.config_check:
+        print(f"the requests: {outcome.config_check}")
     if outcome.stopped:
         print(f"stopped: {outcome.stopped}")
         print(f"resume with: python -m live_baseline --stage {stage.name} --resume")

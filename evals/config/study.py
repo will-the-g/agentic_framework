@@ -77,3 +77,56 @@ def models() -> list[dict[str, Any]]:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     rows = data.get("models", []) if isinstance(data, dict) else []
     return [dict(row) for row in rows]
+
+
+def model_row(name: str) -> dict[str, Any]:
+    """The row of a model of the table."""
+    for row in models():
+        if str(row.get("name")) == name:
+            return row
+    raise ValueError(f"unknown model: {name}")
+
+
+def generate_settings(name: str = "minimax") -> dict[str, Any]:
+    """The settings of the calls of a run: the study's, with the model's over them.
+
+    The study holds the settings the round runs with, and a model of the table
+    may over them: the calibration of a model says what it was measured to be
+    good at.
+    """
+    settings = dict(load_study().get("study", {}).get("generate", {}))
+    row = model_row(name)
+    for key in ("max_output_tokens", "reasoning_effort", "temperature", "max_retries"):
+        if key in row:
+            settings[key] = row[key]
+    if "max_connections" not in settings:
+        settings["max_connections"] = 4
+    return settings
+
+
+def reasoning_in_output(name: str) -> bool:
+    """True when the provider counts the reasoning inside the completion.
+
+    Both providers the study uses fold the reasoning into the completion: the
+    OpenAI-compatible one reports it as a detail of the completion tokens, and
+    the Google one adds the thoughts to the candidates. The total of a call is
+    therefore the input, the cached input and the output, and the reasoning is
+    a part of the output and not a part on top of it.
+    """
+    row = model_row(name)
+    return bool(row.get("reasoning_in_output", True))
+
+
+def model_name_of(model: str) -> str:
+    """The name of the model of the table a model string names.
+
+    The strings of the providers carry the provider, and the provider of a model
+    of the table is its own name in the string, so the settings of the model are
+    found. A string of no model of the table falls back to the model the study
+    runs.
+    """
+    for row in models():
+        provider = str(row.get("provider", ""))
+        if provider and model.startswith(f"{provider}/"):
+            return str(row.get("name"))
+    return "minimax"

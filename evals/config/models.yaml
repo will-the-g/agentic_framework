@@ -13,6 +13,17 @@
 # sent (its OpenAI-compatible documentation, "temperature: Fixed at 1; any value
 # passed has no effect"), and Gemini 3 documents a default of 1.0 (range 0.0 to
 # 2.0) and recommends keeping it.
+#
+# `reasoning_in_output` says whether the provider counts the reasoning inside
+# the completion tokens. Both providers the study uses do: the OpenAI-compatible
+# one reports the reasoning as a detail of the completion tokens, and the Google
+# one adds the thoughts to the candidates. The total of a call is therefore the
+# input, the cached input and the output, and the reasoning is a part of the
+# output and not a part on top of it.
+#
+# The limit of the output and the reasoning effort are the ones the calibration
+# measured (see notes/STATUS.md); a model may hold a different pair, and the
+# study holds the one every model runs with.
 
 models:
   - name: minimax
@@ -20,6 +31,7 @@ models:
     model_env: MINIMAX_MODEL
     api_key_env: MINIMAX_API_KEY
     base_url_env: MINIMAX_BASE_URL
+    reasoning_in_output: true
     reasoning_effort: medium
     temperature: 1.0
     max_output_tokens: 4096
@@ -28,6 +40,7 @@ models:
     provider: google
     model_env: GEMINI_MODEL
     api_key_env: GOOGLE_API_KEY
+    reasoning_in_output: true
     reasoning_effort: medium
     temperature: 1.0
     max_output_tokens: 4096

@@ -6,11 +6,38 @@
 # instead of the condition.
 study:
   name: state-kernel-vs-baselines
+  version: 2
   split: train
   templates:
     - trip_budget
     - meeting_schedule
     - shipping_cost
+    - trip_distance
+    - trip_fares
+    - catering_order
+    - catering_total
+    - stock_value
+    - water_usage
+    - donation_total
+    - payroll
+    - hourly_total
+    - latest_arrival
+    - biggest_hall
+    - laundry_service
+    - battery_pack
+  validation_templates:
+    - courier_post
+    - fuel_cost
+    - parcel_weight
+    - bakery_order
+    - ticket_booking
+    - cheapest_leg
+    - smallest_room
+    - stock_left
+  spare_templates:
+    - meeting_travel
+    - print_job
+    - budget_left
   kinds:
     - A
     - B
@@ -26,6 +53,14 @@ study:
   models:
     - minimax
     - gemini
+  # The settings of the calls. They are read by the task, which is the only way
+  # they reach the request the provider receives.
+  generate:
+    max_output_tokens: 4096
+    max_connections: 4
+    reasoning_effort: medium
+    temperature: 1.0
+    max_retries: 0
   limits:
     message_limit: 100
     runaway_guard_tokens: 250000

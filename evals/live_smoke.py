@@ -22,6 +22,7 @@ from typing import Any
 from inspect_ai import eval_set
 from inspect_ai.model import GenerateConfig
 
+from analysis.config_check import request_check
 from analysis.exporter import logs_in
 from config.env import load_env
 from config.study import load_study
@@ -149,13 +150,7 @@ def run(
                 condition, templates=(TEMPLATES[0],), kinds=(KINDS[0],), seeds=2
             )
             task.epochs = 1
-            task.generate_config = GenerateConfig(
-                temperature=float(settings.get("temperature", 0.0)),
-                reasoning_effort=str(settings.get("reasoning_effort", "medium")),
-                max_tokens=int(settings.get("max_output_tokens", 4096)),
-                max_connections=MAX_CONNECTIONS,
-                max_retries=MAX_RETRIES,
-            )
+            task.config = _generate_config(settings)
             eval_set(
                 task,
                 model=model_string,
@@ -186,13 +181,7 @@ def _check_variance(report: Report, provider: str, settings: dict[str, Any]) -> 
     """Three epochs of one instance under K: do the trajectories differ?"""
     task = make_task("k", templates=(TEMPLATES[0],), kinds=(KINDS[0],), seeds=1)
     task.epochs = 3
-    task.generate_config = GenerateConfig(
-        temperature=float(settings.get("temperature", 0.0)),
-        reasoning_effort=str(settings.get("reasoning_effort", "medium")),
-        max_tokens=int(settings.get("max_output_tokens", 4096)),
-        max_connections=MAX_CONNECTIONS,
-        max_retries=MAX_RETRIES,
-    )
+    task.config = _generate_config(settings)
     eval_set(
         task,
         model=f"{settings['provider']}/{os.environ.get(model_id_of(provider), '')}",
@@ -210,6 +199,27 @@ def _check_variance(report: Report, provider: str, settings: dict[str, Any]) -> 
         differ > 1 or len(set(answers)) > 1,
         f"{differ} distinct tool call sequences and {len(set(answers))} distinct answers "
         f"of {len(trajectories)} epoch(s)",
+    )
+
+
+def _generate_config(settings: dict[str, Any]) -> GenerateConfig:
+    """The configuration of the calls of the smoke run.
+
+    A task carries its configuration in `config`: the smoke used to set
+    `generate_config`, a name Inspect does not read, so the limits of the study
+    never reached the provider.
+    """
+    study = dict(load_study().get("study", {}).get("generate", {}))
+    return GenerateConfig(
+        temperature=float(settings.get("temperature", study.get("temperature", 1.0))),
+        reasoning_effort=str(
+            settings.get("reasoning_effort", study.get("reasoning_effort", "medium"))
+        ),
+        max_tokens=int(
+            settings.get("max_output_tokens", study.get("max_output_tokens", 4096))
+        ),
+        max_connections=int(study.get("max_connections", MAX_CONNECTIONS)),
+        max_retries=int(study.get("max_retries", MAX_RETRIES)),
     )
 
 
@@ -252,6 +262,8 @@ def _check_run(report: Report, logs: list[Any]) -> None:
         f"{len(errors)} error(s) and {len(limited)} trial(s) cut by a limit, "
         f"of {len(samples)} trial(s)",
     )
+    passed, detail = request_check(logs)
+    report.add("the requests carry the limits of the study", passed, detail)
     _check_tokens(report, samples)
     _check_arguments(report, samples)
     _check_reasoning(report, samples)
