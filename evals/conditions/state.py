@@ -54,11 +54,22 @@ class Flags:
     calls: list[dict[str, Any]] = field(default_factory=list)
 
     def note(
-        self, tool: str, stringified: bool, refused: bool = False, rule: str = ""
+        self,
+        tool: str,
+        stringified: bool,
+        refused: bool = False,
+        rule: str = "",
+        operations: str = "",
     ) -> None:
         """Record one tool call."""
         self.calls.append(
-            {"tool": tool, "stringified": stringified, "refused": refused, "rule": rule}
+            {
+                "tool": tool,
+                "stringified": stringified,
+                "refused": refused,
+                "rule": rule,
+                "operations": operations,
+            }
         )
 
     @property
@@ -405,6 +416,7 @@ def _kernel_tool(state: KernelState, flags: Flags, schema: dict[str, Any]) -> To
             bool(operations["stringified"]),
             refused=not reply.ok,
             rule=rule_of(str(reply.text)),
+            operations=_operation_types(operations),
         )
         return str(reply.text)
 
@@ -430,6 +442,15 @@ def _plain_tool(state: PlainState, flags: Flags, schema: dict[str, Any]) -> Tool
         name=schema["name"],
         description=schema.get("description", "Write what you know to the state."),
         parameters=ToolParams.model_validate(schema["parameters"]),
+    )
+
+
+def _operation_types(operations: dict[str, Any]) -> str:
+    """The kinds of the operations of a call, so the failures can be read by kind."""
+    return ",".join(
+        str(operation.get("type", ""))
+        for operation in operations.get("operations", [])
+        if isinstance(operation, dict)
     )
 
 
