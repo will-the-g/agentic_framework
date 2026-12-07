@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from analysis.exporter import rows_from_log
+from analysis.exporter import logs_in, rows_from_log
 from analysis.gates import conditions_of, gates, summary
 from analysis.infra import counted
 from analysis.power import needed_instances
@@ -29,10 +29,11 @@ ROUNDS = (1, 2, 3)
 
 
 def rows_of(path: Path) -> list[dict[str, Any]]:
-    """The rows of the logs of a run."""
-    from analysis.exporter import logs_in
-
+    """The rows of the logs of a run, from every chunk of it."""
     rows: list[dict[str, Any]] = []
+    for chunk in sorted(path.glob("chunk-*")):
+        for log in logs_in(chunk):
+            rows.extend(rows_from_log(log))
     for log in logs_in(path):
         rows.extend(rows_from_log(log))
     return rows
@@ -282,6 +283,41 @@ def overfitting_table(conditions: tuple[str, ...]) -> str:
         )
     lines.append("")
     return "\n".join(lines)
+
+
+def transcripts_of(trial: str, root: Path | None = None) -> list[str]:
+    """The transcript of one trial of a round, as text.
+
+    The messages of a trial are read back from the log, with the attachments put
+    in place, so that the transcript says what the model saw.
+    """
+    from inspect_ai.log import resolve_sample_attachments
+
+    base = root if root is not None else LOGS
+    lines: list[str] = []
+    for path in sorted(base.rglob("*.eval")):
+        for log in logs_in(path.parent):
+            for sample in log.samples or []:
+                if str(sample.id) != trial:
+                    continue
+                resolved = resolve_sample_attachments(sample, "full")
+                for message in resolved.messages or []:
+                    lines.append(_message_line(message))
+    return lines
+
+
+def _message_line(message: Any) -> str:
+    """One message of a transcript, as text."""
+    role = str(getattr(message, "role", "?"))
+    content = str(getattr(message, "content", "") or "")
+    calls = [
+        f"{call.function}({json.dumps(call.arguments, sort_keys=True)[:200]})"
+        for call in getattr(message, "tool_calls", None) or []
+    ]
+    text = content if content else ""
+    if calls:
+        text = (text + " " if text else "") + " ".join(calls)
+    return f"- {role}: {text[:600]}"
 
 
 def _of_kinds(rows: list[dict[str, Any]], condition: str) -> list[dict[str, Any]]:

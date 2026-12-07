@@ -287,11 +287,51 @@ def failure_modes_report(
     return text
 
 
+def failures(condition: str, round: int, label: str = "train", limit: int = 10) -> str:
+    """The train failures of a round: the transcript of every trial that failed.
+
+    The transcript is what the editor of a condition is given: the messages, the
+    tool calls it made, the calls the kernel refused and the answer it handed in.
+    """
+    from analysis.iteration import round_rows
+
+    rows = [row for row in round_rows(round, condition, label) if not row.get("success")]
+    lines = [
+        f"# The failures of the condition {condition}, round {round}, on the {label} instances",
+        "",
+        f"{len(rows)} of the trials failed.",
+        "",
+    ]
+    for row in rows[:limit]:
+        lines.extend(_transcript(row))
+        lines.append("")
+    return "\n".join(lines)
+
+
+def _transcript(row: dict[str, Any]) -> list[str]:
+    """The transcript of one failed trial, read back from the log."""
+    from analysis.iteration import transcripts_of
+
+    trial = str(row.get("trial_id", ""))
+    lines = [
+        f"## {trial} ({row.get('template', '')} {row.get('kind', '')})",
+        "",
+        f"- the outcome: {row.get('outcome', '')}",
+        f"- the refusals of the kernel: {dict(row.get('rules', {})) or 'none'}",
+        f"- the answer it handed in: {row.get('submission', 'nothing')}",
+        f"- the turns: {row.get('turns', 0)}",
+        "",
+    ]
+    lines.extend(transcripts_of(trial))
+    return lines
+
+
 def main() -> None:
     """Run the iteration loop from the command line."""
     parser = argparse.ArgumentParser(description="The iteration loop of the study.")
     parser.add_argument(
-        "command", choices=("log-change", "parity", "instances", "round", "report")
+        "command",
+        choices=("log-change", "parity", "instances", "round", "report", "failures"),
     )
     parser.add_argument("--condition", default="")
     parser.add_argument("--round", type=int, default=0)
@@ -328,6 +368,12 @@ def main() -> None:
         print(f"wrote {target}")
         print(failure_modes_report())
         print(f"wrote {RUNS / 'kernel_failure_modes.md'}")
+        return
+    if args.command == "failures":
+        text = failures(args.condition, args.round)
+        target = RUNS / f"failures_{args.condition}_round{args.round}.md"
+        target.write_text(text, encoding="utf-8")
+        print(f"wrote {target}")
         return
     for instance in round_instances(args.round):
         print(instance.spec.template, instance.spec.kind, instance.depth, instance.hash[:8])
