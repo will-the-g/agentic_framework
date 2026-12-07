@@ -21,6 +21,8 @@ def test_the_study_runs_the_train_split_of_the_library() -> None:
     study = load_study().get("study", {})
 
     assert tuple(study.get("templates", [])) == split_names("train")
+    assert tuple(study.get("validation_templates", [])) == split_names("validation")
+    assert tuple(study.get("spare_templates", [])) == split_names("spare")
 
 
 def test_two_generations_are_identical() -> None:

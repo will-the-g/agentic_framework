@@ -193,17 +193,50 @@ def template_names() -> tuple[str, ...]:
 
 @lru_cache(maxsize=1)
 def splits() -> dict[str, tuple[str, ...]]:
-    """The splits of the library: the train split is in the data, the rest is held out."""
+    """The splits of the library: the train split, the validation split and the spare.
+
+    The held-out split is every template the rounds may not iterate on, and the
+    admitted split is every template the battery admits.
+    """
     data = yaml.safe_load(LIBRARY_PATH.read_text(encoding="utf-8"))
     configured = data.get("splits", {}) if isinstance(data, dict) else {}
     train = tuple(str(name) for name in dict(configured).get("train", []))
+    validation = tuple(str(name) for name in dict(configured).get("validation", []))
+    spare = tuple(str(name) for name in dict(configured).get("spare", []))
     admitted = tuple(str(name) for name in dict(configured).get("admitted", []))
-    every = template_names()
     return {
         "train": train,
-        "held_out": tuple(name for name in every if name not in train),
+        "validation": validation,
+        "spare": spare,
+        "held_out": validation + spare,
         "admitted": admitted,
     }
+
+
+@lru_cache(maxsize=1)
+def strata() -> dict[str, dict[str, str]]:
+    """The strata of every template: the relation of its answer and its domain."""
+    data = yaml.safe_load(LIBRARY_PATH.read_text(encoding="utf-8"))
+    configured = data.get("strata", {}) if isinstance(data, dict) else {}
+    rows: dict[str, dict[str, str]] = {}
+    for name, row in dict(configured).items():
+        rows[str(name)] = {
+            "relation": str(dict(row).get("relation", "")),
+            "domain": str(dict(row).get("domain", "")),
+        }
+    return rows
+
+
+def depth_of(template: str) -> int:
+    """The deepest chain a template can take."""
+    definition = library()[template]
+    return max((variant.depth for variant in definition.chain), default=1)
+
+
+def depths_of(template: str) -> tuple[int, ...]:
+    """The chain depths a template can take."""
+    definition = library()[template]
+    return tuple(sorted({variant.depth for variant in definition.chain}))
 
 
 def split_names(name: str) -> tuple[str, ...]:

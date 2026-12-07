@@ -25,12 +25,14 @@ def test_the_report_names_every_template_and_its_split() -> None:
     for template in TEMPLATES:
         assert f"| {template} |" in text
     assert "| trip_budget | product_sum | train | yes |" in text
-    assert "| trip_distance | amount_sum | held out | yes |" in text
+    assert "| trip_distance | amount_sum | train | yes |" in text
+    assert "| courier_post | band_product | validation | yes |" in text
 
 
 def test_the_split_of_a_template_is_the_train_split_or_the_held_out_one() -> None:
     assert split_of("trip_budget") == "train"
-    assert split_of("trip_distance") == "held out"
+    assert split_of("courier_post") == "validation"
+    assert split_of("print_job") == "spare"
 
 
 def test_the_golden_answer_and_the_compiled_oracle_agree() -> None:
@@ -65,7 +67,12 @@ def test_the_admitted_split_holds_every_admitted_template() -> None:
 
 
 def test_the_train_split_is_not_changed_by_the_admitted_one() -> None:
-    assert split_names("train") == ("trip_budget", "meeting_schedule", "shipping_cost")
+    assert len(split_names("train")) == 16
+    assert len(split_names("validation")) == 8
+    assert len(split_names("spare")) == 3
+    assert set(split_names("held_out")) == set(split_names("validation")) | set(
+        split_names("spare")
+    )
 
 
 def test_every_admitted_template_passes_every_check() -> None:

@@ -545,12 +545,77 @@ templates:
     changes: [amount]
     question: "The job took {items} {items_word}. Read the hourly rate and how many hours were worked, place the timesheet, and give what the work costs. Answer with the fields value (the cost) and count (the number of {items_word})."
 
-# The splits of the study. The train split is the three the harness was built on:
-# they are the ones the smoke runs and the quick runs use, and the ones the live
-# stages of round 0 ran. The held-out split is the rest of the library, and it is
-# where a finished study is checked. The admitted split is every template the
-# battery admits: a later run can pick it up with `--split admitted`, and it
-# does not change the split the live stages are using.
+# The splits of the study. The train split is what the harness was built on and
+# what the rounds iterate on; the validation split is what the rounds are read
+# against, and it is never read to write a fix; the spare split is held back so
+# that a template found broken can be swapped for one of the same strata.
+#
+# The split is stratified: every split holds the four relations (a sum, a
+# product, a maximum and a deadline), the three chain depths, and a mix of
+# domains. The strata of every template are named below.
+#
+# The `admitted` split is every template the battery admits, and the `held_out`
+# split is every template the rounds may not iterate on.
 splits:
-  train: [trip_budget, meeting_schedule, shipping_cost]
+  train:
+    - trip_budget
+    - meeting_schedule
+    - shipping_cost
+    - trip_distance
+    - trip_fares
+    - catering_order
+    - catering_total
+    - stock_value
+    - water_usage
+    - donation_total
+    - payroll
+    - hourly_total
+    - latest_arrival
+    - biggest_hall
+    - laundry_service
+    - battery_pack
+  validation:
+    - courier_post
+    - fuel_cost
+    - parcel_weight
+    - bakery_order
+    - ticket_booking
+    - cheapest_leg
+    - smallest_room
+    - stock_left
+  spare:
+    - meeting_travel
+    - print_job
+    - budget_left
   admitted: [trip_budget, meeting_schedule, shipping_cost, trip_distance, trip_fares, cheapest_leg, latest_arrival, meeting_travel, parcel_weight, courier_post, fuel_cost, print_job, catering_order, catering_total, bakery_order, ticket_booking, laundry_service, battery_pack, stock_value, stock_left, budget_left, payroll, biggest_hall, smallest_room, water_usage, donation_total, hourly_total]
+
+# The strata of every template: the relation the answer of the task uses and the
+# domain it lives in. The depth of a task comes from the chain of the template.
+strata:
+  trip_budget: {relation: sum, domain: travel}
+  meeting_schedule: {relation: deadline, domain: meetings}
+  shipping_cost: {relation: product, domain: shipping}
+  trip_distance: {relation: sum, domain: travel}
+  trip_fares: {relation: sum, domain: travel}
+  cheapest_leg: {relation: maximum, domain: travel}
+  latest_arrival: {relation: maximum, domain: travel}
+  meeting_travel: {relation: sum, domain: meetings}
+  parcel_weight: {relation: sum, domain: shipping}
+  courier_post: {relation: product, domain: shipping}
+  fuel_cost: {relation: product, domain: utilities}
+  print_job: {relation: product, domain: office}
+  catering_order: {relation: sum, domain: catering}
+  catering_total: {relation: sum, domain: catering}
+  bakery_order: {relation: sum, domain: catering}
+  ticket_booking: {relation: sum, domain: products}
+  laundry_service: {relation: sum, domain: office}
+  battery_pack: {relation: sum, domain: products}
+  stock_value: {relation: sum, domain: inventory}
+  stock_left: {relation: deadline, domain: inventory}
+  budget_left: {relation: deadline, domain: finance}
+  payroll: {relation: product, domain: finance}
+  biggest_hall: {relation: maximum, domain: buildings}
+  smallest_room: {relation: maximum, domain: buildings}
+  water_usage: {relation: sum, domain: utilities}
+  donation_total: {relation: sum, domain: finance}
+  hourly_total: {relation: product, domain: finance}

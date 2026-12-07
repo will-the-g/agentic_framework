@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from inspect_ai import Task
 
+from config.study import generate_settings
 from live_baseline import (
     KINDS,
     QUEUE_SEED,
@@ -55,9 +56,10 @@ def test_the_queue_is_spread_over_the_conditions() -> None:
 
 def test_the_stages_hold_the_trials_the_study_asks_for() -> None:
     every = stages()
+    templates = len(every["1"].templates)
 
-    assert len(queue(every["1"])) == 3 * len(KINDS) * 1 * 6
-    assert len(queue(every["2"])) == 3 * len(KINDS) * 2 * 6
+    assert len(queue(every["1"])) == templates * len(KINDS) * 1 * 6
+    assert len(queue(every["2"])) == templates * len(KINDS) * 2 * 6
     assert len(queue(every["3"])) == len(queue(every["2"])) // 2
     assert every["3"].epochs == 3
     assert every["long"].call_cap == 80
@@ -85,20 +87,20 @@ def test_the_queue_seed_is_fixed() -> None:
     assert QUEUE_SEED == 20261205
 
 
-def test_the_configuration_of_a_run_is_off_by_default() -> None:
-    """A run under way keeps the behaviour it started with."""
+def test_the_limits_of_the_study_reach_the_provider() -> None:
+    """The configuration of a task is `config`, and that is the one Inspect reads."""
     task = Task(name="t")
 
     apply_config(task, 4)
 
-    assert task.config.max_tokens is None
-
-
-def test_the_limits_of_the_study_reach_the_provider_when_asked() -> None:
-    """The configuration of a task is `config`, and that is the one Inspect reads."""
-    task = Task(name="t")
-
-    apply_config(task, 4, on=True)
-
     assert task.config.max_tokens == 4096
     assert task.config.max_connections == 4
+
+
+def test_the_settings_of_the_study_are_the_ones_of_the_model() -> None:
+    """A model of the table may hold a pair of its own."""
+    settings = generate_settings("minimax")
+
+    assert settings["max_output_tokens"] == 4096
+    assert settings["reasoning_effort"] == "medium"
+    assert settings["max_connections"] == 4

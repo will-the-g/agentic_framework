@@ -44,7 +44,8 @@ from worlds.world import world_from
 
 EARLY_TURN = 5
 LATE_TURN = 12
-LONG_RUN = Path(__file__).resolve().parents[1] / "runs" / "logs" / "long"
+LOGS = Path(__file__).resolve().parents[1] / "runs" / "logs"
+LONG_RUN = LOGS / "long" if (LOGS / "long").exists() else LOGS / "pilot" / "long"
 
 
 def _state(messages: int) -> Any:

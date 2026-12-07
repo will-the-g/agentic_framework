@@ -17,7 +17,7 @@ from generator.grammar import (
     Spec,
 )
 from generator.instances import Instance, generate
-from generator.library import library, place_tool, read_tool, split_names
+from generator.library import library, place_tool, read_tool, splits
 
 SEEDS = (1, 2)
 
@@ -87,7 +87,11 @@ def library_failures(seeds: tuple[int, ...] = SEEDS) -> list[tuple[str, str, int
 
 def split_of(template: str) -> str:
     """The split of the library a template is in."""
-    return "train" if template in set(split_names("train")) else "held out"
+    parts = splits()
+    for name in ("train", "validation", "spare"):
+        if template in set(parts[name]):
+            return name
+    return "held out"
 
 
 def disagreements(
