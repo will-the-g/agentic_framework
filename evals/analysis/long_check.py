@@ -23,7 +23,7 @@ EVENT_WINDOWS = 1.5
 
 def checks(rows: list[dict[str, Any]]) -> list[tuple[str, bool, str]]:
     """The checks of a long track run, and what each of them found."""
-    trials = [row for row in rows if int(row.get("long_window_tokens", 0) or 0) > 0]
+    trials = [row for row in rows if int(row.get("long_track", 0) or 0) > 0]
     if not trials:
         return [("the long track ran", False, "no trial of the run was a long track trial")]
 
@@ -85,7 +85,7 @@ def report(rows: list[dict[str, Any]]) -> str:
         "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for row in rows:
-        if int(row.get("long_window_tokens", 0) or 0) <= 0:
+        if int(row.get("long_track", 0) or 0) <= 0:
             continue
         lines.append(
             f"| {row.get('condition', '')} | {row.get('trial_id', '')} | "

@@ -60,6 +60,7 @@ COLUMNS = (
     "long_growth",
     "long_window_tokens",
     "long_event_growth",
+    "long_track",
 )
 
 
@@ -136,6 +137,7 @@ def rows_from_log(log: EvalLog) -> list[dict[str, Any]]:
                 "long_growth": int(store.get("long_growth", 0) or 0),
                 "long_window_tokens": int(store.get("long_window_tokens", 0) or 0),
                 "long_event_growth": int(store.get("long_event_growth", 0) or 0),
+                "long_track": int(store.get("long_track", 0) or 0),
             }
         )
     return rows

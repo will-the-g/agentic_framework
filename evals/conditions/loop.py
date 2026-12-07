@@ -27,7 +27,6 @@ from conditions.long_track import (
     PROTOCOL_OUTCOME,
     LongTrack,
     for_spec,
-    prompt_tokens,
 )
 from conditions.state import Flags, rule_of
 from config.study import load_study
@@ -87,6 +86,8 @@ async def run_session(state: TaskState, generate: Any) -> TaskState:
         _show_state(state, trial)
         _watch_long_track(trial, state)
         dropped = _cut(state)
+        if trial.long is not None and dropped:
+            trial.long.note_dropped(dropped)
         if dropped and trial.condition.summarises:
             await _summarise(state, trial, dropped)
             _show_state(state, trial)
@@ -133,12 +134,12 @@ def _note_long_track(trial: Trial, state: TaskState, turn: int) -> None:
     """The long track notes the size of the history and the first use of the value."""
     if trial.long is None:
         return
-    tokens = prompt_tokens(getattr(state, "output", None))
-    trial.long.note_history(tokens)
+    messages = list(state.messages)
+    trial.long.note_history(messages)
     if trial.long.first_use_turn:
         return
-    if trial.long.in_view(list(state.messages)):
-        trial.long.note_use(turn, tokens)
+    if trial.long.in_view(messages):
+        trial.long.note_use(turn, trial.long.history_tokens)
 
 
 def _store_long_track(trial: Trial, state: TaskState) -> None:
@@ -151,9 +152,10 @@ def _store_long_track(trial: Trial, state: TaskState) -> None:
     state.store.set("long_out_of_view", track.out_of_view_turn)
     state.store.set("long_nudged", track.nudged)
     state.store.set("long_growth", track.growth)
-    state.store.set("long_window_tokens", track.window_tokens)
+    state.store.set("long_window_tokens", track.event_window)
     state.store.set("long_event_growth", track.event_growth)
     state.store.set("long_protocol_failure", track.protocol_failure)
+    state.store.set("long_track", 1)
     state.store.set("long_outcome", PROTOCOL_OUTCOME if track.protocol_failure else "")
 
 
@@ -267,7 +269,7 @@ def _deliver_by_schedule(trial: Trial, state: TaskState) -> None:
     track = trial.long
     if track is None or track.event_turn or not trial.remaining:
         return
-    if not track.due(list(state.messages)):
+    if not track.due(list(state.messages), truncation_window()):
         return
     due = trial.remaining
     trial.remaining = ()
@@ -278,6 +280,7 @@ def _deliver_by_schedule(trial: Trial, state: TaskState) -> None:
     track.event_turn = trial.turn
     track.event_tokens = track.history_tokens
     track.event_growth = track.growth
+    track.event_window = track.window_size(list(state.messages), truncation_window())
 
 
 def _show_state(state: TaskState, trial: Trial) -> None:

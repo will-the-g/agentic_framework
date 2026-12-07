@@ -109,23 +109,33 @@ def baseline_report(
 def long_track_report(rows: list[dict[str, Any]]) -> str:
     """The report of the long track check: the window, the summaries and the cost."""
     lines = [
-        "| condition | trials | summary calls | calls per run | tokens per run | success |",
-        "|---|---|---|---|---|---|",
+        "| condition | trials | summary calls | calls per run | tokens per run | success "
+        "| first use | event | old value out of view |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for condition in conditions_of(rows):
         own = counted(rows, condition)
         lines.append(
             "| {name} | {trials} | {summaries} | {calls:.1f} "
-            "| {tokens:.0f} | {success:.0%} |".format(
+            "| {tokens:.0f} | {success:.0%} | {first} | {event} | {out} |".format(
                 name=condition,
                 trials=len(own),
                 summaries=sum(int(row.get("summary_calls", 0)) for row in own),
                 calls=_mean(own, "calls"),
                 tokens=_mean(own, "total"),
                 success=_mean(own, "success"),
+                first=_turns(own, "long_first_use"),
+                event=_turns(own, "long_event_turn"),
+                out=_turns(own, "long_out_of_view"),
             )
         )
     return "\n".join(lines)
+
+
+def _turns(rows: list[dict[str, Any]], metric: str) -> str:
+    """The turns of a set of trials, as a count of the trials that had one."""
+    held = sum(1 for row in rows if int(row.get(metric, 0) or 0) > 0)
+    return f"{held}/{len(rows)}" if rows else "-"
 
 
 def stage_report(rows: list[dict[str, Any]], name: str) -> str:
