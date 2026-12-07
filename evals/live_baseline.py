@@ -27,7 +27,7 @@ from inspect_ai.model import GenerateConfig, Model
 from analysis import calibration, infra, long_check, tokens
 from analysis.config_check import request_check
 from analysis.exporter import logs_in, rows_from_log
-from analysis.gates import gates, summary
+from analysis.gates import gates, preflight, summary
 from analysis.plan import plan
 from analysis.stage_report import baseline_report, long_track_report, prediction_section
 from config.env import load_env
@@ -307,6 +307,11 @@ def run_stage(
     chosen: str | Model = model if model else model_string()
     outcome.chunks = _chunks_done(stage.log_path)
     checked = False
+    if stage.name.startswith("round0"):
+        if not _preflight(outcome):
+            _manifest(stage, chosen, outcome)
+            _give_lock_back()
+            return outcome
     while pending:
         chunk = pending[:CHUNK]
         outcome.chunks += 1
@@ -398,6 +403,24 @@ def _attempts(log_path: Path) -> dict[str, int]:
             trial = str(sample.id)
             counts[trial] = counts.get(trial, 0) + 1
     return counts
+
+
+def _preflight(outcome: Outcome) -> bool:
+    """The gate of the tasks, read on the data of the calibration.
+
+    A baseline that never gets it right means the tasks are broken, and a
+    baseline that always gets it right means they are saturated; the round stops
+    before it spends its calls.
+    """
+    checks = preflight(_rows(LOGS / "calibration"))
+    if not checks:
+        return True
+    for gate in checks:
+        if not gate.passed:
+            outcome.stopped = f"the gate of the tasks failed: {gate.detail}"
+            print(summary(checks))
+            return False
+    return True
 
 
 def _check_the_request(stage: Stage, outcome: Outcome) -> bool:
@@ -918,6 +941,11 @@ def _calibration_report() -> None:
     choice = calibration.choose(cells)
     if choice:
         text += f"\nThe study takes: {choice}.\n"
+    rows = _rows(LOGS / "calibration")
+    gates = preflight(rows)
+    if gates:
+        text += "\n## The gate of the tasks\n\n"
+        text += summary(gates) + "\n"
     path = LOGS.parent / "calibration.md"
     path.write_text(text, encoding="utf-8")
     print(text)
