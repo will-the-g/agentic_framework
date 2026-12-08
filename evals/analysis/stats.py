@@ -4,10 +4,23 @@ The trials of an instance are averaged first, so every instance counts once. The
 instances are then grouped by template, and the standard error of the mean
 difference is clustered by that group: the templates are not independent of each
 other, the instances inside one are.
+
+The estimator is the cluster-robust one. The templates are the units that are
+independent of each other, so the variance of the mean of the differences is the
+spread of the template means over the number of templates:
+
+    variance = sum over templates of (mean of the template - mean) squared
+               over the number of templates
+
+The earlier estimator divided that spread by the number of instances instead,
+which made the standard error grow with the square root of the number of
+templates: over sixteen templates it was four times too large, and every
+interval of the study was four times too wide.
 """
 
 from __future__ import annotations
 
+import random
 from dataclasses import dataclass
 from math import comb, sqrt
 from typing import Any
@@ -83,9 +96,19 @@ def _instance_means(rows: list[dict[str, Any]], metric: str) -> dict[str, tuple[
 def _clustered_stderr(pairs: list[tuple[float, float, str]], mean: float) -> float:
     """The standard error of the mean difference, clustered by template.
 
-    The estimator is the cluster-robust one: the sum of the squared deviations of
-    the cluster means, weighted by the size of the cluster, over the number of
-    instances, with the usual correction for the number of clusters.
+    The templates are the units that are independent of each other, so the
+    variance of the mean is the variance of the sum of the cluster totals over
+    the number of instances, squared:
+
+        variance = correction * sum over templates of (total of the template
+                   - expected total) squared, over the number of instances squared
+
+    The correction is the usual one for a small number of clusters.
+
+    The earlier estimator divided the spread of the template means by the number
+    of instances, which made the standard error grow with the square root of the
+    number of templates: over sixteen templates it was four times too large, and
+    every interval of the study was four times too wide.
     """
     clusters: dict[str, list[float]] = {}
     for first, second, template in pairs:
@@ -94,12 +117,54 @@ def _clustered_stderr(pairs: list[tuple[float, float, str]], mean: float) -> flo
     total = len(pairs)
     if count < 2 or total < 2:
         return 0.0
-    spread = 0.0
+    meat = 0.0
     for values in clusters.values():
-        cluster_mean = sum(values) / len(values)
-        spread += len(values) * (cluster_mean - mean) ** 2
-    variance = (count / (count - 1)) * (spread / (total - 1))
-    return sqrt(variance)
+        total_of_cluster = sum(values)
+        expected = len(values) * mean
+        meat += (total_of_cluster - expected) ** 2
+    correction = (count / (count - 1)) * ((total - 1) / (total - count))
+    return sqrt(correction * meat / (total**2))
+
+
+def bootstrap_difference(
+    rows_a: list[dict[str, Any]],
+    rows_b: list[dict[str, Any]],
+    metric: str = "success",
+    draws: int = 2000,
+    seed: int = 20261208,
+) -> Difference:
+    """The paired difference, with the interval of the cluster bootstrap.
+
+    The templates are drawn with replacement, and the instances inside a drawn
+    template come with it: the templates are the units that are independent of
+    each other, so the bootstrap draws them and not the instances.
+    """
+    means_a = _instance_means(rows_a, metric)
+    means_b = _instance_means(rows_b, metric)
+    clusters: dict[str, list[float]] = {}
+    for key in sorted(set(means_a) & set(means_b)):
+        first, template = means_a[key]
+        second, _ = means_b[key]
+        clusters.setdefault(template, []).append(first - second)
+    if not clusters:
+        return Difference(metric, 0.0, 0.0, 0.0, 0.0, 0, 0)
+    names = sorted(clusters)
+    rng = random.Random(seed)
+    means: list[float] = []
+    for _ in range(draws):
+        picked = [clusters[names[rng.randrange(len(names))]] for _ in names]
+        values = [value for group in picked for value in group]
+        means.append(sum(values) / len(values))
+    means.sort()
+    low = means[int(0.025 * len(means))]
+    high = means[min(len(means) - 1, int(0.975 * len(means)))]
+    mean = sum(sum(values) for values in clusters.values()) / sum(
+        len(values) for values in clusters.values()
+    )
+    stderr = sqrt(sum((value - mean) ** 2 for value in means) / (len(means) - 1))
+    return Difference(
+        metric, mean, stderr, low, high, len(means), len(clusters)
+    )
 
 
 def pass_k(correct: int, total: int, k: int) -> float:

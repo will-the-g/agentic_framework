@@ -267,6 +267,17 @@ def place_tool(name: str) -> tuple[str, str]:
     return definition.place_tool, definition.place_description
 
 
+def chain_steps(definition: TemplateDef, depth: int, items: int) -> tuple[Step, ...]:
+    """The steps of the chain of a template at a depth, over a number of items.
+
+    The chain of a template holds one variant per depth, and the task takes the
+    deepest one that its depth allows. This reads the chain of any depth, so
+    that the analysis can ask what the answer of a task would be under another
+    reading of it.
+    """
+    return tuple(_chain(definition, depth, items))
+
+
 def build_spec(name: str, kind: str, seed: int, knobs: Knobs) -> Spec:
     """The task of a template, drawn from its seed."""
     return build_spec_from(library()[name], kind, seed, knobs)

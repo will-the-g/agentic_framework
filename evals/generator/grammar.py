@@ -98,7 +98,7 @@ def evaluate(chain: tuple[Step, ...], values: dict[str, float]) -> dict[str, flo
     """The values the chain produces, given the values of the facts."""
     computed = dict(values)
     for step in chain:
-        computed[step.name] = _step_value(step, computed)
+        computed[step.name] = step_value(step, computed)
     return computed
 
 
@@ -122,8 +122,97 @@ def world_state(spec: Spec, values: dict[str, float]) -> dict[str, object]:
     return {"values": dict(values), "placed": [spec.place_item]}
 
 
-def _step_value(step: Step, values: dict[str, float]) -> float:
-    """The value of one step of the chain."""
+def stale_candidates(spec: Spec) -> tuple[dict[str, float], ...]:
+    """The answers that hold the value from before the change, in part.
+
+    Two things can be left over from before the change, and the answer from
+    before every change catches neither of them:
+
+    - a change that was not applied, when the task carries more than one. An
+      answer that holds the old value of one change and the new value of
+      another is a stale use.
+    - a step of the chain that was not recomputed. A chain of two steps can be
+      half recomputed: the step that reads the changed fact is computed again
+      and the step that reads it is not.
+
+    The candidates that hold the same answer as the world after the change or
+    as the world before it are left out: the grader knows both of those.
+    """
+    candidates: list[dict[str, float]] = []
+    candidates.extend(_unapplied(spec))
+    candidates.extend(_unrecomputed(spec))
+    answer = answer_from(spec.chain, spec.extra, changed_values(spec))
+    before = answer_from(spec.chain, spec.extra, fact_values(spec))
+    return tuple(
+        candidate
+        for candidate in candidates
+        if candidate["value"] != answer["value"]
+        and candidate["value"] != before["value"]
+    )
+
+
+def _unapplied(spec: Spec) -> list[dict[str, float]]:
+    """The answers the world gives when the changes are applied in part."""
+    old = fact_values(spec)
+    new = changed_values(spec)
+    candidates: list[dict[str, float]] = []
+    for mask in range(1, 2 ** len(spec.changes) - 1):
+        values = dict(old)
+        for index, change in enumerate(spec.changes):
+            if mask & (1 << index):
+                values[change.fact] = new[change.fact]
+        candidates.append(answer_from(spec.chain, spec.extra, values))
+    return candidates
+
+
+def _unrecomputed(spec: Spec) -> list[dict[str, float]]:
+    """The answers of chains in which one step kept its value from before."""
+    chain = spec.chain
+    if len(chain) < 2:
+        return []
+    old = fact_values(spec)
+    new = changed_values(spec)
+    before = evaluate(chain, old)
+    candidates: list[dict[str, float]] = []
+    for index in range(len(chain) - 1):
+        candidates.append(_half(chain, index, before, new, keep=index, extra=spec.extra))
+        candidates.append(_half(chain, index, before, new, keep=None, extra=spec.extra))
+    return candidates
+
+
+def _half(
+    chain: tuple[Step, ...],
+    index: int,
+    before: dict[str, float],
+    new: dict[str, float],
+    keep: int | None,
+    extra: dict[str, float],
+) -> dict[str, float]:
+    """The answer of a chain in which one step kept its value from before.
+
+    The step at `keep` holds the value it had before the change; every other
+    step is computed from the values before it. When `keep` is nothing, the
+    steps up to `index` hold their old values and the rest are computed.
+
+    The answer is the value of the last step as the chain left it: the chain is
+    not run again over the values, or the step that was kept would be computed a
+    second time and lost.
+    """
+    values = dict(new)
+    computed: dict[str, float] = {}
+    for position, step in enumerate(chain):
+        if keep is None and position <= index:
+            computed[step.name] = before[step.name]
+        elif keep is not None and position == keep:
+            computed[step.name] = before[step.name]
+        else:
+            computed[step.name] = step_value(step, {**values, **computed})
+        values.update(computed)
+    return {"value": computed[chain[-1].name], **extra}
+
+
+def step_value(step: Step, values: dict[str, float]) -> float:
+    """The value of one step of a chain, given the values before it."""
     if step.kind == STEP_SUM:
         return sum(values[name] for name in step.inputs)
     if step.kind == STEP_PRODUCT:

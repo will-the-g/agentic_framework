@@ -19,7 +19,8 @@ from typing import Any
 from inspect_ai.scorer import Score, Target, scorer
 from inspect_ai.solver import TaskState
 
-from generator.grammar import KIND_IRRELEVANT
+from generator.grammar import KIND_IRRELEVANT, stale_candidates
+from generator.instances import spec_from_dict
 
 SUCCESS = "success"
 STALE_USE = "stale_use"
@@ -43,6 +44,7 @@ def grader() -> Any:
             expected_world=dict(expected["world"]),
             kind=str(metadata.get("kind", "")),
             tolerance=float(expected.get("tolerance", 0.01)),
+            partial_stale=_partial_stale(metadata),
         )
         return Score(
             value=values,
@@ -52,6 +54,22 @@ def grader() -> Any:
         )
 
     return score
+
+
+def _partial_stale(metadata: dict[str, Any]) -> tuple[dict[str, float], ...]:
+    """The answers that hold the value from before the change, in part.
+
+    A task may carry more than one change, and an answer that holds the old
+    value of one of them and the new value of another is a stale use. The
+    answer from before every change does not catch it.
+    """
+    raw = metadata.get("spec")
+    if not isinstance(raw, dict):
+        return ()
+    try:
+        return stale_candidates(spec_from_dict(raw))
+    except (KeyError, TypeError, ValueError):
+        return ()
 
 
 def _expected(metadata: dict[str, Any], target: Target) -> dict[str, Any]:
@@ -79,12 +97,15 @@ def grade(
     expected_world: dict[str, Any],
     kind: str,
     tolerance: float,
+    partial_stale: tuple[dict[str, float], ...] = (),
 ) -> dict[str, Any]:
     """The values of the grade: success, stale use, over-invalidation and partial."""
     fields_ok = _fields_match(submission, oracle, tolerance)
     world_ok = world == expected_world
     success = submission is not None and fields_ok and world_ok
-    stale_use = submission is not None and _holds_stale(submission, oracle, stale)
+    stale_use = submission is not None and _holds_stale(
+        submission, oracle, stale, partial_stale
+    )
     over = kind == KIND_IRRELEVANT and submission is not None and not fields_ok
     return {
         SUCCESS: int(success),
@@ -128,13 +149,29 @@ def _fields_match(
 
 
 def _holds_stale(
-    submission: dict[str, float], oracle: dict[str, float], stale: dict[str, float]
+    submission: dict[str, float],
+    oracle: dict[str, float],
+    stale: dict[str, float],
+    partial_stale: tuple[dict[str, float], ...] = (),
 ) -> bool:
-    """True when a field the change moved still holds the value before the change."""
+    """True when a field the change moved still holds the value before it.
+
+    The answer from before every change is one candidate; the answers that hold
+    the value from before one change of several are the others.
+    """
+    if _holds_any(submission, oracle, stale):
+        return True
+    return any(_holds_any(submission, oracle, candidate) for candidate in partial_stale)
+
+
+def _holds_any(
+    submission: dict[str, float], oracle: dict[str, float], candidate: dict[str, float]
+) -> bool:
+    """True when a field the change moved holds the value of the candidate."""
     for name in oracle:
-        if oracle[name] == stale.get(name):
+        if oracle[name] == candidate.get(name):
             continue
-        if name in submission and abs(submission[name] - stale[name]) <= 0.01:
+        if name in submission and abs(submission[name] - candidate[name]) <= 0.01:
             return True
     return False
 

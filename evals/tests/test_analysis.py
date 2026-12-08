@@ -68,9 +68,12 @@ def test_the_clustered_standard_error_matches_a_hand_computed_case() -> None:
 
     difference = paired_difference(first, second)
 
-    # the mean is 0.5, the cluster means are 1.0 and 0.0, and the estimator is
-    # (G / (G - 1)) * (spread / (n - 1)) with spread = 2 * 0.25 + 2 * 0.25 = 1.
-    expected = ((2 / 1) * (1.0 / 3)) ** 0.5
+    # The mean is 0.5. The templates are the units that are independent of each
+    # other, so the variance of the mean is the spread of the template means over
+    # the number of templates: each template holds a total of 2, and the totals
+    # are 2 and 0, so the meat is (2 - 1)^2 + (0 - 1)^2 = 2.
+    correction = (2 / 1) * ((4 - 1) / (4 - 2))
+    expected = (correction * 2 / (4**2)) ** 0.5
     assert difference.mean == 0.5
     assert difference.stderr == pytest.approx(expected)
     assert difference.low < difference.mean < difference.high
