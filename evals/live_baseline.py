@@ -1070,7 +1070,7 @@ def _long_check(model: str) -> None:
         call_cap=80,
         limit=8,
     )
-    outcome = run_stage(stage, False, CONCURRENCY[0], model, False, False, True)
+    outcome = run_stage(stage, False, CONCURRENCY[0], model, False, True)
     rows = outcome.rows
     text = long_check.report(rows)
     path = LOGS.parent / "long_check.md"
