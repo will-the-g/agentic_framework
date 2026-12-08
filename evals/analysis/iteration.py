@@ -43,8 +43,10 @@ def round_rows(round: int, condition: str, label: str) -> list[dict[str, Any]]:
     """The rows of the train or the validation instances of a round of a condition."""
     if round == 0:
         stage = "round0-train" if label == "train" else "round0-validation"
-        return rows_of(LOGS / stage)
-    return rows_of(LOGS / f"round-{round}" / condition / label)
+        rows = rows_of(LOGS / stage)
+    else:
+        rows = rows_of(LOGS / f"round-{round}" / condition / label)
+    return [row for row in rows if str(row.get("condition", "")) == condition]
 
 
 def changes() -> list[dict[str, Any]]:
