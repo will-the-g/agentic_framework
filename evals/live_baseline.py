@@ -115,6 +115,24 @@ def stages(split: str = "train") -> dict[str, Stage]:
     }
 
 
+def _stage_of(name: str, split: str = "train") -> Stage:
+    """The stage of a key or of a name.
+
+    The manifest of a run holds the name of the stage, so the command that
+    continues a run can be copied as it is.
+    """
+    every = stages(split)
+    if name in every:
+        return every[name]
+    rounds = round_zero_stages()
+    if name in rounds:
+        return rounds[name]
+    for stage in list(every.values()) + list(rounds.values()):
+        if stage.name == name:
+            return stage
+    raise KeyError(f"unknown stage: {name}")
+
+
 def _stages(split: str) -> dict[str, Stage]:
     """The stages of round 0, over the templates of a split."""
     train = tuple(name for name in split_names(split) if name in registry())
@@ -307,6 +325,9 @@ def run_stage(
     chosen: str | Model = model if model else model_string()
     outcome.chunks = _chunks_done(stage.log_path)
     checked = False
+    concurrency = int(
+        generate_settings(_model_name(chosen)).get("max_connections", concurrency)
+    )
     if stage.name.startswith("round0"):
         if not _preflight(outcome):
             _manifest(stage, chosen, outcome)
@@ -348,8 +369,6 @@ def run_stage(
         if _cap_reached(outcome, stage):
             outcome.stopped = "the cap of the run was reached"
             break
-        if not _errors(stage.log_path) and not _cut_by_a_guard(stage.log_path):
-            concurrency = min(concurrency + 1, CONCURRENCY[1])
     _manifest(stage, chosen, outcome)
     _give_lock_back()
     return outcome
@@ -854,9 +873,7 @@ def main() -> None:
     if args.long_check:
         _long_check(args.model)
         return
-    stage = stages(args.split)[args.stage] if args.stage in stages(args.split) else (
-        round_zero_stages()[args.stage]
-    )
+    stage = _stage_of(args.stage, args.split)
     if args.plan:
         print(plan_of(stage))
         return
