@@ -210,9 +210,15 @@ def report(decision: Decision) -> str:
 
 
 def digests(paths: Sequence[str] = HASHED) -> dict[str, str]:
-    """The digest of each of the files that hold the rule."""
+    """The digest of each of the files that hold the rule.
+
+    The line endings are normalized first: the repository stores LF and checks
+    out CRLF on Windows, and a digest of the bytes of the disk would not be the
+    digest of the file that was registered.
+    """
     return {
-        name: hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in paths
+        name: hashlib.sha256(Path(name).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        for name in paths
     }
 
 
