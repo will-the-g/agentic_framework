@@ -30,7 +30,7 @@ from analysis.exporter import logs_in, rows_from_log
 from analysis.gates import gates, preflight, summary
 from analysis.plan import plan
 from analysis.stage_report import baseline_report, long_track_report, prediction_section
-from config.env import load_env
+from config.env import Keys, api_keys, load_env, use_api_key
 from config.study import generate_settings, load_study, study_hash
 from config.study import models as model_table
 from generator.admission import registry
@@ -84,6 +84,7 @@ class Outcome:
     concurrency: int = CONCURRENCY[0]
     chunks: int = 0
     rate_limited: bool = False
+    rotated: bool = False
     config_check: str = ""
     rows: list[dict[str, Any]] = field(default_factory=list)
 
@@ -325,6 +326,8 @@ def run_stage(
     chosen: str | Model = model if model else model_string()
     outcome.chunks = _chunks_done(stage.log_path)
     checked = False
+    keys = Keys(api_keys())
+    service = _model_name(chosen).upper()
     concurrency = int(
         generate_settings(_model_name(chosen)).get("max_connections", concurrency)
     )
@@ -342,6 +345,7 @@ def run_stage(
             os.environ["STATEKERNEL_WINDOW"] = str(stage.window)
         task = mixed_task(chunk, stage.epochs)
         apply_config(task, concurrency, _model_name(chosen), override)
+        use_api_key(service, keys.current())
         eval_set(
             task,
             model=chosen,
@@ -355,17 +359,26 @@ def run_stage(
         outcome.rows = rows
         outcome.trials = len(rows)
         outcome.calls = sum(int(item.get("calls", 0)) for item in rows)
-        outcome.tokens = sum(int(item.get("total", 0)) for item in rows)
+        outcome.tokens = sum(int(item.get("billed", 0)) for item in rows)
         outcome.concurrency = concurrency
         if not checked:
             checked = True
             if not _check_the_request(stage, outcome):
                 break
-        pending = _still_pending(stage, pending, rerun_infra)
         if _rate_limited(chunk_path, watch_events):
+            if keys.rotate():
+                lost = _cut_by_the_provider(stage, chunk)
+                pending = _still_pending(stage, pending, rerun_infra) + lost
+                outcome.rotated = True
+                continue
             outcome.rate_limited = True
-            outcome.stopped = "the provider rate limited or capped the run"
+            outcome.stopped = (
+                "the provider rate limited or capped the run, and every key is spent"
+                if keys.exhausted()
+                else "the provider rate limited or capped the run"
+            )
             break
+        pending = _still_pending(stage, pending, rerun_infra)
         if _cap_reached(outcome, stage):
             outcome.stopped = "the cap of the run was reached"
             break
@@ -374,12 +387,31 @@ def run_stage(
     return outcome
 
 
+def _cut_by_the_provider(stage: Stage, chunk: list[Sample]) -> list[Sample]:
+    """The trials of a chunk that the provider cut, and that are worth running again.
+
+    A trial the agent itself cut is left alone: the agent had its chance.
+    """
+    rows = {str(row.get("trial_id", "")): row for row in _rows(stage.log_path)}
+    lost: list[Sample] = []
+    for sample in chunk:
+        row = rows.get(str(sample.id), {})
+        if str(row.get("outcome", "")) == infra.OUTCOME:
+            lost.append(sample)
+    return lost
+
+
 def _pending(
     stage: Stage, samples: list[Sample], resume: bool, rerun_infra: bool
 ) -> list[Sample]:
     """The trials of a stage that this run has to make."""
     done = _done(stage.log_path) if resume else set()
-    pending = [sample for sample in samples if str(sample.id) not in done]
+    lost = set(_lost(stage))
+    pending = [
+        sample
+        for sample in samples
+        if str(sample.id) not in done or str(sample.id) in lost
+    ]
     if not rerun_infra:
         return pending
     retries = _infra_retries(stage, samples)
@@ -505,11 +537,15 @@ def _chunks_done(log_path: Path) -> int:
 
 
 def _rows(log_path: Path) -> list[dict[str, Any]]:
-    """The rows of every log of a stage."""
+    """The rows of every log of a stage: the last attempt of every trial.
+
+    A trial that was run again keeps its earlier attempt in the log, and the
+    earlier attempt is not what the run measured.
+    """
     rows: list[dict[str, Any]] = []
     for log in _logs(log_path):
         rows.extend(rows_from_log(log))
-    return rows
+    return infra.latest(rows)
 
 
 def _done(log_path: Path) -> set[str]:
@@ -575,6 +611,35 @@ def _cap_reached(outcome: Outcome, stage: Stage) -> bool:
     return outcome.calls >= int(MAX_CALLS * STOP_SHARE)
 
 
+def _cut_trials(stage: Stage) -> list[str]:
+    """The trials of a stage that the provider cut.
+
+    They are run again by the next attempt: the plan of the provider refused them,
+    not the agent.
+    """
+    return [
+        str(row.get("trial_id", ""))
+        for row in _rows(stage.log_path)
+        if str(row.get("outcome", "")) == infra.OUTCOME
+    ]
+
+
+def _lost(stage: Stage) -> list[str]:
+    """The trials the provider cut, which a later attempt runs again.
+
+    The manifest of the stage holds them: a trial the provider cut has a score,
+    so it would be taken for done, and it would be lost.
+    """
+    path = stage.log_path / "manifest.json"
+    if not path.exists():
+        return []
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [str(trial) for trial in manifest.get("lost", [])]
+
+
 def _manifest(stage: Stage, model: str | Model, outcome: Outcome) -> dict[str, Any]:
     """The manifest of a stage: what is done, what is not, and how to resume."""
     done = sorted(_done(stage.log_path))
@@ -591,6 +656,9 @@ def _manifest(stage: Stage, model: str | Model, outcome: Outcome) -> dict[str, A
     manifest["stopped"] = outcome.stopped
     manifest["attempts"] = _attempts(stage.log_path)
     manifest["max_attempts"] = infra.max_attempts()
+    manifest["keys"] = len(api_keys())
+    manifest["rotated"] = outcome.rotated
+    manifest["lost"] = _cut_trials(stage)
     manifest["resume"] = stage.resume or (
         f"python -m live_baseline --stage {stage.name} --resume"
     )

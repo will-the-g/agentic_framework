@@ -24,7 +24,7 @@ from inspect_ai.model import GenerateConfig
 
 from analysis.config_check import request_check
 from analysis.exporter import logs_in
-from config.env import load_env
+from config.env import Keys, api_keys, load_env, use_api_key
 from config.study import load_study
 from config.study import models as model_table
 from generator.grammar import KINDS
@@ -145,6 +145,8 @@ def run(
     logs: list[Any] = []
     calls = 0
     before = _log_paths(provider)
+    keys = Keys(api_keys())
+    service = provider.upper()
     for condition in conditions:
         if not report_only:
             task = make_task(
@@ -152,6 +154,7 @@ def run(
             )
             task.epochs = 1
             task.config = _generate_config(settings)
+            use_api_key(service, keys.current())
             eval_set(
                 task,
                 model=model_string,
@@ -160,6 +163,21 @@ def run(
                 max_samples=INSTANCES_PER_CONDITION,
                 log_dir_allow_dirty=True,
             )
+            if _refused(logs_in(_log_dir(provider))):
+                if keys.rotate():
+                    report.add(
+                        "the key of the provider",
+                        True,
+                        f"the provider refused the calls: the run moved to the next key "
+                        f"({len(keys.keys)} in the environment file)",
+                    )
+                    continue
+                report.add(
+                    "the key of the provider",
+                    False,
+                    "the provider refused the calls and every key is spent",
+                )
+                break
         logs = [log for log in logs_in(_log_dir(provider)) if str(log.location) not in before]
         calls += sum(
             int((sample.store or {}).get("calls", 0))
@@ -240,6 +258,20 @@ def _answer(sample: Any) -> str:
             if call.function == "submit":
                 return json.dumps(call.arguments, sort_keys=True)
     return ""
+
+
+def _refused(logs: list[Any]) -> bool:
+    """True when the provider refused a call of a run."""
+    for log in logs:
+        for sample in log.samples or []:
+            for event in getattr(sample, "events", None) or []:
+                error = getattr(event, "error", None)
+                if error is None:
+                    continue
+                text = str(error).lower()
+                if any(marker in text for marker in RATE_MARKERS):
+                    return True
+    return False
 
 
 def _log_paths(provider: str) -> set[str]:

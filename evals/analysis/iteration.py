@@ -15,7 +15,7 @@ from typing import Any
 
 from analysis.exporter import logs_in, rows_from_log
 from analysis.gates import conditions_of, gates, summary
-from analysis.infra import counted
+from analysis.infra import counted, latest
 from analysis.power import needed_instances
 from analysis.stage_report import BUDGETS
 from analysis.stats import paired_difference
@@ -29,14 +29,14 @@ ROUNDS = (1, 2, 3)
 
 
 def rows_of(path: Path) -> list[dict[str, Any]]:
-    """The rows of the logs of a run, from every chunk of it."""
+    """The rows of the logs of a run, from every chunk of it: the last attempt."""
     rows: list[dict[str, Any]] = []
     for chunk in sorted(path.glob("chunk-*")):
         for log in logs_in(chunk):
             rows.extend(rows_from_log(log))
     for log in logs_in(path):
         rows.extend(rows_from_log(log))
-    return rows
+    return latest(rows)
 
 
 def round_rows(round: int, condition: str, label: str) -> list[dict[str, Any]]:
