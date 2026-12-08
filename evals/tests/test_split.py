@@ -75,12 +75,18 @@ def test_the_spare_holds_three_relations_and_two_depths() -> None:
 
 
 def test_the_templates_that_never_ran_are_not_in_a_live_log() -> None:
-    """The validation and the spare templates have never been run."""
-    if not LOGS.exists():
-        pytest.skip("there are no live logs in this checkout")
+    """The validation and the spare templates had never run before the re-split.
+
+    The runs of the pilot are the ones that came before the split, and they are
+    the ones this says something about: the rounds of the study run the
+    validation templates on purpose.
+    """
+    pilot = Path(__file__).resolve().parents[1] / "runs" / "logs" / "pilot"
+    if not pilot.exists():
+        pytest.skip("there are no live logs of the pilot in this checkout")
     unseen = set(split_names("held_out"))
     seen: set[str] = set()
-    for path in LOGS.rglob("*.eval"):
+    for path in pilot.rglob("*.eval"):
         for template in _templates_of(path):
             seen.add(template)
     assert not (unseen & seen), sorted(unseen & seen)

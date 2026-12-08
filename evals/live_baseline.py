@@ -698,14 +698,14 @@ def stage_one_gate(rows: list[dict[str, Any]]) -> tuple[bool, str]:
 
 
 def report(
-    stage_names: tuple[str, ...] = ("1", "2", "3", "long"), pilot: bool = False
+    stage_names: tuple[str, ...] = ("r0", "r0v", "long"), pilot: bool = False
 ) -> str:
     """The report of the baseline: every stage, the plan and what it cost.
 
     With `pilot` the report reads the logs of the pilot of round 0, which ran
     before the configuration of the study reached the provider.
     """
-    every = stages()
+    every = {**stages(), **round_zero_stages()}
     rows_by_stage: dict[str, list[dict[str, Any]]] = {}
     for name in stage_names:
         stage = every.get(name)
@@ -773,7 +773,7 @@ def _predictions(rows_by_stage: dict[str, list[dict[str, Any]]]) -> list[str]:
 
 def _findings(rows_by_stage: dict[str, list[dict[str, Any]]]) -> list[str]:
     """What the round found, in prose."""
-    rows = rows_by_stage.get("1", [])
+    rows = rows_by_stage.get("r0", [])
     if not rows:
         return []
     cut = [row for row in rows if row.get("hit_guard")]

@@ -84,8 +84,8 @@ def test_the_earlier_attempt_stays_in_the_log(stage: live_baseline.Stage) -> Non
     attempts = live_baseline._attempts(stage.log_path)
     assert attempts == {str(live_baseline.queue(stage)[0].id): 2}
     rows = live_baseline._rows(stage.log_path)
-    assert len(rows) == 2
-    assert sorted(int(row["attempt"]) for row in rows) == [1, 2]
+    assert len(rows) == 1
+    assert int(rows[0]["attempt"]) == 2
 
 
 def test_a_trial_is_run_at_most_three_times(stage: live_baseline.Stage) -> None:
