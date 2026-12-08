@@ -366,6 +366,7 @@ def run_stage(
             if not _check_the_request(stage, outcome):
                 break
         if _rate_limited(chunk_path, watch_events):
+            _capture_the_refusal()
             if keys.rotate():
                 lost = _cut_by_the_provider(stage, chunk)
                 pending = _still_pending(stage, pending, rerun_infra) + lost
@@ -385,6 +386,28 @@ def run_stage(
     _manifest(stage, chosen, outcome)
     _give_lock_back()
     return outcome
+
+
+def _capture_the_refusal() -> None:
+    """Write down what the provider said when it refused.
+
+    The body of the refusal and the headers it came with say which limit was
+    hit and how long the window is. The key of the provider is never written
+    down.
+    """
+    import os
+
+    from live_refusal import capture_and_write
+
+    base_url = os.environ.get("MINIMAX_BASE_URL", "")
+    key = os.environ.get("MINIMAX_API_KEY", "")
+    model = os.environ.get("MINIMAX_MODEL", "")
+    if not base_url or not key or not model:
+        return
+    try:
+        capture_and_write(base_url, key, model)
+    except OSError:
+        return
 
 
 def _cut_by_the_provider(stage: Stage, chunk: list[Sample]) -> list[Sample]:
