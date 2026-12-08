@@ -362,7 +362,7 @@ def run_stage(
             if not _check_the_request(stage, outcome):
                 break
         pending = _still_pending(stage, pending, rerun_infra)
-        if _rate_limited(stage.log_path, watch_events):
+        if _rate_limited(chunk_path, watch_events):
             outcome.rate_limited = True
             outcome.stopped = "the provider rate limited or capped the run"
             break
@@ -541,7 +541,11 @@ def _errors(log_path: Path, events: bool = False) -> list[str]:
 
 
 def _rate_limited(log_path: Path, events: bool = False) -> bool:
-    """True when a log of the stage holds a rate limit or a usage limit."""
+    """True when a log of the run holds a rate limit or a usage limit.
+
+    Only the chunk that has just run is looked at: the refusals of an earlier
+    chunk are over, and a run that continues must not stop on them again.
+    """
     return _rate_limited_in(_errors(log_path, events))
 
 

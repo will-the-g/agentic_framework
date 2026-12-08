@@ -26,7 +26,7 @@ function Run-Stage($stage, $attempts) {
         }
         Add-Content $log "$(Get-Date -Format 'HH:mm:ss') ${stage}: $left trial(s) left, attempt $i"
         & $python -m live_baseline --stage $stage --resume *>> $log
-        Start-Sleep -Seconds 600
+        Start-Sleep -Seconds 300
     }
     Add-Content $log "$(Get-Date -Format 'HH:mm:ss') ${stage}: out of attempts"
 }
