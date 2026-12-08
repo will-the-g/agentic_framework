@@ -161,9 +161,10 @@ def _draw(
         return []
     drawn: list[tuple[float, float, str]] = []
     if templates:
+        each = max(1, instances // templates)
         for _ in range(templates):
             name = names[rng.randrange(len(names))]
-            drawn.extend(clusters[name])
+            drawn.extend(clusters[name][:each])
         return drawn[:instances]
     while len(drawn) < instances:
         name = names[rng.randrange(len(names))]
